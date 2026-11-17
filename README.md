@@ -32,7 +32,7 @@ La primera vez, con la cuenta de Cloudflare ya conectada (`npx wrangler login`):
 npx wrangler d1 create intigol
 ```
 
-Copia el `database_id` que imprime y reemplázalo en `wrangler.jsonc`. Después:
+Copia el `database_id` que imprime y reemplázalo en `wrangler.jsonc`, borrando el comentario `shortcut:` que está sobre esa línea. Con el id de ceros el deploy falla con un mensaje confuso. Después:
 
 ```bash
 npx wrangler d1 migrations apply intigol --remote
@@ -42,10 +42,18 @@ npx wrangler d1 migrations apply intigol --remote
 npx wrangler secret put SESSION_SECRET
 ```
 
-Pega ahí una cadena larga al azar (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Luego:
+Pega ahí una cadena larga al azar (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Si pregunta por crear el Worker `intigol`, responde que sí. Luego:
 
 ```bash
 npm run deploy
 ```
 
-Falta cargar en la base de producción el complejo, sus canchas, sus tarifas y la cuenta del administrador. `drizzle/seed.mjs` sirve de guía, pero la contraseña debe ser otra: la de ahí es solo para la base local.
+Ese comando ya compila, así que no hace falta `npm run build` aparte.
+
+### Cargar los datos en producción
+
+La base remota queda vacía. Sin esto no hay cuadrícula ni forma de entrar al panel. Hay que insertar el complejo, sus canchas, sus tarifas y la cuenta del administrador con `npx wrangler d1 execute intigol --remote --file <archivo.sql>`. `drizzle/seed.mjs` sirve de modelo para armar ese SQL, con dos diferencias: no cargues las reservas de prueba y genera otra contraseña, porque la de ese archivo es solo para la base local.
+
+### Probar la instalación
+
+La PWA solo se instala sobre HTTPS, así que hay que probarla en la dirección `.workers.dev` que imprime el deploy, no en `localhost`. En Android se abre con Chrome y aparece la opción de instalar; en iPhone se usa Compartir y luego "Agregar a inicio".
