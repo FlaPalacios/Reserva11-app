@@ -1,0 +1,79 @@
+// Siembra Toto Gol y reservas simuladas en la D1 local. Uso: npm run db:seed
+import { execSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { webcrypto as crypto } from 'node:crypto';
+
+// Credenciales de prueba del admin, solo para la base local. En producción el admin se crea con otra contraseña.
+const ADMIN_EMAIL = 'admin@totogol.local';
+const ADMIN_PASSWORD = 'totogol-2026';
+
+async function hashPassword(password) {
+	const salt = crypto.getRandomValues(new Uint8Array(16));
+	const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+	const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+	const b64 = (u8) => Buffer.from(u8).toString('base64');
+	return `pbkdf2$100000$${b64(salt)}$${b64(new Uint8Array(bits))}`;
+}
+
+// Fecha y hora de Lima como 'YYYY-MM-DDTHH:MM'; misma lógica que ahoraLima() en src/lib/dominio/tiempo.ts.
+const ahoraLima = new Intl.DateTimeFormat('en-CA', {
+	timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+}).format(new Date()).replace(', ', 'T').replace('T24:', 'T00:');
+
+function fechaLima(diasDesdeHoy) {
+	const [y, m, d] = ahoraLima.slice(0, 10).split('-').map(Number);
+	return new Date(Date.UTC(y, m - 1, d + diasDesdeHoy)).toISOString().slice(0, 10);
+}
+
+function bloques(inicio, fin) {
+	const out = [];
+	for (let t = new Date(inicio + ':00Z'); t < new Date(fin + ':00Z'); t.setUTCMinutes(t.getUTCMinutes() + 30))
+		out.push(t.toISOString().slice(0, 16));
+	return out;
+}
+
+const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+
+// Reservas simuladas: [id, estado, canchas, fecha relativa, inicio, fin, nombre, telefono, total, adelanto, pagado, boleta]
+// Los montos están escritos a mano con la tarifa de un día de semana; si el seed cae en fin de semana, difieren del cálculo real.
+const reservas = [
+	[1, 'confirmada', [1], 1, '12:00', '14:00', 'Flavio Palacios', '984000001', 6000, 3000, 3000, 881],
+	[2, 'confirmada', [3, 4], 1, '18:00', '19:30', 'Equipo Los Andes', '984000002', 15000, 7500, 7500, 882],
+	[3, 'pendiente', [2], 1, '20:00', '21:00', 'Carlos Quispe', '984000003', 5000, 2500, 0, null],
+	[4, 'bloqueo', [1, 2, 3, 4], 2, '09:00', '11:00', null, null, 0, 0, 0, null],
+	[5, 'confirmada', [3], 2, '15:00', '16:00', 'María Huamán', '984000004', 4000, 2000, 2000, 883],
+	[6, 'cancelada', [1], 2, '17:00', '18:00', 'Jorge Mamani', '984000005', 5000, 2500, 2500, null],
+	[7, 'confirmada', [2], 3, '19:00', '21:00', 'Los Pumas FC', '984000006', 10000, 5000, 5000, 884]
+];
+
+const ahora = ahoraLima;
+const sql = [
+	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, hora_apertura, hora_cierre, siguiente_boleta)
+   VALUES (1, 'totogol', 'Toto Gol Soccer Club', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco', '09:00', '23:00', 885);`,
+	`INSERT INTO canchas (id, complejo_id, numero, nombre, grupo_grande, orden) VALUES
+   (1, 1, 1, 'Cancha 1', NULL, 1), (2, 1, 2, 'Cancha 2', NULL, 2),
+   (3, 1, 3, 'Cancha 3', 'Cancha grande', 3), (4, 1, 4, 'Cancha 4', 'Cancha grande', 4);`,
+	`INSERT INTO tarifas (complejo_id, tipo_dia, hora_inicio, hora_fin, precio_media, precio_grande) VALUES
+   (1, 'semana', '09:00', '14:00', 3000, 6000), (1, 'semana', '14:00', '17:00', 4000, 8000),
+   (1, 'semana', '17:00', '23:00', 5000, 10000), (1, 'finde', '09:00', '17:00', 4000, 8000),
+   (1, 'finde', '17:00', '23:00', 5000, 10000);`,
+	`INSERT INTO admins (complejo_id, email, password_hash) VALUES (1, ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))});`
+];
+
+for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {
+	const inicio = `${fechaLima(dia)}T${hIni}`;
+	const fin = `${fechaLima(dia)}T${hFin}`;
+	const activa = estado === 'confirmada' || estado === 'pendiente' || estado === 'bloqueo' ? 1 : 0;
+	sql.push(
+		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, creada_en, confirmada_en)
+     VALUES (${id}, 1, 'INT-SEED${id}', ${q(estado)}, ${canchas.length === 2 ? 1 : 0}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
+     ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
+	);
+	const filas = canchas.flatMap((c) => bloques(inicio, fin).map((b) => `(${id}, ${c}, ${q(b)}, ${activa})`));
+	sql.push(`INSERT INTO reserva_bloques (reserva_id, cancha_id, inicio, activa) VALUES ${filas.join(', ')};`);
+}
+
+mkdirSync('.wrangler', { recursive: true });
+writeFileSync('.wrangler/seed.sql', sql.join('\n'));
+execSync('npx wrangler d1 execute intigol --local --file .wrangler/seed.sql', { stdio: 'inherit' });
+console.log(`Semilla lista. Admin: ${ADMIN_EMAIL}`);

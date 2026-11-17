@@ -1,0 +1,43 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { form }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Entrar - Intigol</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<main class="fondo-cafe grid min-h-dvh place-items-center px-4">
+	<form method="POST" class="w-full max-w-sm">
+		<h1 class="marcador text-5xl">Panel de la cancha</h1>
+		<p class="mt-2 text-sm opacity-80">Entra para confirmar pagos y ver tus reservas.</p>
+
+		<label class="mt-6 block text-sm">
+			Correo
+			<input name="email" type="email" required autocomplete="username" value={form?.email ?? ''} />
+		</label>
+		<label class="mt-3 block text-sm">
+			Contraseña
+			<input name="password" type="password" required autocomplete="current-password" />
+		</label>
+
+		{#if form?.error}<p class="mt-3 text-sm font-semibold" role="alert">{form.error}</p>{/if}
+
+		<button class="boton-sol mt-5">Entrar</button>
+	</form>
+</main>
+
+<style>
+	input {
+		display: block;
+		width: 100%;
+		margin-top: 0.25rem;
+		padding: 0.7rem 0.75rem;
+		border-radius: 0.5rem;
+		background: var(--color-niebla);
+		color: var(--color-noche);
+		font-size: 1rem;
+	}
+</style>

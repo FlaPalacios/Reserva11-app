@@ -1,0 +1,35 @@
+# Intigol
+
+Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance, los flujos, las entidades y el orden de desarrollo están en `PLANIFICACION.md`; léelo antes de construir y no lo repitas aquí.
+
+## Reglas
+
+- Responde y escribe la interfaz en español de Perú. Sin emojis en la web ni en el código. Sin textos genéricos de plantilla.
+- Paleta: amarillo `#FFE01B`, gris claro `#F0F0F0`, café oscuro `#292424` (usar en degradés), negro `#171717`. Define los colores como tokens en `:root` y no inventes otros.
+- Antes de escribir cualquier interfaz nueva, carga la skill `frontend-design`.
+- Antes de cerrar cada bloque de trabajo, ejecuta el agente `revisor-codigo` (`.claude/agents/revisor-codigo.md`) y aplica lo que señale.
+- Código mínimo que resuelva el caso completo. Sin abstracciones, opciones ni "para después". Si algo queda como atajo, déjalo marcado con un comentario `shortcut: <límite>, <cuándo mejorar>`.
+- Toda regla de negocio (precio, estados, solapamiento, retención) vive en la base de datos o en un módulo compartido, nunca duplicada en componentes.
+- Zona horaria fija `America/Lima`. Dinero en soles con dos decimales, guardado como entero en céntimos.
+- Nunca exponer nombre ni teléfono del jugador en rutas públicas.
+- Seguridad avanzada, pasarelas, WhatsApp API y multi-complejo real quedan fuera hasta terminar el MVP.
+
+## Stack
+
+SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos Cloudflare D1 (SQLite) con Drizzle. Login del admin con cookie firmada (una sola cuenta). Sin Realtime ni almacenamiento de archivos en el MVP. Pruebas con Vitest y datos simulados.
+
+## Carpetas
+
+- `assets-fv/` material del usuario (boletas, fotos, documentación). No se toca desde el código.
+- `drizzle/` migraciones SQL generadas y semilla.
+- `src/lib/server/` base de datos y lógica de negocio. `src/lib/dominio/` reglas puras (precio, bloques, estados) con sus tests al lado.
+- `src/routes/` páginas.
+
+## Notas técnicas
+
+- Los bindings de Cloudflare se leen con `import { env } from 'cloudflare:workers'` (adaptador 8), no con `event.platform`.
+- Los imports con alias llevan extensión: `#lib/dominio/precio.ts`.
+- Instalar dependencias con `npm install --legacy-peer-deps`; sin el flag npm falla con estas versiones.
+- Probar en local: `npm run db:reset` y luego `npm run dev`. Admin de prueba en `drizzle/seed.mjs`.
+- La sesión del admin necesita `SESSION_SECRET`: en local lo crea `node drizzle/secreto.mjs` en `.dev.vars`; en producción se carga con `wrangler secret put SESSION_SECRET`.
+- La boleta es la misma página pública `/[complejo]/reserva/[codigo]` cuando la reserva está confirmada; no hay ruta `/boleta` aparte.

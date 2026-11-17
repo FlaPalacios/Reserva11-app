@@ -1,0 +1,34 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { contexto } from '#lib/server/admin.ts';
+import { cerrarReserva, extenderReserva, limiteNoLlego, reservaAdmin, type Cierre } from '#lib/server/reservas.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, params }) => {
+	const { db, complejo } = await contexto(locals);
+	const reserva = await reservaAdmin(db, complejo, Number(params.id));
+	if (!reserva) error(404, 'No encontramos esta reserva.');
+	return {
+		reserva,
+		puedeNoLlego: reserva.estado === 'confirmada' && reserva.inicio <= limiteNoLlego(complejo)
+	};
+};
+
+const cierre = (tipo: Cierre) =>
+	(async ({ locals, params }) => {
+		const { db, complejo } = await contexto(locals);
+		const antes = await reservaAdmin(db, complejo, Number(params.id));
+		const r = await cerrarReserva(db, complejo, Number(params.id), tipo);
+		if ('error' in r) return fail(400, r);
+		redirect(303, `/admin/dia?fecha=${antes?.inicio.slice(0, 10) ?? ''}`);
+	}) satisfies Actions[string];
+
+export const actions: Actions = {
+	extender: async ({ request, locals, params }) => {
+		const { db, complejo } = await contexto(locals);
+		const minutos = Number((await request.formData()).get('minutos'));
+		const r = await extenderReserva(db, complejo, Number(params.id), minutos);
+		return 'error' in r ? fail(400, r) : r;
+	},
+	cancelar: cierre('cancelar'),
+	no_llego: cierre('no_llego')
+};

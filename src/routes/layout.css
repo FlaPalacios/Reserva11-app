@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+
+/* Paleta única del proyecto. Los matices salen de mezclar estos cuatro, no de colores nuevos. */
+@theme {
+	--color-sol: #ffe01b;
+	--color-niebla: #f0f0f0;
+	--color-cafe: #292424;
+	--color-noche: #171717;
+	--font-sans: 'Archivo', system-ui, sans-serif;
+}
+
+:root {
+	--linea: color-mix(in srgb, var(--color-cafe) 14%, var(--color-niebla));
+	--tenue: color-mix(in srgb, var(--color-cafe) 62%, var(--color-niebla));
+}
+
+body {
+	background: var(--color-niebla);
+	color: var(--color-noche);
+	font-family: var(--font-sans);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Títulos en Archivo condensada: el ancho estrecho recuerda a un marcador de cancha. */
+.marcador {
+	font-stretch: 68%;
+	font-weight: 800;
+	line-height: 0.95;
+	letter-spacing: -0.01em;
+}
+
+.fondo-cafe {
+	background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
+	color: var(--color-niebla);
+}
+
+:focus-visible {
+	outline: 3px solid var(--color-noche);
+	outline-offset: 2px;
+}
+.fondo-cafe :focus-visible {
+	outline-color: var(--color-sol);
+}
+
+.boton-sol {
+	display: block;
+	width: 100%;
+	padding: 0.95rem 1rem;
+	border-radius: 0.6rem;
+	background: var(--color-sol);
+	color: var(--color-noche);
+	font-weight: 700;
+	text-align: center;
+}
+.boton-sol:disabled {
+	opacity: 0.5;
+}
+
+/* Estados de un bloque de la cuadrícula. Los usan la grilla y su leyenda. */
+.celda {
+	border-radius: 0.3rem;
+	border: 1px solid var(--linea);
+}
+.celda.libre {
+	border-color: color-mix(in srgb, var(--color-cafe) 30%, var(--color-niebla));
+}
+.celda.ocupado {
+	background: var(--color-cafe);
+	border-color: var(--color-cafe);
+	color: var(--color-niebla);
+}
+.celda.pendiente {
+	background: repeating-linear-gradient(135deg, var(--color-cafe) 0 2px, transparent 2px 7px);
+	border-color: var(--color-cafe);
+}
+.celda.bloqueo {
+	background: var(--tenue);
+	border-color: var(--tenue);
+	color: var(--color-niebla);
+}
+.celda.pasado {
+	border-style: dashed;
+}
+.celda.elegido {
+	background: var(--color-sol);
+	border-color: var(--color-noche);
+}
+
+.leyenda {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1rem;
+	font-size: 0.8rem;
+}
+.leyenda li {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+.leyenda .celda {
+	width: 1.1rem;
+	height: 1.1rem;
+}
+
+.boton-linea {
+	display: inline-block;
+	padding: 0.6rem 0.9rem;
+	border: 1px solid var(--color-cafe);
+	border-radius: 0.5rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	text-align: center;
+}

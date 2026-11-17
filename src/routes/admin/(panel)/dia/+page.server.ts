@@ -1,0 +1,41 @@
+import { fail } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
+import { contexto } from '#lib/server/admin.ts';
+import { canchas, tarifas } from '#lib/server/db/schema.ts';
+import { agenda, crearDesdeAdmin } from '#lib/server/reservas.ts';
+import { ahoraLima, esFecha } from '#lib/dominio/tiempo.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const { db, complejo } = await contexto(locals);
+	const pedida = url.searchParams.get('fecha') ?? '';
+	const fecha = esFecha(pedida) ? pedida : ahoraLima().slice(0, 10);
+	const { horaApertura, horaCierre, porcentajeAdelanto } = complejo;
+	return {
+		fecha,
+		horario: { horaApertura, horaCierre, porcentajeAdelanto },
+		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
+		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)),
+		agenda: await agenda(db, complejo, fecha, fecha)
+	};
+};
+
+export const actions: Actions = {
+	default: async ({ request, locals }) => {
+		const { db, complejo } = await contexto(locals);
+		const f = await request.formData();
+		const texto = (campo: string) => String(f.get(campo) ?? '').trim();
+		const r = await crearDesdeAdmin(db, complejo, {
+			tipo: texto('tipo') === 'bloqueo' ? 'bloqueo' : 'manual',
+			canchaIds: f.getAll('canchas').map(Number),
+			esGrande: f.get('esGrande') === 'on',
+			inicio: texto('inicio'),
+			fin: texto('fin'),
+			nombre: texto('nombre'),
+			telefono: texto('telefono').replace(/\D/g, ''),
+			pagado: Math.round(Number(texto('pagado') || 0) * 100),
+			nota: texto('nota')
+		});
+		return 'error' in r ? fail(400, r) : { ok: true };
+	}
+};

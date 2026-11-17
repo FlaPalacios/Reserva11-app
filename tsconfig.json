@@ -1,0 +1,12 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		// Los tipos de wrangler importan el worker ya compilado; sin esto se revisa todo el build como código propio.
+		"checkJs": false,
+		"types": ["$app/types", "./worker-configuration.d.ts"]
+	},
+	"include": ["src", "vite.config.ts", "drizzle.config.ts", "worker-configuration.d.ts"],
+	// El service worker corre con otros tipos globales (no hay DOM); SvelteKit pide excluirlo de este proyecto.
+	"exclude": ["src/service-worker.js"]
+}

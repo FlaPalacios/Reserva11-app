@@ -1,0 +1,51 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
+import { conectar } from '#lib/server/db/index.ts';
+import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
+import { crearReserva, diasReservables, ocupacionDelDia } from '#lib/server/reservas.ts';
+import { ahoraLima } from '#lib/dominio/tiempo.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+async function buscarComplejo(slug: string) {
+	const db = conectar();
+	const [complejo] = await db.select().from(complejos).where(eq(complejos.slug, slug));
+	if (!complejo) error(404, 'No encontramos esta cancha.');
+	return { db, complejo };
+}
+
+export const load: PageServerLoad = async ({ params, url }) => {
+	const { db, complejo } = await buscarComplejo(params.complejo);
+	const dias = diasReservables();
+	const pedida = url.searchParams.get('fecha') ?? '';
+	const fecha = dias.includes(pedida) ? pedida : dias[0];
+	const { nombre, direccion, horaApertura, horaCierre, porcentajeAdelanto } = complejo;
+
+	return {
+		complejo: { nombre, direccion, horaApertura, horaCierre, porcentajeAdelanto },
+		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
+		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),
+		ocupacion: await ocupacionDelDia(db, complejo, fecha),
+		dias,
+		fecha,
+		ahora: ahoraLima()
+	};
+};
+
+export const actions: Actions = {
+	default: async ({ request, params }) => {
+		const { db, complejo } = await buscarComplejo(params.complejo);
+		const f = await request.formData();
+		const nombre = String(f.get('nombre') ?? '').trim();
+		const telefono = String(f.get('telefono') ?? '').replace(/\D/g, '');
+		const r = await crearReserva(db, complejo, {
+			canchaId: Number(f.get('canchaId')),
+			esGrande: f.get('esGrande') === 'on',
+			inicio: String(f.get('inicio') ?? ''),
+			fin: String(f.get('fin') ?? ''),
+			nombre,
+			telefono
+		});
+		if ('error' in r) return fail(400, { error: r.error, nombre, telefono });
+		redirect(303, `/${params.complejo}/reserva/${r.codigo}`);
+	}
+};

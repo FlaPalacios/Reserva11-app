@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { adelantoDe, precioReserva, soles, type Tarifa } from './precio';
+import { bloquesEntre, fechaCorta, minutosEntre, sumarMinutos, tipoDia } from './tiempo';
+
+// Tarifas de Toto Gol según su boleta (céntimos).
+const totoGol: Tarifa[] = [
+	{ tipoDia: 'semana', horaInicio: '09:00', horaFin: '14:00', precioMedia: 3000, precioGrande: 6000 },
+	{ tipoDia: 'semana', horaInicio: '14:00', horaFin: '17:00', precioMedia: 4000, precioGrande: 8000 },
+	{ tipoDia: 'semana', horaInicio: '17:00', horaFin: '23:00', precioMedia: 5000, precioGrande: 10000 },
+	{ tipoDia: 'finde', horaInicio: '09:00', horaFin: '17:00', precioMedia: 4000, precioGrande: 8000 },
+	{ tipoDia: 'finde', horaInicio: '17:00', horaFin: '23:00', precioMedia: 5000, precioGrande: 10000 }
+];
+
+describe('tiempo', () => {
+	it('suma minutos cruzando el día', () => {
+		expect(sumarMinutos('2026-11-21T23:30', 30)).toBe('2026-11-22T00:00');
+	});
+	it('parte un rango en bloques de 30 minutos', () => {
+		expect(bloquesEntre('2026-11-21T12:00', '2026-11-21T13:30')).toEqual([
+			'2026-11-21T12:00',
+			'2026-11-21T12:30',
+			'2026-11-21T13:00'
+		]);
+	});
+	it('rechaza rangos fuera de la grilla o vacíos', () => {
+		expect(() => bloquesEntre('2026-11-21T12:15', '2026-11-21T13:15')).toThrow();
+		expect(() => bloquesEntre('2026-11-21T13:00', '2026-11-21T13:00')).toThrow();
+	});
+	it('distingue semana de fin de semana', () => {
+		expect(tipoDia('2026-11-17T10:00')).toBe('semana'); // martes
+		expect(tipoDia('2026-11-21T10:00')).toBe('finde'); // sábado
+		expect(tipoDia('2026-11-22T10:00')).toBe('finde'); // domingo
+	});
+	it('formatea la fecha corta en español', () => {
+		expect(fechaCorta('2026-11-21T12:00')).toBe('sáb 21 nov');
+	});
+	it('mide minutos entre dos instantes', () => {
+		expect(minutosEntre('2026-11-21T12:00', '2026-11-21T13:30')).toBe(90);
+	});
+});
+
+describe('precioReserva', () => {
+	it('boleta real: sábado 12 a 14, media cancha, S/ 80', () => {
+		expect(precioReserva(totoGol, '2026-11-21T12:00', '2026-11-21T14:00', false)).toBe(8000);
+	});
+	it('martes 13 a 15 cruza franja: 30 + 40', () => {
+		expect(precioReserva(totoGol, '2026-11-17T13:00', '2026-11-17T15:00', false)).toBe(7000);
+	});
+	it('hora y media en la noche entre semana', () => {
+		expect(precioReserva(totoGol, '2026-11-17T19:00', '2026-11-17T20:30', false)).toBe(7500);
+	});
+	it('cancha grande cobra tarifa de grande', () => {
+		expect(precioReserva(totoGol, '2026-11-21T18:00', '2026-11-21T19:00', true)).toBe(10000);
+	});
+	it('falla fuera del horario', () => {
+		expect(() => precioReserva(totoGol, '2026-11-21T23:00', '2026-11-22T00:00', false)).toThrow();
+	});
+});
+
+describe('adelanto y formato', () => {
+	it('50% de 7500 es 3750', () => {
+		expect(adelantoDe(7500, 50)).toBe(3750);
+	});
+	it('formatea soles', () => {
+		expect(soles(8000)).toBe('S/ 80.00');
+	});
+});

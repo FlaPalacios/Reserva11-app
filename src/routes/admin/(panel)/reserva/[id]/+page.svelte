@@ -1,0 +1,100 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { soles } from '#lib/dominio/precio.ts';
+	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const r = $derived(data.reserva);
+	const esBloqueo = $derived(r.estado === 'bloqueo');
+
+	const estados: Record<string, string> = {
+		pendiente: 'Por confirmar',
+		confirmada: 'Confirmada',
+		expirada: 'Vencida',
+		rechazada: 'Rechazada',
+		cancelada: 'Cancelada',
+		no_show: 'No llegó',
+		bloqueo: 'Bloqueo'
+	};
+	const cancha = $derived(r.esGrande ? `Grande (${r.canchas.join(' y ')})` : `Cancha ${r.canchas.join(', ')}`);
+	const mensajeBoleta = $derived(
+		`Hola ${r.nombre}, tu reserva en ${data.complejo.nombre} está confirmada. Tu boleta: ${page.url.origin}/${data.complejo.slug}/reserva/${r.codigo}`
+	);
+	const preguntar = (texto: string) => (e: Event) => confirm(texto) || e.preventDefault();
+</script>
+
+<svelte:head>
+	<title>{r.nombre ?? 'Bloqueo'} - {data.complejo.nombre}</title>
+</svelte:head>
+
+<a class="text-sm underline" href="/admin/dia?fecha={r.inicio.slice(0, 10)}">Volver al día</a>
+
+<p class="mt-3 text-sm font-semibold">{estados[r.estado]}</p>
+<h1 class="marcador text-4xl">{r.nombre ?? r.nota ?? 'Bloqueo'}</h1>
+<p class="mt-1">{cancha}, {fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</p>
+
+{#if !esBloqueo}
+	<dl class="datos mt-4">
+		<div><dt>Total</dt><dd>{soles(r.total)}</dd></div>
+		<div><dt>A cuenta</dt><dd>{soles(r.pagado)}</dd></div>
+		<div><dt>Saldo por cobrar</dt><dd class="marcador text-2xl">{soles(r.total - r.pagado)}</dd></div>
+		{#if r.numeroBoleta}<div><dt>Boleta</dt><dd>{String(r.numeroBoleta).padStart(6, '0')}</dd></div>{/if}
+		<div><dt>Código</dt><dd>{r.codigo}</dd></div>
+		{#if r.numeroOperacion}<div><dt>Operación Yape</dt><dd>{r.numeroOperacion}</dd></div>{/if}
+		{#if r.telefono}<div><dt>Celular</dt><dd>{r.telefono}</dd></div>{/if}
+	</dl>
+{/if}
+
+{#if form && 'error' in form}<p class="mt-4 font-semibold" role="alert">{form.error}</p>{/if}
+
+<div class="mt-5 grid gap-3">
+	{#if r.estado === 'confirmada'}
+		<form method="POST" action="?/extender" use:enhance class="flex flex-wrap items-center gap-2">
+			<span class="grow font-semibold">Jugar más tiempo</span>
+			<button class="boton-linea" name="minutos" value="30">+ 30 min</button>
+			<button class="boton-linea" name="minutos" value="60">+ 1 hora</button>
+		</form>
+		{#if r.telefono}
+			<a class="boton-linea" href="https://wa.me/51{r.telefono}?text={encodeURIComponent(mensajeBoleta)}" target="_blank" rel="noopener">
+				Enviar boleta por WhatsApp
+			</a>
+		{/if}
+		{#if data.puedeNoLlego}
+			<form method="POST" action="?/no_llego">
+				<button class="boton-linea w-full" onclick={preguntar('¿Marcar que no llegó? La cancha queda libre y el adelanto no se devuelve.')}>
+					No llegó
+				</button>
+			</form>
+		{/if}
+	{:else if r.estado === 'pendiente' || r.estado === 'expirada'}
+		<a class="boton-sol" href="/admin">Revisar el pago en Pagos</a>
+	{/if}
+
+	{#if r.estado === 'confirmada' || esBloqueo}
+		<form method="POST" action="?/cancelar">
+			<button class="w-full p-2 text-sm underline" onclick={preguntar(esBloqueo ? '¿Quitar este bloqueo?' : '¿Cancelar esta reserva? El horario queda libre.')}>
+				{esBloqueo ? 'Quitar bloqueo' : 'Cancelar reserva'}
+			</button>
+		</form>
+	{/if}
+</div>
+
+<style>
+	.datos div {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+		padding: 0.55rem 0;
+		border-top: 1px solid var(--linea);
+	}
+	.datos dt {
+		font-size: 0.85rem;
+		color: var(--tenue);
+	}
+	.datos dd {
+		font-weight: 600;
+	}
+</style>
