@@ -42,6 +42,12 @@
 		grande = false;
 	}
 
+	// Abre el día donde va la hora actual, salvo que no haya horas pasadas que saltar.
+	const ancla = $derived.by(() => {
+		const b = bloques.find((x) => x >= data.ahora);
+		return b === bloques[0] ? undefined : b;
+	});
+
 	const finales = $derived(sel ? [...bloquesEntre(sel.inicio, cierre).slice(1), cierre] : []);
 	const canchaSel = $derived(data.canchas.find((c) => c.id === sel?.canchaId));
 	const total = $derived.by(() => {
@@ -78,7 +84,7 @@
 </p>
 
 <div class="mt-3" class:con-panel={sel}>
-	<Grilla canchas={data.canchas} {bloques} {celda} alTocar={tocar} />
+	<Grilla canchas={data.canchas} {bloques} {celda} alTocar={tocar} {ancla} />
 </div>
 
 {#if sel}

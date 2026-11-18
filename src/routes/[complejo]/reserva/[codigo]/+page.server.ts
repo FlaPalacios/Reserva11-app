@@ -10,5 +10,12 @@ export const load: PageServerLoad = async ({ params }) => {
 	const [complejo] = await db.select().from(complejos).where(eq(complejos.slug, params.complejo));
 	const reserva = complejo && (await reservaPublica(db, complejo, params.codigo));
 	if (!reserva) error(404, 'No encontramos esta reserva.');
-	return { reserva, complejo: { nombre: complejo.nombre, whatsapp: complejo.whatsapp } };
+	return {
+		reserva,
+		complejo: {
+			nombre: complejo.nombre,
+			whatsapp: complejo.whatsapp,
+			minutosTolerancia: complejo.minutosTolerancia
+		}
+	};
 };

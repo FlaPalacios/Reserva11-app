@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { horaDe } from '#lib/dominio/tiempo.ts';
 
 	// Cuadrícula de canchas por bloques de 30 minutos. La comparten el jugador y el admin.
@@ -7,11 +8,22 @@
 		bloques: string[];
 		celda: (canchaId: number, inicio: string) => { estado: string; texto?: string; inactiva?: boolean };
 		alTocar: (canchaId: number, inicio: string) => void;
+		// Bloque al que se lleva la pantalla al abrir. Sin él la cuadrícula se queda donde esté.
+		ancla?: string;
 	};
-	let { canchas, bloques, celda, alTocar }: Props = $props();
+	let { canchas, bloques, celda, alTocar, ancla }: Props = $props();
+
+	let raiz: HTMLDivElement | undefined;
+	// Al llegar a la página, no al cambiar de día dentro de ella: mover la pantalla en cada día dejaría
+	// el foco y los botones de día fuera de vista. Va en afterNavigate porque SvelteKit coloca el scroll
+	// después de montar, y desde onMount lo pisaría.
+	afterNavigate(({ from, to }) => {
+		if (from?.route.id === to?.route.id) return;
+		raiz?.querySelector<HTMLElement>('[data-ancla]')?.scrollIntoView({ block: 'start' });
+	});
 </script>
 
-<div class="grilla" style:--columnas={canchas.length}>
+<div class="grilla" style:--columnas={canchas.length} bind:this={raiz}>
 	<div class="cabecera"></div>
 	{#each canchas as c (c.id)}
 		<div class="cabecera">{c.nombre}</div>
@@ -19,7 +31,9 @@
 
 	{#each bloques as b (b)}
 		{@const enPunto = b.endsWith(':00')}
-		<div class="hora" class:en-punto={enPunto}>{enPunto ? horaDe(b) : ''}</div>
+		<div class="hora" class:en-punto={enPunto} data-ancla={b === ancla ? '' : undefined}>
+			{enPunto ? horaDe(b) : ''}
+		</div>
 		{#each canchas as c (c.id)}
 			{@const d = celda(c.id, b)}
 			<button
@@ -56,13 +70,18 @@
 		color: var(--tenue);
 		transform: translateY(-0.45rem);
 	}
+	/* Deja ver la fila de nombres de cancha al saltar al ancla. */
+	[data-ancla] {
+		scroll-margin-top: 3.5rem;
+	}
 	.celda {
-		height: 2.1rem;
+		/* 2.6rem más el espacio entre filas llega a los 44px que necesita el dedo. */
+		height: 2.6rem;
 		padding: 0 0.3rem;
 		overflow: hidden;
 		font-size: 0.7rem;
 		font-weight: 600;
-		line-height: 2rem;
+		line-height: 2.4rem;
 		text-align: left;
 		white-space: nowrap;
 		text-overflow: ellipsis;

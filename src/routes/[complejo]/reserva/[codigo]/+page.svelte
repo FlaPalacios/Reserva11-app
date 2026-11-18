@@ -74,9 +74,21 @@
 			<a class="boton-sol mt-6" href="/{page.params.complejo}">Ver horarios libres</a>
 		{/if}
 
+		{#if r.estado !== 'pendiente'}
+			<a
+				class="boton-linea mt-3 w-full"
+				href="https://wa.me/{data.complejo.whatsapp}?text={encodeURIComponent(`Hola, escribo por la reserva ${r.codigo}.`)}"
+				target="_blank"
+				rel="noopener"
+			>
+				Escribir al WhatsApp de la cancha
+			</a>
+		{/if}
+
 		<p class="mt-5 text-sm opacity-70">
-			Guarda este enlace para ver el estado de tu reserva. Para cancelar, escribe al WhatsApp de la
-			cancha. Tolerancia de 15 minutos; pasado ese tiempo se pierde el adelanto.
+			Guarda este enlace para ver el estado de tu reserva. Para cancelar, escribe al WhatsApp.
+			Tolerancia de {data.complejo.minutosTolerancia} minutos después de la hora de inicio;
+			pasado ese tiempo se pierde el adelanto.
 		</p>
 	</div>
 </main>

@@ -80,6 +80,7 @@ body {
 }
 .celda.pasado {
 	border-style: dashed;
+	opacity: 0.45;
 }
 .celda.elegido {
 	background: var(--color-sol);
@@ -110,4 +111,8 @@ body {
 	font-size: 0.9rem;
 	font-weight: 600;
 	text-align: center;
+}
+/* Sobre el degradé oscuro el borde café no se ve. */
+.fondo-cafe .boton-linea {
+	border-color: color-mix(in srgb, var(--color-niebla) 45%, transparent);
 }

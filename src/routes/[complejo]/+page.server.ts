@@ -18,10 +18,10 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const dias = diasReservables();
 	const pedida = url.searchParams.get('fecha') ?? '';
 	const fecha = dias.includes(pedida) ? pedida : dias[0];
-	const { nombre, direccion, horaApertura, horaCierre, porcentajeAdelanto } = complejo;
+	const { nombre, direccion, whatsapp, horaApertura, horaCierre, porcentajeAdelanto } = complejo;
 
 	return {
-		complejo: { nombre, direccion, horaApertura, horaCierre, porcentajeAdelanto },
+		complejo: { nombre, direccion, whatsapp, horaApertura, horaCierre, porcentajeAdelanto },
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),
 		ocupacion: await ocupacionDelDia(db, complejo, fecha),

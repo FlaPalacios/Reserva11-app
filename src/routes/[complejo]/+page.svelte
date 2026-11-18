@@ -63,6 +63,30 @@
 	const elegido = (canchaId: number, inicio: string) =>
 		!!sel && idsSel.includes(canchaId) && inicio >= sel.inicio && inicio < fin;
 
+	// Lo primero que quiere saber un jugador: a qué hora puede entrar. Se calcula sobre la misma
+	// ocupación que pinta la cuadrícula, así nunca anuncia un horario que la cuadrícula da por ocupado.
+	// shortcut: data.ahora se fija al cargar, con la pestaña abierta una hora el aviso envejece;
+	// llamar a invalidateAll cada minuto si se nota el desfase.
+	const esHoy = $derived(data.fecha === data.ahora.slice(0, 10));
+	const diaDicho = $derived(esHoy ? 'hoy' : `el ${fechaCorta(data.fecha)}`);
+	const proximo = $derived.by(() => {
+		for (const b of bloques) {
+			if (b < data.ahora) continue;
+			const libres = data.canchas.filter((c) =>
+				cabe({ canchaId: c.id, inicio: b, minutos: MINUTOS_MIN, grande: false })
+			);
+			if (libres.length) return { bloque: b, canchas: libres.length };
+		}
+		return null;
+	});
+	// Solo hoy hay horas pasadas que saltar. En otro día la cuadrícula se ve entera desde arriba,
+	// y saltar al primer hueco libre solo escondería la cabecera y los botones de día.
+	const ancla = $derived.by(() => {
+		if (!esHoy) return undefined;
+		const b = proximo?.bloque ?? bloques.find((x) => x >= data.ahora);
+		return b === bloques[0] ? undefined : b;
+	});
+
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const nombreSel = $derived(
 		sel?.grande
@@ -83,7 +107,7 @@
 	<title>{data.complejo.nombre} - Reserva tu cancha</title>
 </svelte:head>
 
-<header class="fondo-cafe px-4 pt-6 pb-5">
+<header class="fondo-cafe px-4 pt-6">
 	<div class="mx-auto flex max-w-xl items-end justify-between gap-4">
 		<div>
 			<h1 class="marcador text-5xl">{data.complejo.nombre}</h1>
@@ -108,30 +132,25 @@
 			</a>
 		{/each}
 	</nav>
+
+	<p class="franja mt-5" aria-live="polite">
+		{#if proximo}
+			Primer horario libre {diaDicho}
+			<strong class="marcador">{horaDe(proximo.bloque)}</strong>
+			<span>en {proximo.canchas === 1 ? 'una cancha' : `${proximo.canchas} canchas`}</span>
+		{:else}
+			<span>Ya no queda una hora completa libre {diaDicho}. Mira otro día.</span>
+		{/if}
+	</p>
 </header>
 
 <main class="mx-auto max-w-xl px-4 pt-4" class:con-panel={sel}>
-	<table class="tarifas">
-		<caption>Precio por hora, {fechaCorta(data.fecha)}</caption>
-		<thead>
-			<tr><th scope="col">Horario</th><th scope="col">Media cancha</th><th scope="col">Cancha grande</th></tr>
-		</thead>
-		<tbody>
-			{#each tarifasDelDia as t (t.id)}
-				<tr>
-					<th scope="row">{t.horaInicio} a {t.horaFin}</th>
-					<td>{soles(t.precioMedia)}</td>
-					<td>{soles(t.precioGrande)}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-
-	<ul class="leyenda mt-4" aria-label="Significado de los colores">
+	<ul class="leyenda" aria-label="Significado de los colores">
 		<li><i class="celda libre"></i>Libre</li>
 		<li><i class="celda ocupado"></i>Ocupado</li>
 		<li><i class="celda pendiente"></i>Por confirmar</li>
 		<li><i class="celda elegido"></i>Tu horario</li>
+		{#if esHoy}<li><i class="celda pasado"></i>Ya pasó</li>{/if}
 	</ul>
 
 	<p class="aviso" role="status">{aviso}</p>
@@ -144,10 +163,32 @@
 			return { estado, inactiva: estado !== 'libre' && estado !== 'elegido' };
 		}}
 		alTocar={tocar}
+		{ancla}
 	/>
 
-	<p class="mt-6 pb-8 text-sm" style:color="var(--tenue)">
-		Para cancelar o cambiar una reserva, escribe al WhatsApp de la cancha.
+	<details class="precios mt-6">
+		<summary>Precios por hora, {fechaCorta(data.fecha)}</summary>
+		<table class="tarifas">
+			<thead>
+				<tr><th scope="col">Horario</th><th scope="col">Media cancha</th><th scope="col">Cancha grande</th></tr>
+			</thead>
+			<tbody>
+				{#each tarifasDelDia as t (t.id)}
+					<tr>
+						<th scope="row">{t.horaInicio} a {t.horaFin}</th>
+						<td>{soles(t.precioMedia)}</td>
+						<td>{soles(t.precioGrande)}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</details>
+
+	<p class="mt-5 pb-8 text-sm" style:color="var(--tenue)">
+		Para cancelar o cambiar una reserva, escribe al
+		<a class="underline" href="https://wa.me/{data.complejo.whatsapp}" target="_blank" rel="noopener">
+			WhatsApp de la cancha
+		</a>.
 	</p>
 </main>
 
@@ -157,12 +198,14 @@
 		class="panel fondo-cafe"
 		use:enhance={() => {
 			enviando = true;
-			return async ({ update }) => {
+			return async ({ result, update }) => {
 				await update({ reset: false });
+				enviando = false;
+				// Si salió bien ya estamos en la boleta: esta página se desmontó y su data ya no existe.
+				if (result.type !== 'failure') return;
 				// Tras un rechazo la cuadrícula puede estar desactualizada: se recarga y se suelta lo que ya no cabe.
 				await invalidateAll();
 				if (sel && !cabe(sel)) sel = null;
-				enviando = false;
 			};
 		}}
 	>
@@ -259,14 +302,29 @@
 		border-color: var(--color-niebla);
 	}
 
+	/* Única franja amarilla de la página: el dato por el que entra el jugador. */
+	.franja {
+		margin-inline: -1rem;
+		padding: 0.5rem 1rem;
+		background: var(--color-sol);
+		color: var(--color-noche);
+		font-size: 0.9rem;
+		text-align: center;
+	}
+	.franja strong {
+		font-size: 1.5rem;
+		vertical-align: -0.1rem;
+	}
+
+	.precios summary {
+		font-weight: 700;
+		font-size: 0.9rem;
+		padding: 0.7rem 0;
+		cursor: pointer;
+	}
 	.tarifas {
 		width: 100%;
 		font-size: 0.85rem;
-	}
-	.tarifas caption {
-		text-align: left;
-		font-weight: 700;
-		padding-bottom: 0.35rem;
 	}
 	.tarifas th,
 	.tarifas td {

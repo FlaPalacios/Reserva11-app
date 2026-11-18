@@ -4,7 +4,15 @@ import { canchas, complejos, reservaBloques, reservas, tarifas, type Estado } fr
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, precioReserva } from '../dominio/precio';
 import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
-import { ahoraLima, bloquesEntre, horaDe, minutosEntre, sumarDias, sumarMinutos } from '../dominio/tiempo';
+import {
+	ahoraLima,
+	bloquesEntre,
+	esFecha,
+	horaDe,
+	minutosEntre,
+	sumarDias,
+	sumarMinutos
+} from '../dominio/tiempo';
 
 export type Complejo = typeof complejos.$inferSelect;
 type Resultado<T> = Promise<T | { error: string }>;
@@ -46,10 +54,12 @@ function expirarVencidas(db: DB, c: Complejo) {
 }
 
 // Bloques de un rango dentro de un mismo día y del horario del complejo, o null si no es válido.
-function bloquesValidos(c: Complejo, inicio: string, fin: string): string[] | null {
+// Puerta de entrada de toda escritura; se exporta para probarla.
+export function bloquesValidos(c: Complejo, inicio: string, fin: string): string[] | null {
 	try {
 		const bloques = bloquesEntre(inicio, fin);
-		const mismoDia = fin.slice(0, 10) === inicio.slice(0, 10);
+		// esFecha descarta días que no existen: el admin manda la fecha a mano y 2026-02-31 pasaría la rejilla.
+		const mismoDia = fin.slice(0, 10) === inicio.slice(0, 10) && esFecha(inicio.slice(0, 10));
 		return mismoDia && horaDe(inicio) >= c.horaApertura && horaDe(fin) <= c.horaCierre ? bloques : null;
 	} catch {
 		return null;

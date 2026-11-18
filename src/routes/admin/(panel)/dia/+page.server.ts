@@ -13,6 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const { horaApertura, horaCierre, porcentajeAdelanto } = complejo;
 	return {
 		fecha,
+		ahora: ahoraLima(),
 		horario: { horaApertura, horaCierre, porcentajeAdelanto },
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)),
