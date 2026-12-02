@@ -34,6 +34,8 @@ const complejo = {
 	direccion: 'Cusco',
 	descripcion: null,
 	mapaUrl: null,
+	servicios: null,
+	fotos: null,
 	horaApertura: '09:00',
 	horaCierre: '23:00',
 	minutosRetencion: 30,

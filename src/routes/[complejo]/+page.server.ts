@@ -4,6 +4,7 @@ import { conectar } from '#lib/server/db/index.ts';
 import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
 import { crearReserva, diasReservables, ocupacionEntre } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
+import { enlaceValido, fotosDe, serviciosDe } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function buscarComplejo(slug: string) {
@@ -19,12 +20,22 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const pedida = url.searchParams.get('fecha') ?? '';
 	const fecha = dias.includes(pedida) ? pedida : dias[0];
 	const { nombre, direccion, descripcion, whatsapp } = complejo;
-	// El enlace del mapa termina en un href: si no es https, no se muestra.
-	const mapaUrl = complejo.mapaUrl?.startsWith('https://') ? complejo.mapaUrl : null;
 	const { horaApertura, horaCierre, porcentajeAdelanto, minutosRetencion } = complejo;
 
 	return {
-		complejo: { nombre, direccion, descripcion, mapaUrl, whatsapp, horaApertura, horaCierre, porcentajeAdelanto, minutosRetencion },
+		complejo: {
+			nombre,
+			direccion,
+			descripcion,
+			mapaUrl: enlaceValido(complejo.mapaUrl ?? ''),
+			servicios: serviciosDe(complejo.servicios),
+			fotos: fotosDe(complejo.fotos),
+			whatsapp,
+			horaApertura,
+			horaCierre,
+			porcentajeAdelanto,
+			minutosRetencion
+		},
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),
 		// Toda la ventana de golpe: la cuadrícula muestra varios días a la vez.

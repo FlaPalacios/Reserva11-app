@@ -2,6 +2,9 @@
 	import { onMount } from 'svelte';
 	import logo from '#lib/assets/logo.webp';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
+	import canchaNoche from '#lib/assets/cancha-noche.webp';
+	import jugador from '#lib/assets/jugador.webp';
+	import pantallas from '#lib/assets/pantallas.webp';
 	import { DIBUJO } from '#lib/dibujos.ts';
 	import { TAMANO, TAMANOS } from '#lib/dominio/tamano.ts';
 
@@ -183,7 +186,7 @@
 		</p>
 	</section>
 
-	<section class="franja-oscura">
+	<section class="franja-oscura con-noche" style:--foto="url({canchaNoche})">
 		<div class="ancho bloque">
 			<h2 class="marcador">Cómo funciona</h2>
 			<ol class="pasos">
@@ -198,16 +201,21 @@
 				{/each}
 			</ol>
 
-			<!-- El segundo momento con movimiento: el mensaje que antes nadie contestaba. -->
-			<div class="chat" class:visible={chatVisible} bind:this={chat} aria-hidden="true">
-				<p class="burbuja entra">¿Hay cancha mañana a las 8?</p>
-				<p class="burbuja sale">
-					Mira los horarios libres y separa el tuyo:<br /><span class="enlace"
-						>reserva11.com/totogol</span
-					>
-				</p>
+			<div class="escena">
+				<img class="jugador" src={jugador} alt="" width="620" height="930" loading="lazy" />
+				<div>
+					<!-- El segundo momento con movimiento: el mensaje que antes nadie contestaba. -->
+					<div class="chat" class:visible={chatVisible} bind:this={chat} aria-hidden="true">
+						<p class="burbuja entra">¿Hay cancha mañana a las 8?</p>
+						<p class="burbuja sale">
+							Mira los horarios libres y separa el tuyo:<br /><span class="enlace"
+								>reserva11.com/totogol</span
+							>
+						</p>
+					</div>
+					<p class="chat-pie">Tu respuesta automática de WhatsApp Business, a las 11:40 de la noche.</p>
+				</div>
 			</div>
-			<p class="chat-pie">Tu respuesta automática de WhatsApp Business, a las 11:40 de la noche.</p>
 		</div>
 	</section>
 
@@ -243,6 +251,7 @@
 				estén, sin descargar ni crear cuenta. Tú entras al panel desde el mismo celular con el que
 				contestas los mensajes.
 			</p>
+			<img class="pantallas" src={pantallas} alt="" width="900" height="600" loading="lazy" />
 		</div>
 	</section>
 
@@ -539,9 +548,44 @@
 		opacity: 0.85;
 	}
 
+	/* La foto de la cancha de noche va debajo del degradé, solo para dar profundidad. */
+	.con-noche {
+		background-image:
+			linear-gradient(170deg, color-mix(in srgb, var(--color-cafe) 88%, transparent), var(--color-noche) 85%),
+			var(--foto);
+		background-size: cover;
+		background-position: 50% 100%;
+	}
+
+	/* El jugador mirando sus horarios, al lado del mensaje que se contesta solo */
+	.escena {
+		margin-top: 2.5rem;
+		display: grid;
+		gap: 1.25rem;
+		justify-items: start;
+		align-items: center;
+	}
+	@media (min-width: 42rem) {
+		.escena {
+			grid-template-columns: 11rem 1fr;
+			gap: 2rem;
+		}
+	}
+	.jugador {
+		width: 100%;
+		max-width: 10.5rem;
+		height: auto;
+	}
+	.pantallas {
+		width: 100%;
+		max-width: 26rem;
+		height: auto;
+		margin-top: 1.5rem;
+	}
+
 	/* El mensaje que se contesta solo */
 	.chat {
-		margin-top: 2.5rem;
+		margin-top: 0;
 		max-width: 26rem;
 		display: grid;
 		gap: 0.6rem;

@@ -7,7 +7,8 @@
 	const secciones = [
 		{ href: '/admin', texto: 'Pagos' },
 		{ href: '/admin/dia', texto: 'Día' },
-		{ href: '/admin/semana', texto: 'Semana' }
+		{ href: '/admin/semana', texto: 'Semana' },
+		{ href: '/admin/perfil', texto: 'Perfil' }
 	];
 </script>
 

@@ -22,6 +22,10 @@ export const complejos = pgTable('complejos', {
 	// Perfil público de la cancha. Vacíos hasta que el dueño los mande; la página los omite.
 	descripcion: text('descripcion'),
 	mapaUrl: text('mapa_url'),
+	// Claves del catálogo de src/lib/dominio/perfil.ts separadas por coma.
+	servicios: text('servicios'),
+	// Hasta tres URL de foto, una por línea.
+	fotos: text('fotos'),
 	horaApertura: text('hora_apertura').notNull(),
 	horaCierre: text('hora_cierre').notNull(),
 	minutosRetencion: integer('minutos_retencion').notNull().default(15),

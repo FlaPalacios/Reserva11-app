@@ -209,6 +209,22 @@
 		{#if data.complejo.descripcion}
 			<p class="descripcion">{data.complejo.descripcion}</p>
 		{/if}
+		{#if data.complejo.servicios.length}
+			<ul class="servicios">
+				{#each data.complejo.servicios as s (s.clave)}
+					<li>{s.nombre}</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if data.complejo.fotos.length}
+			<ul class="fotos" style:--cuantas={data.complejo.fotos.length}>
+				{#each data.complejo.fotos as foto, i (foto)}
+					<li>
+						<img src={foto} alt="Foto {i + 1} de {data.complejo.nombre}" loading="lazy" />
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		<div class="enlaces">
 			{#if data.complejo.mapaUrl}
 				<a class="boton-linea" href={data.complejo.mapaUrl} target="_blank" rel="noopener">Cómo llegar</a>
@@ -424,6 +440,31 @@
 		max-width: 46ch;
 		font-size: 0.9rem;
 		line-height: 1.5;
+	}
+	.servicios {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.8rem;
+	}
+	.servicios li {
+		padding: 0.2rem 0.6rem;
+		border: 1px solid color-mix(in srgb, var(--color-niebla) 35%, transparent);
+		border-radius: 999px;
+		font-size: 0.75rem;
+	}
+	.fotos {
+		display: grid;
+		grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
+		gap: 0.4rem;
+		margin-top: 0.9rem;
+		max-width: 28rem;
+	}
+	.fotos img {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: 0.5rem;
 	}
 	.enlaces {
 		display: flex;
