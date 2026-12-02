@@ -25,7 +25,8 @@
 		<img class="balon" src={balon} alt="" width="280" height="266" />
 		<h1 class="marcador mt-2 text-3xl">{titulo}</h1>
 		<p class="mt-2 text-sm opacity-80">{ayuda}</p>
-		<a class="boton-sol mt-6" href="/">Ver horarios libres</a>
+		<!-- shortcut: un solo complejo en el piloto; al sumar el segundo, volver al que trajo al jugador -->
+		<a class="boton-sol mt-6" href="/totogol">Ver horarios libres</a>
 	</div>
 </main>
 
