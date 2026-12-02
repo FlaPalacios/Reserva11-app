@@ -201,8 +201,9 @@
 	const puedeMas = $derived(minutos < MINUTOS_MAX && cabe(minutos + 30));
 	const sigueLibre = $derived(cabe(minutos));
 
+	// Se marca en cuanto se toca, aunque todavía no haya elegido tamaño: así ve cuál abrió.
 	const elegida = (inicio: string) =>
-		!!cel && !!opcion && cel.dia === inicio.slice(0, 10) && inicio >= cel.inicio && inicio < fin;
+		!!cel && cel.dia === inicio.slice(0, 10) && inicio >= cel.inicio && inicio < fin;
 
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const tarifasDelDia = $derived(data.tarifas.filter((t) => t.tipoDia === tipoDia(data.fecha)));
@@ -225,6 +226,14 @@
 	const precios = $derived(desdePorTamano(data.tarifas, data.canchas, data.fecha));
 	const cuantas = $derived(cuantasCanchas(data.canchas));
 	const desdeTodo = $derived(precios.length ? Math.min(...precios.map((x) => x.desde)) : null);
+
+	// Una foto a pantalla completa, con el resto de la página desenfocado detrás.
+	let visor: HTMLDialogElement | undefined = $state();
+	let ampliada = $state<string | null>(null);
+	function ampliar(clave: string) {
+		ampliada = clave;
+		visor?.showModal();
+	}
 
 	// En el celular los detalles se abren a pedido; en una pantalla ancha ya están a la vista.
 	let detalles = $state(false);
@@ -275,6 +284,9 @@
 				<a class="accion" href={data.complejo.mapaUrl} target="_blank" rel="noopener">
 					<Icono cual="mapa" />Cómo llegar
 				</a>
+			{/if}
+			{#if data.complejo.fotos.length}
+				<a class="accion" href="#fotos"><Icono cual="fotos" />Fotos</a>
 			{/if}
 		</div>
 
@@ -389,40 +401,65 @@
 			<li><i class="celda ocupado"></i>Ocupado</li>
 			<li><i class="celda pasado"></i>Ya pasó</li>
 		</ul>
+	</section>
 
-		{#if data.complejo.mapa || data.complejo.fotos.length}
-			<div class="local">
+	<section class="tarjeta-local" aria-labelledby="titulo-local">
+		<h2 id="titulo-local" class="marcador text-xl">El local</h2>
+		<div class="local">
+			<div>
+				<h3>Dónde queda</h3>
 				{#if data.complejo.mapa}
-					<div>
-						<h3>Dónde queda</h3>
-						<iframe
-							class="mapa"
-							src={data.complejo.mapa}
-							title="Mapa de {data.complejo.nombre}"
-							loading="lazy"
-							referrerpolicy="no-referrer-when-downgrade"
-						></iframe>
-						<p class="nota">{data.complejo.direccion}</p>
+					<iframe
+						class="mapa"
+						src={data.complejo.mapa}
+						title="Mapa de {data.complejo.nombre}"
+						loading="lazy"
+						referrerpolicy="no-referrer-when-downgrade"
+					></iframe>
+				{:else}
+					<div class="vacio">
+						<Icono cual="mapa" />
+						<p>
+							{data.complejo.mapaUrl
+								? 'Mira la ubicación con el botón "Cómo llegar" de arriba.'
+								: 'Esta cancha todavía no cargó su ubicación en el mapa.'}
+						</p>
 					</div>
 				{/if}
+				<p class="nota">{data.complejo.direccion}</p>
+			</div>
+
+			<div id="fotos">
+				<h3>Fotos</h3>
 				{#if data.complejo.fotos.length}
-					<div>
-						<h3>El local</h3>
-						<ul class="fotos" style:--cuantas={data.complejo.fotos.length}>
-							{#each data.complejo.fotos as clave, i (clave)}
-								<li>
+					<ul class="fotos" style:--cuantas={Math.min(data.complejo.fotos.length, 2)}>
+						{#each data.complejo.fotos as clave, i (clave)}
+							<li>
+								<button type="button" onclick={() => ampliar(clave)}>
 									<img
 										src="/fotos/{clave}"
 										alt="Foto {i + 1} de {data.complejo.nombre}"
 										loading="lazy"
 									/>
-								</li>
-							{/each}
-						</ul>
+								</button>
+							</li>
+						{/each}
+					</ul>
+					<p class="nota">Toca una foto para verla en grande.</p>
+				{:else}
+					<div class="vacio">
+						<img
+							src={DIBUJO.media_grande.src}
+							alt=""
+							width={DIBUJO.media_grande.ancho}
+							height={DIBUJO.media_grande.alto}
+							loading="lazy"
+						/>
+						<p>Esta cancha todavía no subió fotos del local.</p>
 					</div>
 				{/if}
 			</div>
-		{/if}
+		</div>
 	</section>
 
 	<p class="mt-5 text-sm" style:color="var(--tenue)">
@@ -434,7 +471,23 @@
 	<p class="mt-4 pb-8 text-xs" style:color="var(--tenue)">Reservas en línea con Reserva11</p>
 </main>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && cel && (cel = null)} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && !visor?.open && cel && (cel = null)} />
+
+<dialog
+	class="visor"
+	aria-label="Foto ampliada"
+	bind:this={visor}
+	onclose={() => (ampliada = null)}
+	onclick={() => visor?.close()}
+>
+	{#if ampliada}
+		<img
+			src="/fotos/{ampliada}"
+			alt="Foto {data.complejo.fotos.indexOf(ampliada) + 1} de {data.complejo.nombre}"
+		/>
+	{/if}
+	<button type="button" onclick={() => visor?.close()}>Cerrar</button>
+</dialog>
 
 {#if cel}
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
@@ -558,21 +611,22 @@
 		background-size: cover;
 		background-position: 50% 45%;
 	}
-	/* En el celular la foto va arriba y el nombre debajo, como en el perfil de una red. */
+	/* En el celular la foto va arriba y el nombre debajo, como en el perfil de una red. Solo la
+	   foto se mete dentro de la portada: el nombre siempre arranca por debajo de ella. */
 	.identidad {
 		display: grid;
 		gap: 0.55rem;
-		margin-top: -2.6rem;
 	}
 	@media (min-width: 40rem) {
 		.identidad {
 			grid-template-columns: auto 1fr;
-			align-items: end;
-			gap: 1rem;
+			align-items: start;
+			gap: 1.1rem;
 		}
 	}
 	.avatar {
 		justify-self: start;
+		margin-top: -2.6rem;
 		flex: none;
 		display: grid;
 		place-items: center;
@@ -722,9 +776,8 @@
 		font-size: 1.2rem;
 		vertical-align: -0.08rem;
 	}
-	/* Sobre el degradé oscuro, el bloque libre es plomo y se vuelve blanco al pasar el mouse. */
 	.widget .celda.libre {
-		background: var(--plomo);
+		background: var(--bloque-libre);
 		border-color: color-mix(in srgb, var(--color-niebla) 50%, transparent);
 	}
 	/* El rojo puro sobre el degrade oscuro queda en 2.3:1 y el bloque ocupado se pierde; aclarado
@@ -745,22 +798,47 @@
 		background: none;
 	}
 
+	.tarjeta-local {
+		margin-top: 1.1rem;
+		padding: 1.1rem 0.9rem 1.2rem;
+		border-radius: 1.1rem;
+		border: 1px solid var(--linea);
+		background: var(--color-blanco);
+		scroll-margin-top: 1rem;
+	}
 	.local {
 		display: grid;
-		gap: 1.1rem;
-		margin-top: 1.2rem;
-		padding-top: 1.1rem;
-		border-top: 1px solid color-mix(in srgb, var(--color-niebla) 20%, transparent);
+		gap: 1.3rem;
+		margin-top: 0.9rem;
 	}
 	.local h3 {
 		margin-bottom: 0.5rem;
 		font-size: 0.8rem;
 		font-weight: 700;
-		opacity: 0.7;
+		color: var(--tenue);
 	}
-	.local .nota {
-		color: inherit;
-		opacity: 0.75;
+	#fotos {
+		scroll-margin-top: 1rem;
+	}
+	/* Sin mapa o sin fotos, el hueco se llena con un dibujo y una línea, no con un espacio vacío. */
+	.vacio {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: 0.6rem;
+		min-height: 11rem;
+		padding: 1rem;
+		border: 1px dashed var(--borde-celda);
+		border-radius: 0.7rem;
+		background: var(--color-niebla);
+		color: var(--tenue);
+		font-size: 0.85rem;
+		text-align: center;
+	}
+	.vacio img {
+		width: 5rem;
+		height: auto;
+		opacity: 0.8;
 	}
 	.mapa {
 		display: block;
@@ -774,11 +852,45 @@
 		grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
 		gap: 0.45rem;
 	}
+	.fotos button {
+		display: block;
+		width: 100%;
+		border-radius: 0.6rem;
+		overflow: hidden;
+	}
 	.fotos img {
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: 0.6rem;
+		display: block;
+	}
+
+	/* La foto en grande, con el resto de la página desenfocado detrás. */
+	.visor {
+		margin: auto;
+		max-width: min(94vw, 60rem);
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-niebla);
+		text-align: center;
+	}
+	.visor img {
+		width: 100%;
+		max-height: 82dvh;
+		object-fit: contain;
+		border-radius: 0.8rem;
+	}
+	.visor button {
+		margin-top: 0.7rem;
+		padding: 0.35rem 1.1rem;
+		border: 1px solid color-mix(in srgb, var(--color-niebla) 45%, transparent);
+		border-radius: 999px;
+		font-size: 0.85rem;
+	}
+	.visor::backdrop {
+		background: color-mix(in srgb, var(--color-noche) 60%, transparent);
+		backdrop-filter: blur(6px);
 	}
 	@media (min-width: 42rem) {
 		.local {
@@ -869,7 +981,7 @@
 			z-index: 3;
 		}
 		.widget .celda.libre:hover {
-			background: var(--color-blanco);
+			background: var(--bloque-hover);
 		}
 		.calendario .celda.libre:hover::after,
 		.calendario .celda.libre:focus-visible::after {

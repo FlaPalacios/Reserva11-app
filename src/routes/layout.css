@@ -18,8 +18,10 @@
 	--borde-celda: color-mix(in srgb, var(--color-cafe) 45%, var(--color-niebla));
 	/* 70% deja 5.3:1 sobre el fondo; con 62% el texto chico no llegaba a 4.5:1. */
 	--tenue: color-mix(in srgb, var(--color-cafe) 70%, var(--color-niebla));
-	/* Bloque libre sobre el widget oscuro: plomo que se vuelve blanco al pasar el mouse. */
-	--plomo: color-mix(in srgb, var(--color-niebla) 62%, var(--color-cafe));
+	/* Bloques del calendario del jugador, elegidos por Flavio: casi blanco, y gris claro al pasar
+	   el mouse por encima. */
+	--bloque-libre: #ededed;
+	--bloque-hover: #d1d1d1;
 }
 
 body {

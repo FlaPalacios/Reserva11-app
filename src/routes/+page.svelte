@@ -354,7 +354,6 @@
 
 	<div class="ancho pie-raya">
 		<p>Reserva11, Cusco. Reservas de canchas de fútbol.</p>
-		<p>Atiendo de lunes a sábado, de 8 a.m. a 9 p.m.</p>
 	</div>
 </footer>
 
@@ -715,24 +714,25 @@
 	.tamanos {
 		margin-top: 1.25rem;
 		display: grid;
-		gap: 0.9rem;
+		gap: 1.15rem;
 	}
 	.tamanos li {
 		display: flex;
 		align-items: center;
-		gap: 0.9rem;
+		gap: 1.1rem;
 	}
 	.tamanos img {
-		width: 2.75rem;
+		width: 4.25rem;
 		height: auto;
 		flex: none;
 	}
 	.tamanos strong {
 		display: block;
+		font-size: 1.1rem;
 	}
 	.tamanos small {
 		color: var(--tenue);
-		font-size: 0.85rem;
+		font-size: 0.95rem;
 	}
 
 	/* Precios */
@@ -830,9 +830,10 @@
 		gap: 0.6rem;
 		font-weight: 600;
 	}
-	.contacto :global(svg) {
-		flex: none;
-		color: var(--color-sol);
+	.contacto :global(.logo) {
+		width: 1.3rem;
+		height: 1.3rem;
+		background: var(--color-sol);
 	}
 	.pie h2 {
 		font-size: 0.8rem;
