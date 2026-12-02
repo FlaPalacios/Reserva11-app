@@ -1,22 +1,28 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const r = $derived(data.reserva);
+
+	let operacion = $state('');
+	let verificando = $state(false);
 
 	const cancha = $derived(
 		r.esGrande ? `la cancha grande (${r.canchas.join(' y ')})` : `la cancha ${r.canchas[0]}`
 	);
 	const cuando = $derived(`${fechaCorta(r.inicio)} de ${horaDe(r.inicio)} a ${horaDe(r.fin)}`);
+	const yape = $derived(data.complejo.whatsapp.replace(/^51/, ''));
 	const mensaje = $derived(
-		`Hola, quiero reservar ${cancha} el ${cuando}. Código ${r.codigo}. Adelanto ${soles(r.adelanto)}. Adjunto mi Yape.`
+		`Hola, reservé ${cancha} el ${cuando}. Código ${r.codigo}. Adelanto ${soles(r.adelanto)}. Adjunto la captura de mi Yape.`
 	);
 
 	const titulos: Record<string, string> = {
 		pendiente: 'Horario separado',
+		por_verificar: 'Yape en revisión',
 		confirmada: 'Reserva confirmada',
 		expirada: 'La reserva venció',
 		rechazada: 'Reserva rechazada',
@@ -37,8 +43,15 @@
 
 		{#if r.estado === 'pendiente'}
 			<p class="mt-3">
-				Envía tu Yape de <strong>{soles(r.adelanto)}</strong> por WhatsApp antes de las
-				<strong>{horaDe(r.venceEn)}</strong>. Después de esa hora el horario se libera.
+				Yapea <strong>{soles(r.adelanto)}</strong> al <strong>{yape}</strong> y escribe aquí abajo el
+				código de operación antes de las <strong>{horaDe(r.venceEn)}</strong>. Después de esa hora el
+				horario vuelve a quedar libre para todos.
+			</p>
+		{:else if r.estado === 'por_verificar'}
+			<p class="mt-3">
+				Tu horario quedó apartado. La cancha busca la operación
+				<strong>{r.numeroOperacion}</strong> en su aplicación y te confirma por WhatsApp. Si no
+				aparece en las próximas horas, el horario vuelve a quedar libre.
 			</p>
 		{:else if r.estado === 'confirmada'}
 			<p class="mt-3">Te esperamos. Paga el saldo de {soles(r.total - r.adelanto)} al llegar.</p>
@@ -61,20 +74,68 @@
 			<div><dt>Saldo al llegar</dt><dd>{soles(r.total - (r.pagado || r.adelanto))}</dd></div>
 		</dl>
 
+		{#snippet formulario(accion: string)}
+			<form
+				method="POST"
+				class="pago"
+				use:enhance={() => {
+					verificando = true;
+					// shortcut: la espera es solo visual, nadie consulta a Yape. Arranca junto con la
+					// petición para no sumarse a ella. Se quita el día que entre una pasarela de verdad.
+					const espera = new Promise((listo) => setTimeout(listo, 1600));
+					return async ({ update }) => {
+						await espera;
+						await update();
+						verificando = false;
+					};
+				}}
+			>
+				<label for="operacion">Código de operación de Yape</label>
+				<input
+					id="operacion"
+					name="operacion"
+					required
+					inputmode="numeric"
+					autocomplete="off"
+					maxlength="8"
+					pattern="[0-9]{'{8}'}"
+					placeholder="8 dígitos"
+					bind:value={operacion}
+					oninput={(e) => (operacion = e.currentTarget.value.replace(/\D/g, ''))}
+				/>
+				<p class="ayuda">Lo encuentras en la constancia de tu Yape, arriba del monto.</p>
+				{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+				<button class="boton-sol mt-3" disabled={verificando || operacion.length !== 8}>
+					{verificando ? 'Enviando el código...' : accion}
+				</button>
+			</form>
+		{/snippet}
+
 		{#if r.estado === 'pendiente'}
+			<div class="mt-6">
+				{@render formulario('Enviar mi código')}
+				<p class="mt-3 text-sm opacity-80">
+					Manda también la captura por WhatsApp: así la cancha la revisa más rápido.
+				</p>
+			</div>
+		{:else if r.estado === 'por_verificar'}
+			<details class="corregir mt-6">
+				<summary>Escribí mal el código</summary>
+				{@render formulario('Guardar el código corregido')}
+			</details>
+		{/if}
+
+		{#if r.estado === 'pendiente' || r.estado === 'por_verificar'}
 			<a
-				class="boton-sol mt-6"
+				class="boton-linea mt-3 w-full"
 				href="https://wa.me/{data.complejo.whatsapp}?text={encodeURIComponent(mensaje)}"
 				target="_blank"
 				rel="noopener"
 			>
-				Enviar Yape por WhatsApp
+				Enviar la captura por WhatsApp
 			</a>
 		{:else if r.estado !== 'confirmada'}
 			<a class="boton-sol mt-6" href="/{page.params.complejo}">Ver horarios libres</a>
-		{/if}
-
-		{#if r.estado !== 'pendiente'}
 			<a
 				class="boton-linea mt-3 w-full"
 				href="https://wa.me/{data.complejo.whatsapp}?text={encodeURIComponent(`Hola, escribo por la reserva ${r.codigo}.`)}"
@@ -117,5 +178,40 @@
 	.boleta dd {
 		font-weight: 600;
 		text-align: right;
+	}
+
+	.corregir summary {
+		font-size: 0.9rem;
+		font-weight: 600;
+		padding: 0.5rem 0;
+		cursor: pointer;
+	}
+	.pago label {
+		display: block;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+	.pago input {
+		display: block;
+		width: 100%;
+		margin-top: 0.3rem;
+		padding: 0.75rem 0.8rem;
+		border-radius: 0.5rem;
+		background: var(--color-niebla);
+		color: var(--color-noche);
+		font-size: 1.35rem;
+		letter-spacing: 0.25em;
+	}
+	.ayuda {
+		margin-top: 0.4rem;
+		font-size: 0.8rem;
+		opacity: 0.8;
+	}
+	.error {
+		margin-top: 0.6rem;
+		padding: 0.5rem 0.7rem;
+		border-left: 3px solid var(--color-sol);
+		font-size: 0.9rem;
+		font-weight: 600;
 	}
 </style>

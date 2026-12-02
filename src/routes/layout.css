@@ -6,13 +6,18 @@
 	--color-niebla: #f0f0f0;
 	--color-cafe: #292424;
 	--color-noche: #171717;
+	/* Rojo solo para "ocupado": el café no se distinguía del fondo de un vistazo. */
+	--color-rojo: #b3261e;
+	--color-blanco: #ffffff;
 	--font-sans: 'Archivo', system-ui, sans-serif;
 	--font-titulo: 'Carter One', 'Archivo', system-ui, sans-serif;
 }
 
 :root {
 	--linea: color-mix(in srgb, var(--color-cafe) 14%, var(--color-niebla));
-	--tenue: color-mix(in srgb, var(--color-cafe) 62%, var(--color-niebla));
+	--borde-celda: color-mix(in srgb, var(--color-cafe) 45%, var(--color-niebla));
+	/* 70% deja 5.3:1 sobre el fondo; con 62% el texto chico no llegaba a 4.5:1. */
+	--tenue: color-mix(in srgb, var(--color-cafe) 70%, var(--color-niebla));
 }
 
 body {
@@ -73,9 +78,15 @@ body {
 	border: 1px solid var(--linea);
 }
 .celda.libre {
-	border-color: color-mix(in srgb, var(--color-cafe) 30%, var(--color-niebla));
+	background: var(--color-blanco);
+	border-color: var(--borde-celda);
 }
 .celda.ocupado {
+	background: var(--color-rojo);
+	border-color: var(--color-rojo);
+	color: var(--color-blanco);
+}
+.celda.confirmada {
 	background: var(--color-cafe);
 	border-color: var(--color-cafe);
 	color: var(--color-niebla);
@@ -83,6 +94,12 @@ body {
 .celda.pendiente {
 	background: repeating-linear-gradient(135deg, var(--color-cafe) 0 2px, transparent 2px 7px);
 	border-color: var(--color-cafe);
+}
+/* El jugador ya declaró su Yape: el dueño todavía tiene que revisarlo. */
+.celda.por_verificar {
+	background: var(--color-sol);
+	border-color: var(--color-cafe);
+	color: var(--color-noche);
 }
 .celda.bloqueo {
 	background: var(--tenue);

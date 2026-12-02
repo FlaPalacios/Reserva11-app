@@ -2,9 +2,8 @@
 	import { onMount } from 'svelte';
 	import logo from '#lib/assets/logo.webp';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
-	import cancha5v5 from '#lib/assets/canchas/5v5.webp';
-	import cancha7v7 from '#lib/assets/canchas/7v7.webp';
-	import cancha11v11 from '#lib/assets/canchas/11v11.webp';
+	import { DIBUJO } from '#lib/dibujos.ts';
+	import { TAMANO, TAMANOS } from '#lib/dominio/tamano.ts';
 
 	// El intercambio de mensajes arranca cuando entra en pantalla, no al cargar la página:
 	// si no, para cuando alguien baja hasta aquí ya terminó y nunca lo ve.
@@ -36,13 +35,8 @@
 	];
 	const PENDIENTE = { fila: 3, col: 4, retraso: 2.2 };
 
-	// Las medidas son las reales de cada archivo: sin ellas el navegador no reserva el sitio y
-	// la sección salta cuando cargan los dibujos.
-	const tamanos = [
-		{ dibujo: cancha5v5, ancho: 240, alto: 331, nombre: 'Pequeña', ideal: 'Ideal para 5 o 6 por lado' },
-		{ dibujo: cancha7v7, ancho: 300, alto: 349, nombre: 'Mediana', ideal: 'Ideal para 7 por lado' },
-		{ dibujo: cancha11v11, ancho: 420, alto: 342, nombre: 'Grande', ideal: 'Ideal para 9 u 11 por lado' }
-	];
+	// Los cuatro tamaños salen del mismo sitio que la aplicación, para que digan lo mismo.
+	const tamanos = TAMANOS.map((t) => ({ ...TAMANO[t], ...DIBUJO[t] }));
 
 	const dia = [
 		{ hora: '11:40 p.m.', que: '"Hermano, ¿hay cancha mañana a las 8?"' },
@@ -144,7 +138,6 @@
 					mandan el Yape. Tú solo confirmas desde el celular.
 				</p>
 				<a class="boton-sol" href={QUIERO} target="_blank" rel="noopener">Quiero mi página</a>
-				<p class="letra-chica">Gratis mientras dure el piloto. Sin tarjeta, sin contrato.</p>
 			</div>
 
 			<!-- La cuadrícula es la pantalla que compra el dueño: aquí se llena sola para que la vea. -->
@@ -230,19 +223,26 @@
 		</div>
 	</section>
 
-	<section class="ancho bloque">
-		<h2 class="marcador">Sea cual sea tu cancha</h2>
-		<p class="entrada">
-			Cada cancha se carga con su tamaño, y el jugador ve exactamente cuál está reservando.
-		</p>
-		<div class="tamanos">
-			{#each tamanos as t (t.nombre)}
-				<article>
-					<img src={t.dibujo} alt="" width={t.ancho} height={t.alto} loading="lazy" />
-					<h3>{t.nombre}</h3>
-					<p>{t.ideal}</p>
-				</article>
-			{/each}
+	<section class="ancho bloque mitades">
+		<div>
+			<h2 class="marcador">Sea cual sea tu cancha</h2>
+			<p class="entrada">Cargas cada una con su tamaño y el jugador elige sabiendo cuál pisa.</p>
+			<ul class="tamanos">
+				{#each tamanos as t (t.nombre)}
+					<li>
+						<img src={t.src} alt="" width={t.ancho} height={t.alto} loading="lazy" />
+						<span><strong>{t.nombre}</strong><small>{t.ideal}</small></span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		<div>
+			<h2 class="marcador">En la compu y en el celular</h2>
+			<p class="entrada">
+				Es una página web, no una aplicación. Tus jugadores abren el enlace y reservan desde donde
+				estén, sin descargar ni crear cuenta. Tú entras al panel desde el mismo celular con el que
+				contestas los mensajes.
+			</p>
 		</div>
 	</section>
 
@@ -608,24 +608,38 @@
 	}
 	/* En el celular, el dibujo al costado del nombre: tres canchas apiladas a tamaño grande
 	   obligaban a hacer scroll por una sección que solo dice tres cosas. */
-	.tamanos {
-		margin-top: 1.5rem;
+	/* Dos temas cortos que no merecen una sección entera cada uno. */
+	.mitades {
 		display: grid;
-		gap: 1.25rem;
+		gap: 2.5rem;
 	}
-	.tamanos article {
+	@media (min-width: 48rem) {
+		.mitades {
+			grid-template-columns: 1fr 1fr;
+			gap: 3rem;
+		}
+	}
+	.tamanos {
+		margin-top: 1.25rem;
 		display: grid;
-		grid-template-columns: 7.5rem 1fr;
-		gap: 1rem;
+		gap: 0.9rem;
+	}
+	.tamanos li {
+		display: flex;
 		align-items: center;
+		gap: 0.9rem;
 	}
 	.tamanos img {
-		width: 100%;
+		width: 2.75rem;
 		height: auto;
+		flex: none;
 	}
-	.tamanos p {
+	.tamanos strong {
+		display: block;
+	}
+	.tamanos small {
 		color: var(--tenue);
-		font-size: 0.9rem;
+		font-size: 0.85rem;
 	}
 
 	/* Precios */
@@ -715,15 +729,8 @@
 			align-items: center;
 			padding-block: 4.5rem 5rem;
 		}
-		.incluye,
-		.tamanos,
-		.planes {
+		.incluye {
 			grid-template-columns: repeat(3, 1fr);
-		}
-		.tamanos article {
-			grid-template-columns: 1fr;
-			align-items: start;
-			gap: 0.5rem;
 		}
 		.planes {
 			grid-template-columns: repeat(2, 1fr);

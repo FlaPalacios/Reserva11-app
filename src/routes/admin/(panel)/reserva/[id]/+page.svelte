@@ -11,6 +11,7 @@
 
 	const estados: Record<string, string> = {
 		pendiente: 'Por confirmar',
+		por_verificar: 'Yape por revisar',
 		confirmada: 'Confirmada',
 		expirada: 'Vencida',
 		rechazada: 'Rechazada',
@@ -68,7 +69,7 @@
 				</button>
 			</form>
 		{/if}
-	{:else if r.estado === 'pendiente' || r.estado === 'expirada'}
+	{:else if r.estado === 'pendiente' || r.estado === 'por_verificar' || r.estado === 'expirada'}
 		<a class="boton-sol" href="/admin">Revisar el pago en Pagos</a>
 	{/if}
 

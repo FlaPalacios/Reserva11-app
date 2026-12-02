@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { conectar } from '#lib/server/db/index.ts';
 import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
-import { crearReserva, diasReservables, ocupacionDelDia } from '#lib/server/reservas.ts';
+import { crearReserva, diasReservables, ocupacionEntre } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,13 +18,17 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const dias = diasReservables();
 	const pedida = url.searchParams.get('fecha') ?? '';
 	const fecha = dias.includes(pedida) ? pedida : dias[0];
-	const { nombre, direccion, whatsapp, horaApertura, horaCierre, porcentajeAdelanto } = complejo;
+	const { nombre, direccion, descripcion, whatsapp } = complejo;
+	// El enlace del mapa termina en un href: si no es https, no se muestra.
+	const mapaUrl = complejo.mapaUrl?.startsWith('https://') ? complejo.mapaUrl : null;
+	const { horaApertura, horaCierre, porcentajeAdelanto, minutosRetencion } = complejo;
 
 	return {
-		complejo: { nombre, direccion, whatsapp, horaApertura, horaCierre, porcentajeAdelanto },
+		complejo: { nombre, direccion, descripcion, mapaUrl, whatsapp, horaApertura, horaCierre, porcentajeAdelanto, minutosRetencion },
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),
-		ocupacion: await ocupacionDelDia(db, complejo, fecha),
+		// Toda la ventana de golpe: la cuadrícula muestra varios días a la vez.
+		ocupacion: await ocupacionEntre(db, complejo, dias[0], dias.at(-1)!),
 		dias,
 		fecha,
 		ahora: ahoraLima()
@@ -39,7 +43,7 @@ export const actions: Actions = {
 		const telefono = String(f.get('telefono') ?? '').replace(/\D/g, '');
 		const r = await crearReserva(db, complejo, {
 			canchaId: Number(f.get('canchaId')),
-			esGrande: f.get('esGrande') === 'on',
+			esGrande: f.get('esGrande') === 'si',
 			inicio: String(f.get('inicio') ?? ''),
 			fin: String(f.get('fin') ?? ''),
 			nombre,

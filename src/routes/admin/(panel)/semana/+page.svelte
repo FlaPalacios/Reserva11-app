@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 
 	const delDia = (dia: string) => data.agenda.filter((r) => r.inicio.startsWith(dia));
-	const etiqueta: Record<string, string> = { pendiente: 'Por confirmar', bloqueo: 'Bloqueo' };
+	const etiqueta: Record<string, string> = { pendiente: 'Por confirmar', por_verificar: 'Yape por revisar', bloqueo: 'Bloqueo' };
 </script>
 
 <svelte:head>

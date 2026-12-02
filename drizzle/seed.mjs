@@ -45,19 +45,23 @@ const reservas = [
 	[4, 'bloqueo', [1, 2, 3, 4], 2, '09:00', '11:00', null, null, 0, 0, 0, null],
 	[5, 'confirmada', [3], 2, '15:00', '16:00', 'María Huamán', '984000004', 4000, 2000, 2000, 883],
 	[6, 'cancelada', [1], 2, '17:00', '18:00', 'Jorge Mamani', '984000005', 5000, 2500, 2500, null],
-	[7, 'confirmada', [2], 3, '19:00', '21:00', 'Los Pumas FC', '984000006', 10000, 5000, 5000, 884]
+	[7, 'confirmada', [2], 3, '19:00', '21:00', 'Los Pumas FC', '984000006', 10000, 5000, 5000, 884],
+	[8, 'por_verificar', [1], 2, '20:00', '21:00', 'Rosa Ccahuana', '984000007', 5000, 2500, 0, null],
+	[9, 'confirmada', [3, 4], 5, '16:00', '17:30', 'Barrio Wanchaq', '984000008', 15000, 7500, 7500, 885]
 ];
 
 const ahora = ahoraLima;
 const sql = [
-	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, hora_apertura, hora_cierre, siguiente_boleta)
-   VALUES (1, 'totogol', 'Toto Gol Soccer Club', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco', '09:00', '23:00', 885);`,
-	// Toto Gol: las canchas 1 y 2 son de 5v5 y van por su cuenta. La 3 y la 4 son las mitades
-	// del 7v7, que se alquila entero como "cancha grande" o por mitades.
-	`INSERT INTO canchas (id, complejo_id, numero, nombre, formato, grupo_grande, formato_grande, orden) VALUES
-   (1, 1, 1, 'Cancha 1', '5v5', NULL, NULL, 1), (2, 1, 2, 'Cancha 2', '5v5', NULL, NULL, 2),
-   (3, 1, 3, 'Cancha 3', '5v5', 'Cancha grande', '7v7', 3),
-   (4, 1, 4, 'Cancha 4', '5v5', 'Cancha grande', '7v7', 4);`,
+	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, mapa_url, hora_apertura, hora_cierre, siguiente_boleta)
+   VALUES (1, 'totogol', 'Toto Gol Soccer Club', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
+   'Tres canchas de grass sintetico con techo e iluminacion, vestuarios y estacionamiento. Abierto todos los dias de 9 de la manana a 11 de la noche.',
+   'https://maps.app.goo.gl/', '09:00', '23:00', 886);`,
+	// Toto Gol: las canchas 1 y 2 son medianas y van por su cuenta. La 3 y la 4 son las mitades
+	// de la media grande, que se alquila entera como "cancha grande" o por mitades.
+	`INSERT INTO canchas (id, complejo_id, numero, nombre, tamano, grupo_grande, tamano_grande, orden) VALUES
+   (1, 1, 1, 'Cancha 1', 'mediana', NULL, NULL, 1), (2, 1, 2, 'Cancha 2', 'mediana', NULL, NULL, 2),
+   (3, 1, 3, 'Cancha 3', 'mediana', 'Cancha grande', 'media_grande', 3),
+   (4, 1, 4, 'Cancha 4', 'mediana', 'Cancha grande', 'media_grande', 4);`,
 	`INSERT INTO tarifas (complejo_id, tipo_dia, hora_inicio, hora_fin, precio_media, precio_grande) VALUES
    (1, 'semana', '09:00', '14:00', 3000, 6000), (1, 'semana', '14:00', '17:00', 4000, 8000),
    (1, 'semana', '17:00', '23:00', 5000, 10000), (1, 'finde', '09:00', '17:00', 4000, 8000),
@@ -68,11 +72,11 @@ const sql = [
 for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {
 	const inicio = `${fechaLima(dia)}T${hIni}`;
 	const fin = `${fechaLima(dia)}T${hFin}`;
-	const activa = estado === 'confirmada' || estado === 'pendiente' || estado === 'bloqueo';
+	const activa = ['confirmada', 'pendiente', 'por_verificar', 'bloqueo'].includes(estado);
 	sql.push(
-		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, origen, creada_en, confirmada_en)
+		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, numero_operacion, origen, creada_en, confirmada_en)
      VALUES (${id}, 1, 'R11-SEED${id}', ${q(estado)}, ${canchas.length === 2}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
-     ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${q(ANOTADAS_POR_LA_CANCHA.has(id) ? 'admin' : 'web')}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
+     ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${estado === 'por_verificar' ? q('70154893') : 'NULL'}, ${q(ANOTADAS_POR_LA_CANCHA.has(id) ? 'admin' : 'web')}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
 	);
 	const filas = canchas.flatMap((c) => bloques(inicio, fin).map((b) => `(${id}, ${c}, ${q(b)}, ${activa})`));
 	sql.push(`INSERT INTO reserva_bloques (reserva_id, cancha_id, inicio, activa) VALUES ${filas.join(', ')};`);

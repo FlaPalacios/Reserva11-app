@@ -5,7 +5,7 @@ Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance
 ## Reglas
 
 - Responde y escribe la interfaz en español de Perú. Sin emojis en la web ni en el código. Sin textos genéricos de plantilla.
-- Paleta: amarillo `#FFE01B`, gris claro `#F0F0F0`, café oscuro `#292424` (usar en degradés), negro `#171717`. Define los colores como tokens en `:root` y no inventes otros.
+- Paleta: amarillo `#FFE01B`, gris claro `#F0F0F0`, café oscuro `#292424` (usar en degradés), negro `#171717`, blanco `#FFFFFF` (bloques libres) y rojo `#B3261E` (solo para "ocupado" en el calendario del jugador). Define los colores como tokens en `:root` y no inventes otros.
 - Antes de escribir cualquier interfaz nueva, carga la skill `frontend-design`.
 - Antes de cerrar cada bloque de trabajo, ejecuta el agente `revisor-codigo` (`.claude/agents/revisor-codigo.md`) y aplica lo que señale.
 - Código mínimo que resuelva el caso completo. Sin abstracciones, opciones ni "para después". Si algo queda como atajo, déjalo marcado con un comentario `shortcut: <límite>, <cuándo mejorar>`.

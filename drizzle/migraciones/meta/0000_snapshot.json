@@ -1,5 +1,5 @@
 {
-  "id": "b183c357-09bc-42e8-b2e6-8ed1e93beff8",
+  "id": "e151d94f-6519-4bf9-8cad-e914139e15fc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -61,7 +61,7 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.canchas": {
       "name": "canchas",
@@ -91,12 +91,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "formato": {
-          "name": "formato",
+        "tamano": {
+          "name": "tamano",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'5v5'"
+          "default": "'mediana'"
         },
         "grupo_grande": {
           "name": "grupo_grande",
@@ -104,8 +104,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "formato_grande": {
-          "name": "formato_grande",
+        "tamano_grande": {
+          "name": "tamano_grande",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -137,7 +137,7 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.complejos": {
       "name": "complejos",
@@ -173,6 +173,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mapa_url": {
+          "name": "mapa_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "hora_apertura": {
           "name": "hora_apertura",
           "type": "text",
@@ -190,7 +202,7 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "default": 30
+          "default": 15
         },
         "minutos_tolerancia": {
           "name": "minutos_tolerancia",
@@ -228,7 +240,7 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.reserva_bloques": {
       "name": "reserva_bloques",
@@ -337,7 +349,7 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.reservas": {
       "name": "reservas",
@@ -530,10 +542,10 @@
       "checkConstraints": {
         "ck_reservas_estado": {
           "name": "ck_reservas_estado",
-          "value": "\"reservas\".\"estado\" IN ('pendiente', 'confirmada', 'expirada', 'rechazada', 'cancelada', 'no_show', 'bloqueo')"
+          "value": "\"reservas\".\"estado\" IN ('pendiente', 'por_verificar', 'confirmada', 'expirada', 'rechazada', 'cancelada', 'no_show', 'bloqueo')"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.tarifas": {
       "name": "tarifas",
@@ -602,7 +614,7 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     }
   },
   "enums": {},

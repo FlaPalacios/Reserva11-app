@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { TAMANOS } from '../../dominio/tamano';
 
 // Dinero en céntimos. Fechas y horas como texto en hora de Lima: 'YYYY-MM-DDTHH:MM' y 'HH:MM'.
 //
@@ -7,10 +8,6 @@ import { boolean, check, index, integer, pgTable, serial, text, uniqueIndex } fr
 // public queda publicado por su API con una clave que no es secreta; sin RLS cualquiera podría
 // leer teléfonos de jugadores y el hash de la contraseña del admin. La app entra como dueña de la
 // base, que no pasa por RLS, así que esto no cambia nada de su lado.
-
-// Cuántos juegan por lado. Decide el dibujo de la cancha que ve el jugador.
-export const FORMATOS = ['5v5', '7v7', '11v11'] as const;
-export type Formato = (typeof FORMATOS)[number];
 
 // 'web' la hizo el jugador solo; 'admin' la anotó la cancha. Solo las de la web entran en la comisión.
 export const ORIGENES = ['web', 'admin'] as const;
@@ -22,9 +19,12 @@ export const complejos = pgTable('complejos', {
 	nombre: text('nombre').notNull(),
 	whatsapp: text('whatsapp').notNull(),
 	direccion: text('direccion').notNull(),
+	// Perfil público de la cancha. Vacíos hasta que el dueño los mande; la página los omite.
+	descripcion: text('descripcion'),
+	mapaUrl: text('mapa_url'),
 	horaApertura: text('hora_apertura').notNull(),
 	horaCierre: text('hora_cierre').notNull(),
-	minutosRetencion: integer('minutos_retencion').notNull().default(30),
+	minutosRetencion: integer('minutos_retencion').notNull().default(15),
 	minutosTolerancia: integer('minutos_tolerancia').notNull().default(15),
 	porcentajeAdelanto: integer('porcentaje_adelanto').notNull().default(50),
 	siguienteBoleta: integer('siguiente_boleta').notNull().default(1)
@@ -38,11 +38,11 @@ export const canchas = pgTable('canchas', {
 		.references(() => complejos.id),
 	numero: integer('numero').notNull(),
 	nombre: text('nombre').notNull(),
-	formato: text('formato', { enum: FORMATOS }).notNull().default('5v5'),
+	tamano: text('tamano', { enum: TAMANOS }).notNull().default('mediana'),
 	// Las canchas con el mismo grupo se alquilan juntas como "cancha grande".
 	grupoGrande: text('grupo_grande'),
-	// Formato que resulta al juntar el grupo: dos mitades de 5v5 arman un 7v7.
-	formatoGrande: text('formato_grande', { enum: FORMATOS }),
+	// Tamaño que resulta al juntar el grupo: dos medianas arman una media grande.
+	tamanoGrande: text('tamano_grande', { enum: TAMANOS }),
 	orden: integer('orden').notNull()
 }).enableRLS();
 
@@ -58,8 +58,11 @@ export const tarifas = pgTable('tarifas', {
 	precioGrande: integer('precio_grande').notNull()
 }).enableRLS();
 
+// 'por_verificar': el jugador ya puso su código de operación de Yape y el horario deja de vencer;
+// espera a que el dueño compare con su app y confirme.
 export const ESTADOS = [
 	'pendiente',
+	'por_verificar',
 	'confirmada',
 	'expirada',
 	'rechazada',

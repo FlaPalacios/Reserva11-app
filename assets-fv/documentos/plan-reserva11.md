@@ -213,8 +213,40 @@ Cada bloque termina con algo que se puede ver.
 - Cada mitad de la cancha grande de Toto Gol se juega 5v5, como ya está en la semilla.
 - Fotos del local: hasta tres, guardadas en Cloudinary.
 
-## 13. Qué falta decidir
+## 13. Decidido el 2026-12-02
+
+- **Las canchas se nombran por tamaño, no por formato.** Pequeña, mediana, media grande y grande,
+  cada una con su "ideal para N por lado". En Cusco casi no hay canchas de 11, así que el formato
+  dejó de servir como etiqueta. Toto Gol: canchas 1 a 4 medianas, y la 3 con la 4 juntas arman la
+  media grande.
+- **La cuadrícula pasó a ser un calendario por días.** Las columnas ya no son las cuatro canchas
+  sino los días siguientes: tres en un celular, cuatro en tablet y cinco en pantalla de
+  escritorio. Arriba queda la tira de diez días que se arrastra de lado. Al tocar un bloque sale
+  qué tamaños hay libres a esa hora, y recién al elegir uno aparecen el nombre y el celular.
+- **Ocupado se pinta de rojo** (`#b3261e`, quinto color de la paleta, solo para eso) y libre se
+  pinta de blanco para que se despegue del fondo gris.
+- **El pago, paso uno.** La reserva nace como "separada" y vence sola a los **15 minutos**. Dentro
+  de ese rato el jugador yapea el adelanto y escribe el código de operación (ocho dígitos) en la
+  misma página. Ahí la reserva pasa a "por verificar": el horario queda tomado y deja de vencer.
+  El dueño compara con su aplicación de Yape y confirma cuando puede. Además se le pide al jugador
+  que mande la captura por WhatsApp.
+  Nadie comprueba el código contra Yape: la espera de dos segundos que ve el jugador es solo
+  visual. Lo que vale es la confirmación del dueño.
+- **El pago, paso dos (cuando una cancha lo pida).** Una pasarela peruana (Izipay, Culqi o Mercado
+  Pago) acepta Yape y avisa al sistema en el momento. Cuesta entre 3.5% y 4.5% por transacción y
+  cada cancha necesita su propia cuenta, para que la plata caiga en la suya y nosotros nunca la
+  manejemos.
+- **Perfil de la cancha.** La misma página del jugador hace de pequeña landing del cliente:
+  nombre, dirección, descripción, enlace de ubicación, WhatsApp y abajo los horarios. Faltan las
+  fotos y la pantalla para que el dueño edite todo esto.
+- **Cobro a nosotros:** el plan mensual incluye configurarle el WhatsApp Business con la respuesta
+  automática que manda el enlace de su página.
+- **Cómo se vende hoy:** visita presencial a la cancha. El cobro se coordina por WhatsApp o
+  llamada, con Yape o transferencia. No hay cobro automático a las canchas ni hace falta todavía.
+
+## 14. Qué falta decidir
 
 1. Comprar reserva11.com.
 2. Crear el proyecto en Supabase cuando toque salir a producción.
-3. Cuando toque la portada, generar el celular con la plataforma abierta. Te paso el prompt.
+3. Generar las imágenes de `prompts-imagenes.md`: el jugador con el celular, la cuarta cancha
+   (pequeña) y la laptop con el celular.

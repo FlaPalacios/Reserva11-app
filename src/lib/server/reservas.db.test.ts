@@ -9,6 +9,7 @@ import {
 	confirmarReserva,
 	crearDesdeAdmin,
 	crearReserva,
+	marcarPagada,
 	reservasDeLaWeb,
 	type Complejo
 } from './reservas.ts';
@@ -31,6 +32,8 @@ const complejo = {
 	nombre: 'Toto Gol',
 	whatsapp: '51900000000',
 	direccion: 'Cusco',
+	descripcion: null,
+	mapaUrl: null,
 	horaApertura: '09:00',
 	horaCierre: '23:00',
 	minutosRetencion: 30,
@@ -64,10 +67,10 @@ beforeEach(async () => {
 	);
 	await db.insert(schema.complejos).values(complejo);
 	await db.insert(schema.canchas).values([
-		{ id: 1, complejoId: 1, numero: 1, nombre: 'Cancha 1', formato: '5v5', orden: 1 },
-		{ id: 2, complejoId: 1, numero: 2, nombre: 'Cancha 2', formato: '5v5', orden: 2 },
-		{ id: 3, complejoId: 1, numero: 3, nombre: 'Cancha 3', formato: '5v5', grupoGrande: 'Grande', formatoGrande: '7v7', orden: 3 },
-		{ id: 4, complejoId: 1, numero: 4, nombre: 'Cancha 4', formato: '5v5', grupoGrande: 'Grande', formatoGrande: '7v7', orden: 4 }
+		{ id: 1, complejoId: 1, numero: 1, nombre: 'Cancha 1', tamano: 'mediana', orden: 1 },
+		{ id: 2, complejoId: 1, numero: 2, nombre: 'Cancha 2', tamano: 'mediana', orden: 2 },
+		{ id: 3, complejoId: 1, numero: 3, nombre: 'Cancha 3', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'media_grande', orden: 3 },
+		{ id: 4, complejoId: 1, numero: 4, nombre: 'Cancha 4', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'media_grande', orden: 4 }
 	]);
 	await db.insert(schema.tarifas).values({
 		complejoId: 1,
@@ -155,6 +158,111 @@ describe('dos a la vez', () => {
 		const activos = await db.select().from(schema.reservaBloques).where(eq(schema.reservaBloques.activa, true));
 		expect(r.estado).toBe('confirmada');
 		expect(activos).toHaveLength(2);
+	});
+});
+
+describe('el jugador declara su Yape', () => {
+	const codigoDe = async () => {
+		const [r] = await db.select({ codigo: schema.reservas.codigo }).from(schema.reservas);
+		return r.codigo;
+	};
+
+	it('exige ocho dígitos', async () => {
+		await reservar(1, '14:00', '15:00');
+		const codigo = await codigoDe();
+		for (const malo of ['', '1234567', '123456789', '1234abcd'])
+			expect(await marcarPagada(db, complejo, codigo, malo)).toEqual({ error: expect.stringContaining('8 dígitos') });
+	});
+
+	it('deja la reserva esperando revisión con su código', async () => {
+		await reservar(1, '14:00', '15:00');
+		expect(await marcarPagada(db, complejo, await codigoDe(), '12345678')).toEqual({ ok: true });
+		const [r] = await db.select().from(schema.reservas);
+		expect(r.estado).toBe('por_verificar');
+		expect(r.numeroOperacion).toBe('12345678');
+	});
+
+	it('el horario ya no se libera solo', async () => {
+		await reservar(1, '14:00', '15:00');
+		await marcarPagada(db, complejo, await codigoDe(), '12345678');
+		vi.setSystemTime(new Date(LUNES_10AM.getTime() + 120 * 60_000));
+		expect(await reservar(1, '14:00', '15:00')).toEqual({ error: expect.stringContaining('ya está tomado') });
+	});
+
+	it('pasado el plazo ya no se puede declarar', async () => {
+		await reservar(1, '14:00', '15:00');
+		const codigo = await codigoDe();
+		vi.setSystemTime(new Date(LUNES_10AM.getTime() + 31 * 60_000));
+		expect(await marcarPagada(db, complejo, codigo, '12345678')).toEqual({ error: expect.any(String) });
+		const [r] = await db.select().from(schema.reservas);
+		expect(r.estado).toBe('expirada');
+	});
+
+	it('puede corregir un código mal tecleado', async () => {
+		await reservar(1, '14:00', '15:00');
+		const codigo = await codigoDe();
+		await marcarPagada(db, complejo, codigo, '12345678');
+		expect(await marcarPagada(db, complejo, codigo, '87654321')).toEqual({ ok: true });
+		const [r] = await db.select().from(schema.reservas);
+		expect(r.numeroOperacion).toBe('87654321');
+	});
+
+	it('el mismo código no sirve para dos reservas', async () => {
+		await reservar(1, '14:00', '15:00');
+		await reservar(2, '14:00', '15:00');
+		const codigos = (
+			await db.select({ codigo: schema.reservas.codigo }).from(schema.reservas).orderBy(schema.reservas.id)
+		).map((r) => r.codigo);
+		expect(await marcarPagada(db, complejo, codigos[0], '12345678')).toEqual({ ok: true });
+		expect(await marcarPagada(db, complejo, codigos[1], '12345678')).toEqual({
+			error: expect.stringContaining('ya se usó')
+		});
+	});
+
+	it('pasado el plazo largo el horario vuelve a estar libre', async () => {
+		const MANANA = '2026-03-17';
+		const manana = (hora: string) => `${MANANA}T${hora}`;
+		await crearReserva(db, complejo, {
+			canchaId: 1,
+			esGrande: false,
+			inicio: manana('14:00'),
+			fin: manana('15:00'),
+			...jugador
+		});
+		await marcarPagada(db, complejo, await codigoDe(), '12345678');
+		vi.setSystemTime(new Date(LUNES_10AM.getTime() + 13 * 60 * 60_000));
+		const otra = await crearReserva(db, complejo, {
+			canchaId: 1,
+			esGrande: false,
+			inicio: manana('14:00'),
+			fin: manana('15:00'),
+			...jugador
+		});
+		expect(otra).toHaveProperty('codigo');
+	});
+
+	it('confirmar sin escribir el código no borra el que puso el jugador', async () => {
+		await reservar(1, '14:00', '15:00');
+		await marcarPagada(db, complejo, await codigoDe(), '12345678');
+		await confirmarReserva(db, complejo, await laUnica(), '');
+		const [r] = await db.select().from(schema.reservas);
+		expect(r.numeroOperacion).toBe('12345678');
+	});
+
+	it('la cancha la confirma desde ahí y toma boleta', async () => {
+		await reservar(1, '14:00', '15:00');
+		await marcarPagada(db, complejo, await codigoDe(), '12345678');
+		expect(await confirmarReserva(db, complejo, await laUnica(), '12345678')).toEqual({ ok: true });
+		const [r] = await db.select().from(schema.reservas);
+		expect(r.estado).toBe('confirmada');
+		expect(r.numeroBoleta).toBe(1);
+	});
+
+	it('cancelarla libera el horario', async () => {
+		await reservar(1, '14:00', '15:00');
+		await marcarPagada(db, complejo, await codigoDe(), '12345678');
+		expect(await cerrarReserva(db, complejo, await laUnica(), 'cancelar')).toEqual({ ok: true });
+		expect(await reservar(1, '14:00', '15:00')).toHaveProperty('codigo');
 	});
 });
 

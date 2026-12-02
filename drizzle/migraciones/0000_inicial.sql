@@ -6,32 +6,37 @@ CREATE TABLE "admins" (
 	CONSTRAINT "admins_email_unique" UNIQUE("email")
 );
 --> statement-breakpoint
+ALTER TABLE "admins" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "canchas" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"complejo_id" integer NOT NULL,
 	"numero" integer NOT NULL,
 	"nombre" text NOT NULL,
-	"formato" text DEFAULT '5v5' NOT NULL,
+	"tamano" text DEFAULT 'mediana' NOT NULL,
 	"grupo_grande" text,
-	"formato_grande" text,
+	"tamano_grande" text,
 	"orden" integer NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "canchas" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "complejos" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"slug" text NOT NULL,
 	"nombre" text NOT NULL,
 	"whatsapp" text NOT NULL,
 	"direccion" text NOT NULL,
+	"descripcion" text,
+	"mapa_url" text,
 	"hora_apertura" text NOT NULL,
 	"hora_cierre" text NOT NULL,
-	"minutos_retencion" integer DEFAULT 30 NOT NULL,
+	"minutos_retencion" integer DEFAULT 15 NOT NULL,
 	"minutos_tolerancia" integer DEFAULT 15 NOT NULL,
 	"porcentaje_adelanto" integer DEFAULT 50 NOT NULL,
 	"siguiente_boleta" integer DEFAULT 1 NOT NULL,
 	CONSTRAINT "complejos_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
+ALTER TABLE "complejos" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "reserva_bloques" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"reserva_id" integer NOT NULL,
@@ -40,6 +45,7 @@ CREATE TABLE "reserva_bloques" (
 	"activa" boolean DEFAULT true NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "reserva_bloques" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "reservas" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"complejo_id" integer NOT NULL,
@@ -60,9 +66,10 @@ CREATE TABLE "reservas" (
 	"creada_en" text NOT NULL,
 	"confirmada_en" text,
 	CONSTRAINT "reservas_codigo_unique" UNIQUE("codigo"),
-	CONSTRAINT "ck_reservas_estado" CHECK ("reservas"."estado" IN ('pendiente', 'confirmada', 'expirada', 'rechazada', 'cancelada', 'no_show', 'bloqueo'))
+	CONSTRAINT "ck_reservas_estado" CHECK ("reservas"."estado" IN ('pendiente', 'por_verificar', 'confirmada', 'expirada', 'rechazada', 'cancelada', 'no_show', 'bloqueo'))
 );
 --> statement-breakpoint
+ALTER TABLE "reservas" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "tarifas" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"complejo_id" integer NOT NULL,
@@ -73,6 +80,7 @@ CREATE TABLE "tarifas" (
 	"precio_grande" integer NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "tarifas" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "admins" ADD CONSTRAINT "admins_complejo_id_complejos_id_fk" FOREIGN KEY ("complejo_id") REFERENCES "public"."complejos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "canchas" ADD CONSTRAINT "canchas_complejo_id_complejos_id_fk" FOREIGN KEY ("complejo_id") REFERENCES "public"."complejos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reserva_bloques" ADD CONSTRAINT "reserva_bloques_reserva_id_reservas_id_fk" FOREIGN KEY ("reserva_id") REFERENCES "public"."reservas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

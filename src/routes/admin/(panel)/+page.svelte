@@ -49,16 +49,21 @@
 				</a>
 			</p>
 			<p class="plazo" class:vencida={r.estado === 'expirada'}>
-				{r.estado === 'expirada'
-					? `Venció a las ${horaDe(r.venceEn)}. Si ya pagó y el horario sigue libre, puedes confirmarla.`
-					: `El horario se libera a las ${horaDe(r.venceEn)} si no la confirmas.`}
+				{#if r.estado === 'expirada'}
+					Venció a las {horaDe(r.venceEn)}. Si ya pagó y el horario sigue libre, puedes confirmarla.
+				{:else if r.estado === 'por_verificar'}
+					Puso el código de Yape {r.numeroOperacion}. Búscalo en tu aplicación. El horario se le
+					guarda hasta las {horaDe(r.venceEn)}.
+				{:else}
+					El horario se libera a las {horaDe(r.venceEn)} si no la confirmas.
+				{/if}
 			</p>
 
 			<form method="POST" use:enhance class="acciones">
 				<input type="hidden" name="id" value={r.id} />
-				<input name="operacion" inputmode="numeric" maxlength="30" placeholder="N.º de operación Yape (opcional)" aria-label="Número de operación Yape" />
+				<input name="operacion" inputmode="numeric" maxlength="30" placeholder="N.º de operación Yape (opcional)" aria-label="Número de operación Yape" value={r.numeroOperacion ?? ''} />
 				<button formaction="?/confirmar" class="boton-sol">Confirmar pago de {soles(r.adelanto)}</button>
-				{#if r.estado === 'pendiente'}
+				{#if r.estado === 'pendiente' || r.estado === 'por_verificar'}
 					<button
 						formaction="?/rechazar"
 						class="rechazar"

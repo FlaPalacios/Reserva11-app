@@ -29,7 +29,7 @@
 		const r = ocupacion.get(`${canchaId}|${b}`);
 		if (!r) return { estado: sel?.canchaId === canchaId && sel.inicio <= b && b < fin ? 'elegido' : 'libre' };
 		return {
-			estado: r.estado === 'confirmada' ? 'ocupado' : r.estado,
+			estado: r.estado === 'confirmada' ? 'confirmada' : r.estado,
 			texto: b === r.inicio ? (r.nombre ?? r.nota ?? 'Bloqueo') : ''
 		};
 	}
@@ -75,8 +75,9 @@
 
 <ul class="leyenda mt-4" aria-label="Significado de los colores">
 	<li><i class="celda libre"></i>Libre</li>
-	<li><i class="celda ocupado"></i>Confirmada</li>
+	<li><i class="celda confirmada"></i>Confirmada</li>
 	<li><i class="celda pendiente"></i>Por confirmar</li>
+	<li><i class="celda por_verificar"></i>Yape por revisar</li>
 	<li><i class="celda bloqueo"></i>Bloqueo</li>
 </ul>
 <p class="mt-2 text-sm" style:color="var(--tenue)">
