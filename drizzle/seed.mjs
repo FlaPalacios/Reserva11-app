@@ -66,7 +66,7 @@ for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, 
 	const activa = estado === 'confirmada' || estado === 'pendiente' || estado === 'bloqueo' ? 1 : 0;
 	sql.push(
 		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, creada_en, confirmada_en)
-     VALUES (${id}, 1, 'INT-SEED${id}', ${q(estado)}, ${canchas.length === 2 ? 1 : 0}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
+     VALUES (${id}, 1, 'R11-SEED${id}', ${q(estado)}, ${canchas.length === 2 ? 1 : 0}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
      ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
 	);
 	const filas = canchas.flatMap((c) => bloques(inicio, fin).map((b) => `(${id}, ${c}, ${q(b)}, ${activa})`));
@@ -75,5 +75,5 @@ for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, 
 
 mkdirSync('.wrangler', { recursive: true });
 writeFileSync('.wrangler/seed.sql', sql.join('\n'));
-execSync('npx wrangler d1 execute intigol --local --file .wrangler/seed.sql', { stdio: 'inherit' });
+execSync('npx wrangler d1 execute reserva11 --local --file .wrangler/seed.sql', { stdio: 'inherit' });
 console.log(`Semilla lista. Admin: ${ADMIN_EMAIL}`);

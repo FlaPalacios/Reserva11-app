@@ -1,10 +1,10 @@
-# Intigol - Planificación del MVP
+# Reserva11 - Planificación del MVP
 
 Piloto: Toto Gol Soccer Club (Camino Real, Cusco). Fecha: 2026-11-16. Meta: piloto funcionando en una semana, construido por una persona con Claude Code.
 
 ## 1. Resumen
 
-Intigol es una web móvil para reservar canchas de fútbol. Resuelve un problema vivido como jugador: las canchas no contestan el WhatsApp, no se sabe qué horarios están libres ni cuánto cuestan. El competidor real es el WhatsApp y el cuaderno del dueño.
+Reserva11 es una web móvil para reservar canchas de fútbol. Resuelve un problema vivido como jugador: las canchas no contestan el WhatsApp, no se sabe qué horarios están libres ni cuánto cuestan. El competidor real es el WhatsApp y el cuaderno del dueño.
 
 El piloto se hace gratis con Toto Gol para validar el flujo y conseguir el primer caso de éxito. La base de datos nace multi-complejo (columna `complejo_id` en todo) para no rehacer nada si se convierte en SaaS, pero el MVP no tiene panel para crear complejos: la configuración de Toto Gol se carga por semilla.
 
@@ -41,9 +41,9 @@ No se pide ningún otro dato del jugador. El nombre y el número son datos perso
 2. Ve la cuadrícula del día: canchas en columnas, bloques de 30 minutos en filas. Colores: libre, ocupado, pendiente de pago, bloqueado. Arriba, un plano simple del complejo para ubicar las canchas. Cambia de día con flechas o calendario.
 3. Toca un bloque libre, elige duración (mínimo 1 hora, pasos de 30 minutos) y, si eligió 3 o 4, puede marcar "cancha grande". El sistema muestra el precio calculado bloque a bloque y el adelanto (50%).
 4. Escribe nombre y WhatsApp. Acepta el aviso de privacidad. Confirma.
-5. El sistema crea la reserva en estado `pendiente` con un código (ej. INT-0881) y la retiene 30 minutos. Muestra una pantalla con el resumen, el monto del adelanto y un botón "Pagar por WhatsApp" que abre `wa.me` con el mensaje ya escrito:
+5. El sistema crea la reserva en estado `pendiente` con un código (ej. R11-0881) y la retiene 30 minutos. Muestra una pantalla con el resumen, el monto del adelanto y un botón "Pagar por WhatsApp" que abre `wa.me` con el mensaje ya escrito:
 
-   > Hola, quiero reservar la cancha 1 el sáb 22/11 de 12:00 a 14:00. Código INT-0881. Adelanto S/ 40.00. Adjunto mi Yape.
+   > Hola, quiero reservar la cancha 1 el sáb 22/11 de 12:00 a 14:00. Código R11-0881. Adelanto S/ 40.00. Adjunto mi Yape.
 
 6. El jugador envía la captura de Yape por WhatsApp. No se sube nada a la web.
 7. Si el admin no confirma en 30 minutos, la reserva expira y el bloque vuelve a libre. Decisión: se usan 30 minutos y no 15 porque la confirmación depende del admin, no del jugador; con 15 un jugador que ya pagó podría perder el horario mientras el admin revisa. El admin puede recuperar una reserva expirada si el bloque sigue libre.
@@ -52,7 +52,7 @@ No se pide ningún otro dato del jugador. El nombre y el número son datos perso
 
 1. Entra al panel. Ve la lista de pendientes ordenada por tiempo restante, con nombre, teléfono, cancha, horario y monto esperado.
 2. Compara monto y número de operación contra su app de Yape. Toca "Confirmar" (opcionalmente anota el número de operación) o "Rechazar" con motivo.
-3. Al confirmar, el sistema asigna el número de boleta correlativo y muestra la boleta en la misma página de la reserva (`/totogol/reserva/INT-0881`), sin nombre ni teléfono. El admin la comparte por WhatsApp como enlace o captura. Sin PDF en el MVP.
+3. Al confirmar, el sistema asigna el número de boleta correlativo y muestra la boleta en la misma página de la reserva (`/totogol/reserva/R11-0881`), sin nombre ni teléfono. El admin la comparte por WhatsApp como enlace o captura. Sin PDF en el MVP.
 
 ### 4.3 Otras acciones del admin
 

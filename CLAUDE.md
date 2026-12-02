@@ -1,4 +1,4 @@
-# Intigol
+# Reserva11
 
 Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance, los flujos, las entidades y el orden de desarrollo están en `PLANIFICACION.md`; léelo antes de construir y no lo repitas aquí.
 

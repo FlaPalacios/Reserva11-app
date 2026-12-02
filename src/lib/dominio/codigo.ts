@@ -5,5 +5,5 @@ export function nuevoCodigo(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(6));
 	let s = '';
 	for (const b of bytes) s += ALFABETO[b % ALFABETO.length];
-	return `INT-${s}`;
+	return `R11-${s}`;
 }

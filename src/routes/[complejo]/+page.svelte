@@ -184,12 +184,13 @@
 		</table>
 	</details>
 
-	<p class="mt-5 pb-8 text-sm" style:color="var(--tenue)">
+	<p class="mt-5 text-sm" style:color="var(--tenue)">
 		Para cancelar o cambiar una reserva, escribe al
 		<a class="underline" href="https://wa.me/{data.complejo.whatsapp}" target="_blank" rel="noopener">
 			WhatsApp de la cancha
 		</a>.
 	</p>
+	<p class="mt-4 pb-8 text-xs" style:color="var(--tenue)">Reservas en línea con Reserva11</p>
 </main>
 
 {#if sel}

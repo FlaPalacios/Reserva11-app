@@ -4,7 +4,7 @@ import { version } from '$app/environment';
 
 // Solo guarda los archivos estáticos de esta versión. Las páginas nunca se cachean:
 // la disponibilidad cambia a cada rato y una cuadrícula vieja haría reservar un horario ya ocupado.
-const CACHE = `intigol-${version}`;
+const CACHE = `reserva11-${version}`;
 // Las rutas de $app/manifest vienen sin barra inicial; resolverlas contra este archivo las deja como url.pathname.
 const ruta = (relativa) => new URL(relativa, sw.location.href).pathname;
 const ESTATICOS = [...immutable, ...assets].map((a) => ruta(a.path));

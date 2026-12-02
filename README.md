@@ -1,4 +1,4 @@
-# Intigol
+# Reserva11
 
 Web móvil para reservar canchas de fútbol y pagar el adelanto por Yape. Piloto con Toto Gol (Camino Real, Cusco).
 
@@ -29,20 +29,20 @@ Queda en `http://localhost:5173/totogol`. El panel está en `/admin`, con el cor
 La primera vez, con la cuenta de Cloudflare ya conectada (`npx wrangler login`):
 
 ```bash
-npx wrangler d1 create intigol
+npx wrangler d1 create reserva11
 ```
 
 Copia el `database_id` que imprime y reemplázalo en `wrangler.jsonc`, borrando el comentario `shortcut:` que está sobre esa línea. Con el id de ceros el deploy falla con un mensaje confuso. Después:
 
 ```bash
-npx wrangler d1 migrations apply intigol --remote
+npx wrangler d1 migrations apply reserva11 --remote
 ```
 
 ```bash
 npx wrangler secret put SESSION_SECRET
 ```
 
-Pega ahí una cadena larga al azar (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Si pregunta por crear el Worker `intigol`, responde que sí. Luego:
+Pega ahí una cadena larga al azar (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Si pregunta por crear el Worker `reserva11`, responde que sí. Luego:
 
 ```bash
 npm run deploy
@@ -52,7 +52,7 @@ Ese comando ya compila, así que no hace falta `npm run build` aparte.
 
 ### Cargar los datos en producción
 
-La base remota queda vacía. Sin esto no hay cuadrícula ni forma de entrar al panel. Hay que insertar el complejo, sus canchas, sus tarifas y la cuenta del administrador con `npx wrangler d1 execute intigol --remote --file <archivo.sql>`. `drizzle/seed.mjs` sirve de modelo para armar ese SQL, con dos diferencias: no cargues las reservas de prueba y genera otra contraseña, porque la de ese archivo es solo para la base local.
+La base remota queda vacía. Sin esto no hay cuadrícula ni forma de entrar al panel. Hay que insertar el complejo, sus canchas, sus tarifas y la cuenta del administrador con `npx wrangler d1 execute reserva11 --remote --file <archivo.sql>`. `drizzle/seed.mjs` sirve de modelo para armar ese SQL, con dos diferencias: no cargues las reservas de prueba y genera otra contraseña, porque la de ese archivo es solo para la base local.
 
 ### Probar la instalación
 

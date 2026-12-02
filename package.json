@@ -1,5 +1,5 @@
 {
-	"name": "intigol",
+	"name": "reserva11",
 	"version": "0.0.1",
 	"private": true,
 	"type": "module",
@@ -15,7 +15,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest --run",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "wrangler d1 migrations apply intigol --local",
+		"db:migrate": "wrangler d1 migrations apply reserva11 --local",
 		"db:seed": "node drizzle/seed.mjs",
 		"db:reset": "node drizzle/reset.mjs && npm run db:migrate && npm run db:seed",
 		"cf:types": "wrangler types",

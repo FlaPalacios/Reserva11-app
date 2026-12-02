@@ -1,6 +1,6 @@
 ---
 name: revisor-codigo
-description: Revisa el código cambiado de Intigol buscando errores de lógica de reservas, código innecesario y violaciones de las reglas de CLAUDE.md. Usar antes de cerrar cada bloque de trabajo.
+description: Revisa el código cambiado de Reserva11 buscando errores de lógica de reservas, código innecesario y violaciones de las reglas de CLAUDE.md. Usar antes de cerrar cada bloque de trabajo.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
