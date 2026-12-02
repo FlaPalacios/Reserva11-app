@@ -20,7 +20,9 @@ SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. B
 
 ## Carpetas
 
-- `assets-fv/` material del usuario (boletas, fotos, documentación). No se toca desde el código.
+- `assets-fv/` material fuente de Flavio, ordenado en `logo/`, `imagenes/`, `documentos/` y
+  `referencias/`, con su propio `LEEME.md`. El código nunca lee de ahí: lo que la web usa vive
+  recortado y comprimido en `src/lib/assets` y `static`.
 - `drizzle/` migraciones SQL generadas y semilla.
 - `src/lib/server/` base de datos y lógica de negocio. `src/lib/dominio/` reglas puras (precio, bloques, estados) con sus tests al lado.
 - `src/routes/` páginas.
