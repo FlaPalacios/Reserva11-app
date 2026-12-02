@@ -390,6 +390,15 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 // ocupó y el adelanto se quedó en la cancha. Pendientes, vencidas, rechazadas y canceladas no.
 const ESTADOS_COBRABLES = ['confirmada', 'no_show'] as const;
 
+// La condición del cobro, escrita una sola vez: la usan el panel de la cancha y el de Reserva11, y
+// si se separaran una cobraría distinto que la otra. El mes se cuenta por el día de juego.
+const esCobrable = (mes: string) =>
+	and(
+		eq(reservas.origen, 'web'),
+		inArray(reservas.estado, [...ESTADOS_COBRABLES]),
+		like(reservas.inicio, `${mes}-%`)
+	);
+
 // Reservas del mes que nacieron en la web y siguen en pie. Es el número del que sale lo que la
 // cancha nos paga, así que el mes se cuenta por el día de juego y no por el día en que se reservó.
 // Durante el mes sube y baja: una confirmada que luego se cancela deja de contar, y así debe ser.
@@ -398,15 +407,24 @@ export async function reservasDeLaWeb(db: DB, c: Complejo, mes: string): Promise
 		// count devuelve bigint y el driver lo entregaría como texto; el cast lo deja en número.
 		.select({ total: sql<number>`count(*)::int` })
 		.from(reservas)
-		.where(
-			and(
-				eq(reservas.complejoId, c.id),
-				eq(reservas.origen, 'web'),
-				inArray(reservas.estado, [...ESTADOS_COBRABLES]),
-				like(reservas.inicio, `${mes}-%`)
-			)
-		);
+		.where(and(eq(reservas.complejoId, c.id), esCobrable(mes)));
 	return fila?.total ?? 0;
+}
+
+// Lo que ve la cuenta de Reserva11: cada cancha con las reservas de la web que entran al cobro del
+// mes. Un complejo recién abierto sale con cero, no desaparece.
+export async function resumenSaas(db: DB, mes: string) {
+	return db
+		.select({
+			id: complejos.id,
+			slug: complejos.slug,
+			nombre: complejos.nombre,
+			cobrables: sql<number>`count(${reservas.id})::int`
+		})
+		.from(complejos)
+		.leftJoin(reservas, and(eq(reservas.complejoId, complejos.id), esCobrable(mes)))
+		.groupBy(complejos.id, complejos.slug, complejos.nombre)
+		.orderBy(complejos.nombre);
 }
 
 // Pendientes, expiradas recuperables y confirmadas que aún no terminan.

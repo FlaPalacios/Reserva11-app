@@ -533,9 +533,18 @@
 			{:else}
 				<form
 					method="POST"
-					use:enhance={() => {
+					use:enhance={({ formData }) => {
 						enviando = true;
+						const quien = String(formData.get('nombre') ?? '').trim();
 						return async ({ result, update }) => {
+							// El nombre se queda en este navegador: la página de la reserva es pública y
+							// no puede devolverlo, pero así el jugador se presenta en su mensaje.
+							if (result.type === 'redirect')
+								try {
+									localStorage.setItem('r11-jugador', `${result.location.split('/').pop()}|${quien}`);
+								} catch {
+									// Navegador sin almacenamiento: el mensaje sale sin nombre y ya.
+								}
 							await update({ reset: false });
 							enviando = false;
 							// Si salió bien ya estamos en la boleta y esta página se desmontó.

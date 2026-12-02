@@ -131,11 +131,24 @@ export const reservaBloques = pgTable(
 	]
 ).enableRLS();
 
-export const admins = pgTable('admins', {
-	id: serial('id').primaryKey(),
-	complejoId: integer('complejo_id')
-		.notNull()
-		.references(() => complejos.id),
-	email: text('email').notNull().unique(),
-	passwordHash: text('password_hash').notNull()
-}).enableRLS();
+// 'duenio' administra su cancha y nada más. 'super' es la cuenta de Reserva11: ve todas las
+// canchas, entra al panel de cualquiera y no es dueño de ninguna.
+export const ROLES = ['duenio', 'super'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export const admins = pgTable(
+	'admins',
+	{
+		id: serial('id').primaryKey(),
+		// Nulo solo para el super. La restricción de abajo no deja ninguna otra combinación.
+		complejoId: integer('complejo_id').references(() => complejos.id),
+		email: text('email').notNull().unique(),
+		passwordHash: text('password_hash').notNull(),
+		rol: text('rol', { enum: ROLES }).notNull().default('duenio')
+	},
+	(t) => [
+		check('ck_admins_rol', sql`${t.rol} IN (${sql.raw(ROLES.map((r) => `'${r}'`).join(', '))})`),
+		// Un dueño sin cancha no puede administrar nada y un super con cancha sería juez y parte.
+		check('ck_admins_complejo', sql`(${t.rol} = 'super') = (${t.complejoId} IS NULL)`)
+	]
+).enableRLS();

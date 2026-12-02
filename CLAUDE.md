@@ -18,7 +18,7 @@ Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance
 
 ## Stack
 
-SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos PostgreSQL con Drizzle: en local un clúster propio del proyecto en `.postgres`, en producción Supabase. Login del admin con cookie firmada (una sola cuenta). Las fotos del local van a un bucket R2 de
+SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos PostgreSQL con Drizzle: en local un clúster propio del proyecto en `.postgres`, en producción Supabase. Login con cookie firmada y dos roles en la tabla `admins`: `duenio`, que solo administra su cancha, y `super`, la cuenta de Reserva11, que ve todas las canchas en `/admin/canchas` y entra al panel de cualquiera. Las fotos del local van a un bucket R2 de
 Cloudflare (binding `FOTOS`) y las sirve la ruta `/fotos/[clave]`. Sin Realtime en el MVP. Pruebas
 con Vitest y datos simulados.
 

@@ -20,7 +20,10 @@
 	<div class="mx-auto max-w-xl">
 		<div class="flex items-center justify-between gap-3">
 			<p class="marcador text-2xl">{data.complejo.nombre}</p>
-			<form method="POST" action="/admin?/salir"><button class="text-sm underline">Salir</button></form>
+			<div class="flex items-baseline gap-3 text-sm">
+				{#if data.esSuper}<a class="underline" href="/admin/canchas">Todas las canchas</a>{/if}
+				<form method="POST" action="/admin?/salir"><button class="underline">Salir</button></form>
+			</div>
 		</div>
 		<nav class="mt-3 flex gap-1" aria-label="Secciones del panel">
 			{#each secciones as s (s.href)}

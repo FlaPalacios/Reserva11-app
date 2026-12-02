@@ -2,17 +2,22 @@
 	import { page } from '$app/state';
 	import balon from '#lib/assets/balon-cesped.webp';
 
-	const esPerdido = $derived(page.status === 404);
-	// El mensaje del servidor viene con punto final; un titular no lo lleva.
+	// Un 404 trae un mensaje nuestro, escrito para quien lo lee. El 403 no: SvelteKit tiene los
+	// suyos propios y en inglés, así que esa pantalla lleva siempre el mismo texto.
 	const titulo = $derived(
-		esPerdido
-			? (page.error?.message ?? 'No encontramos esta página').replace(/\.$/, '')
-			: 'Algo falló de nuestro lado'
+		page.status === 404
+			? // El mensaje del servidor viene con punto final; un titular no lo lleva.
+				(page.error?.message ?? 'No encontramos esta página').replace(/\.$/, '')
+			: page.status === 403
+				? 'Esta parte no es para tu cuenta'
+				: 'Algo falló de nuestro lado'
 	);
 	const ayuda = $derived(
-		esPerdido
+		page.status === 404
 			? 'Revisa el enlace. Si te lo pasaron por WhatsApp, pide que te lo manden de nuevo.'
-			: 'Vuelve a intentarlo en un momento.'
+			: page.status === 403
+				? 'Si crees que deberías entrar aquí, escribe a Reserva11.'
+				: 'Vuelve a intentarlo en un momento.'
 	);
 </script>
 

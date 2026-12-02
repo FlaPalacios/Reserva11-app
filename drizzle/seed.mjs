@@ -5,6 +5,9 @@ import { conectar } from './conexion.mjs';
 // Credenciales de prueba del admin, solo para la base local. En producción el admin se crea con otra contraseña.
 const ADMIN_EMAIL = 'admin@totogol.local';
 const ADMIN_PASSWORD = 'totogol-2026';
+// La cuenta de Reserva11: ve todas las canchas y entra al panel de cualquiera.
+const SUPER_EMAIL = 'flavio@reserva11.com';
+const SUPER_PASSWORD = 'reserva11-2026';
 
 async function hashPassword(password) {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -68,7 +71,9 @@ const sql = [
    (1, 'semana', '09:00', '14:00', 3000, 6000), (1, 'semana', '14:00', '17:00', 4000, 8000),
    (1, 'semana', '17:00', '23:00', 5000, 10000), (1, 'finde', '09:00', '17:00', 4000, 8000),
    (1, 'finde', '17:00', '23:00', 5000, 10000);`,
-	`INSERT INTO admins (complejo_id, email, password_hash) VALUES (1, ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))});`
+	`INSERT INTO admins (complejo_id, email, password_hash, rol) VALUES
+   (1, ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))}, 'duenio'),
+   (NULL, ${q(SUPER_EMAIL)}, ${q(await hashPassword(SUPER_PASSWORD))}, 'super');`
 ];
 
 for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {
@@ -93,4 +98,5 @@ for (const tabla of ['complejos', 'canchas', 'tarifas', 'reservas', 'reserva_blo
 const base = conectar();
 for (const sentencia of sql) await base.unsafe(sentencia);
 await base.end();
-console.log(`Semilla lista. Admin: ${ADMIN_EMAIL}`);
+console.log(`Semilla lista. Dueño: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+console.log(`Super: ${SUPER_EMAIL} / ${SUPER_PASSWORD}`);

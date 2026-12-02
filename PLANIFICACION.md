@@ -29,7 +29,8 @@ El piloto se hace gratis con Toto Gol para validar el flujo y conseguir el prime
 | Rol | Acceso | Qué hace |
 |---|---|---|
 | Jugador | Sin cuenta. Solo nombre y número de WhatsApp. | Ve disponibilidad y precios, reserva, paga por WhatsApp. |
-| Admin | Una sola cuenta con login (email y contraseña). | Confirma o rechaza, reserva manual, bloquea, extiende, marca no llegó, cancela. |
+| Dueño | Una cuenta por cancha con login (email y contraseña). | Confirma o rechaza, reserva manual, bloquea, extiende, marca no llegó, cancela. Solo en su cancha. |
+| Super | La cuenta de Reserva11, sin cancha propia. | Ve todas las canchas con sus reservas cobrables del mes y entra al panel de cualquiera para dar soporte. |
 
 No se pide ningún otro dato del jugador. El nombre y el número son datos personales (Ley 29733): se muestra un aviso de privacidad de una línea en el formulario y los datos se usan solo para la reserva.
 

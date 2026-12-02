@@ -1,5 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit';
-import { contexto } from '#lib/server/admin.ts';
+import { fail } from '@sveltejs/kit';
+import { contexto, salir } from '#lib/server/admin.ts';
 import { cerrarReserva, confirmarReserva, reservasDeLaWeb, reservasParaAdmin } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -25,8 +25,5 @@ export const actions: Actions = {
 		const r = await cerrarReserva(db, complejo, Number((await request.formData()).get('id')), 'rechazar');
 		return 'error' in r ? fail(400, r) : r;
 	},
-	salir: ({ cookies }) => {
-		cookies.delete('sesion', { path: '/' });
-		redirect(303, '/admin/login');
-	}
+	salir
 };

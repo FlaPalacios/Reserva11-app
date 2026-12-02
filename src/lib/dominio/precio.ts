@@ -35,6 +35,10 @@ export function soles(centimos: number): string {
 	return `S/ ${(centimos / 100).toFixed(2)}`;
 }
 
+// Lo que la reserva lleva pagado: el monto que la cancha confirmó o, mientras no confirme, el
+// adelanto que se le pidió al jugador.
+export const aCuenta = (r: { pagado: number; adelanto: number }) => r.pagado || r.adelanto;
+
 // Cancha alquilable, mirada desde el precio: la suelta paga media y el grupo entero paga grande.
 type Alquilable = { tamano: Tamano; grupoGrande: string | null; tamanoGrande: Tamano | null };
 

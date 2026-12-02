@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { soles } from '#lib/dominio/precio.ts';
+	import DondeElCodigo from '#lib/DondeElCodigo.svelte';
+	import { ALTO, ANCHO, svgConstancia } from '#lib/dominio/constancia.ts';
+	import { aCuenta, soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
@@ -11,13 +13,91 @@
 	let operacion = $state('');
 	let verificando = $state(false);
 
+	// El nombre no viaja con la reserva: esta página es pública. Lo dejó guardado el navegador que
+	// hizo la reserva, así que solo quien reservó se presenta por su nombre.
+	// shortcut: el nombre se queda guardado en el navegador sin vencimiento; en un celular prestado
+	// lo verá quien reserve después con ese mismo código. Darle fecha al pasar a varias canchas.
+	let jugador = $state('');
+	let puedeCompartir = $state(false);
+	let fallo = $state('');
+	$effect(() => {
+		// canShare con un archivo de verdad: Chrome de escritorio tiene la función pero no comparte
+		// archivos, y el botón no puede prometer algo que acabará siendo una descarga.
+		const prueba = new File([], 'constancia.png', { type: 'image/png' });
+		puedeCompartir = navigator.canShare?.({ files: [prueba] }) ?? false;
+		try {
+			const guardado = localStorage.getItem('r11-jugador') ?? '';
+			const corte = guardado.indexOf('|');
+			if (corte > 0 && guardado.slice(0, corte) === r.codigo) jugador = guardado.slice(corte + 1);
+		} catch {
+			// Navegador sin almacenamiento: el mensaje sale sin nombre.
+		}
+	});
+
+	// La constancia se dibuja en el navegador: SVG a PNG, que es lo que WhatsApp muestra con vista
+	// previa. Donde se puede compartir archivos sale la hoja del sistema; si no, se descarga.
+	function descargar(png: Blob, nombre: string) {
+		const enlace = document.createElement('a');
+		enlace.href = URL.createObjectURL(png);
+		enlace.download = nombre;
+		enlace.click();
+		// Soltar la URL en el mismo tic corta la descarga en algunos navegadores.
+		setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000);
+	}
+
+	async function constancia() {
+		fallo = '';
+		let png: Blob | null = null;
+		try {
+			const svg = svgConstancia({
+				complejo: data.complejo.nombre,
+				codigo: r.codigo,
+				cancha: r.esGrande ? `Grande (${r.canchas.join(' y ')})` : String(r.canchas[0]),
+				dia: fechaCorta(r.inicio),
+				hora: `${horaDe(r.inicio)} a ${horaDe(r.fin)}`,
+				total: r.total,
+				aCuenta: aCuenta(r),
+				estado: titulos[r.estado]
+			});
+			const dibujo = new Image();
+			await new Promise((listo, error) => {
+				dibujo.onload = listo;
+				dibujo.onerror = error;
+				dibujo.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+			});
+			const lienzo = document.createElement('canvas');
+			lienzo.width = ANCHO;
+			lienzo.height = ALTO;
+			const pincel = lienzo.getContext('2d');
+			if (!pincel) throw new Error('sin lienzo');
+			pincel.drawImage(dibujo, 0, 0);
+			png = await new Promise<Blob | null>((listo) => lienzo.toBlob(listo, 'image/png'));
+			if (!png) throw new Error('sin imagen');
+		} catch {
+			fallo = 'No pudimos armar la imagen. Haz una captura de esta pantalla.';
+			return;
+		}
+
+		const nombre = `reserva-${r.codigo}.png`;
+		const archivo = new File([png], nombre, { type: 'image/png' });
+		if (!navigator.canShare?.({ files: [archivo] })) return descargar(png, nombre);
+		try {
+			await navigator.share({ files: [archivo], text: mensaje });
+		} catch (e) {
+			// Cancelar la hoja de compartir no es un fallo. Si el navegador ya no la deja abrir
+			// porque el toque quedó lejos, queda la descarga.
+			if (e instanceof DOMException && e.name === 'AbortError') return;
+			descargar(png, nombre);
+		}
+	}
+
 	const cancha = $derived(
 		r.esGrande ? `la cancha grande (${r.canchas.join(' y ')})` : `la cancha ${r.canchas[0]}`
 	);
 	const cuando = $derived(`${fechaCorta(r.inicio)} de ${horaDe(r.inicio)} a ${horaDe(r.fin)}`);
 	const yape = $derived(data.complejo.whatsapp.replace(/^51/, ''));
 	const mensaje = $derived(
-		`Hola, reservé ${cancha} el ${cuando}. Código ${r.codigo}. Adelanto ${soles(r.adelanto)}. Adjunto la captura de mi Yape.`
+		`Hola${jugador ? `, soy ${jugador}` : ''}. Reservé ${cancha} el ${cuando}. Código ${r.codigo}. Adelanto ${soles(r.adelanto)}. Adjunto la captura de mi Yape.`
 	);
 
 	const titulos: Record<string, string> = {
@@ -70,8 +150,8 @@
 			<div><dt>Día</dt><dd>{fechaCorta(r.inicio)}</dd></div>
 			<div><dt>Hora</dt><dd>{horaDe(r.inicio)} a {horaDe(r.fin)}</dd></div>
 			<div><dt>Total</dt><dd>{soles(r.total)}</dd></div>
-			<div><dt>{r.pagado ? 'A cuenta' : 'Adelanto'}</dt><dd>{soles(r.pagado || r.adelanto)}</dd></div>
-			<div><dt>Saldo al llegar</dt><dd>{soles(r.total - (r.pagado || r.adelanto))}</dd></div>
+			<div><dt>{r.pagado ? 'A cuenta' : 'Adelanto'}</dt><dd>{soles(aCuenta(r))}</dd></div>
+			<div><dt>Saldo al llegar</dt><dd>{soles(r.total - aCuenta(r))}</dd></div>
 		</dl>
 
 		{#snippet formulario(accion: string)}
@@ -103,7 +183,8 @@
 					bind:value={operacion}
 					oninput={(e) => (operacion = e.currentTarget.value.replace(/\D/g, ''))}
 				/>
-				<p class="ayuda">Lo encuentras en la constancia de tu Yape, arriba del monto.</p>
+				<p class="ayuda">Es el <strong>número de operación</strong> de tu constancia de Yape, la última línea. No es el código de seguridad de tres dígitos.</p>
+				<DondeElCodigo />
 				{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 				<button class="boton-sol mt-3" disabled={verificando || operacion.length !== 8}>
 					{verificando ? 'Enviando el código...' : accion}
@@ -144,6 +225,16 @@
 			>
 				Escribir al WhatsApp de la cancha
 			</a>
+		{/if}
+
+		{#if r.estado === 'por_verificar' || r.estado === 'confirmada'}
+			<button type="button" class="boton-linea mt-3 w-full" onclick={constancia}>
+				{puedeCompartir ? 'Compartir la constancia' : 'Descargar la constancia'}
+			</button>
+			<p class="mt-2 text-sm opacity-70">
+				Una imagen con tu código y tu horario, para mandarla al grupo de los peloteros.
+			</p>
+			{#if fallo}<p class="error mt-2" role="alert">{fallo}</p>{/if}
 		{/if}
 
 		<p class="mt-5 text-sm opacity-70">
