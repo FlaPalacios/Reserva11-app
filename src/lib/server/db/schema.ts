@@ -1,7 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, sqliteTable, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
+import { boolean, check, index, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
 
 // Dinero en céntimos. Fechas y horas como texto en hora de Lima: 'YYYY-MM-DDTHH:MM' y 'HH:MM'.
+//
+// Todas las tablas llevan RLS activado y ninguna política. En Supabase, lo que vive en el esquema
+// public queda publicado por su API con una clave que no es secreta; sin RLS cualquiera podría
+// leer teléfonos de jugadores y el hash de la contraseña del admin. La app entra como dueña de la
+// base, que no pasa por RLS, así que esto no cambia nada de su lado.
 
 // Cuántos juegan por lado. Decide el dibujo de la cancha que ve el jugador.
 export const FORMATOS = ['5v5', '7v7', '11v11'] as const;
@@ -11,8 +16,8 @@ export type Formato = (typeof FORMATOS)[number];
 export const ORIGENES = ['web', 'admin'] as const;
 export type Origen = (typeof ORIGENES)[number];
 
-export const complejos = sqliteTable('complejos', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
+export const complejos = pgTable('complejos', {
+	id: serial('id').primaryKey(),
 	slug: text('slug').notNull().unique(),
 	nombre: text('nombre').notNull(),
 	whatsapp: text('whatsapp').notNull(),
@@ -24,11 +29,13 @@ export const complejos = sqliteTable('complejos', {
 	porcentajeAdelanto: integer('porcentaje_adelanto').notNull().default(50),
 	siguienteBoleta: integer('siguiente_boleta').notNull().default(1)
 	// shortcut: sin columna tema (logo, colores); el piloto usa la paleta fija. Agregar al abrir el segundo complejo.
-});
+}).enableRLS();
 
-export const canchas = sqliteTable('canchas', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	complejoId: integer('complejo_id').notNull().references(() => complejos.id),
+export const canchas = pgTable('canchas', {
+	id: serial('id').primaryKey(),
+	complejoId: integer('complejo_id')
+		.notNull()
+		.references(() => complejos.id),
 	numero: integer('numero').notNull(),
 	nombre: text('nombre').notNull(),
 	formato: text('formato', { enum: FORMATOS }).notNull().default('5v5'),
@@ -37,17 +44,19 @@ export const canchas = sqliteTable('canchas', {
 	// Formato que resulta al juntar el grupo: dos mitades de 5v5 arman un 7v7.
 	formatoGrande: text('formato_grande', { enum: FORMATOS }),
 	orden: integer('orden').notNull()
-});
+}).enableRLS();
 
-export const tarifas = sqliteTable('tarifas', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	complejoId: integer('complejo_id').notNull().references(() => complejos.id),
+export const tarifas = pgTable('tarifas', {
+	id: serial('id').primaryKey(),
+	complejoId: integer('complejo_id')
+		.notNull()
+		.references(() => complejos.id),
 	tipoDia: text('tipo_dia', { enum: ['semana', 'finde'] }).notNull(),
 	horaInicio: text('hora_inicio').notNull(),
 	horaFin: text('hora_fin').notNull(),
 	precioMedia: integer('precio_media').notNull(),
 	precioGrande: integer('precio_grande').notNull()
-});
+}).enableRLS();
 
 export const ESTADOS = [
 	'pendiente',
@@ -60,14 +69,16 @@ export const ESTADOS = [
 ] as const;
 export type Estado = (typeof ESTADOS)[number];
 
-export const reservas = sqliteTable(
+export const reservas = pgTable(
 	'reservas',
 	{
-		id: integer('id').primaryKey({ autoIncrement: true }),
-		complejoId: integer('complejo_id').notNull().references(() => complejos.id),
+		id: serial('id').primaryKey(),
+		complejoId: integer('complejo_id')
+			.notNull()
+			.references(() => complejos.id),
 		codigo: text('codigo').notNull().unique(),
 		estado: text('estado', { enum: ESTADOS }).notNull(),
-		esGrande: integer('es_grande', { mode: 'boolean' }).notNull().default(false),
+		esGrande: boolean('es_grande').notNull().default(false),
 		clienteNombre: text('cliente_nombre'),
 		clienteTelefono: text('cliente_telefono'),
 		inicio: text('inicio').notNull(),
@@ -89,27 +100,33 @@ export const reservas = sqliteTable(
 		uniqueIndex('ux_boleta').on(t.complejoId, t.numeroBoleta),
 		check('ck_reservas_estado', sql`${t.estado} IN (${sql.raw(ESTADOS.map((e) => `'${e}'`).join(', '))})`)
 	]
-);
+).enableRLS();
 
 // Una fila por cancha y bloque de 30 minutos. El índice único parcial impide la doble reserva.
-export const reservaBloques = sqliteTable(
+export const reservaBloques = pgTable(
 	'reserva_bloques',
 	{
-		id: integer('id').primaryKey({ autoIncrement: true }),
-		reservaId: integer('reserva_id').notNull().references(() => reservas.id),
-		canchaId: integer('cancha_id').notNull().references(() => canchas.id),
+		id: serial('id').primaryKey(),
+		reservaId: integer('reserva_id')
+			.notNull()
+			.references(() => reservas.id),
+		canchaId: integer('cancha_id')
+			.notNull()
+			.references(() => canchas.id),
 		inicio: text('inicio').notNull(),
-		activa: integer('activa', { mode: 'boolean' }).notNull().default(true)
+		activa: boolean('activa').notNull().default(true)
 	},
 	(t) => [
-		uniqueIndex('ux_bloque_activo').on(t.canchaId, t.inicio).where(sql`activa = 1`),
+		uniqueIndex('ux_bloque_activo').on(t.canchaId, t.inicio).where(sql`activa`),
 		index('ix_bloques_reserva').on(t.reservaId)
 	]
-);
+).enableRLS();
 
-export const admins = sqliteTable('admins', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	complejoId: integer('complejo_id').notNull().references(() => complejos.id),
+export const admins = pgTable('admins', {
+	id: serial('id').primaryKey(),
+	complejoId: integer('complejo_id')
+		.notNull()
+		.references(() => complejos.id),
 	email: text('email').notNull().unique(),
 	passwordHash: text('password_hash').notNull()
-});
+}).enableRLS();

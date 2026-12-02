@@ -60,6 +60,9 @@ Marcado con qué parte ya existe.
   con nombre y celular, enlace a WhatsApp con el mensaje escrito, boleta por enlace.
 - Nuevo: filtrar por formato (5v5, 7v7, 11v11) cuando el complejo tenga varios.
 - Nuevo: que cada complejo muestre su propio logo y su foto, no los de Toto Gol.
+- Nuevo: ficha del complejo. Dirección con enlace al mapa, hasta tres fotos del local, formatos de
+  cada cancha y horario de atención. Es la información que hoy el jugador tiene que preguntar por
+  WhatsApp, y la razón por la que muchos no reservan.
 
 ### Panel de la cancha
 - Hecho: confirmar y rechazar pagos, día, semana, reserva manual, bloqueos, alargar, no llegó,
@@ -69,7 +72,9 @@ Marcado con qué parte ya existe.
   tarifas, porcentaje de adelanto, minutos de tolerancia). Hoy eso se carga a mano en la semilla.
 - Nuevo: reportes. Cuatro números y un gráfico, nada más: ingresos del mes y saldo por cobrar,
   ocupación por hora y día de la semana, cuántos no llegaron, y cuántas reservas trajo la web.
-- Nuevo: subir el logo del complejo.
+- Nuevo: subir el logo del complejo y hasta tres fotos del local. Las imágenes van a Cloudinary,
+  que se encarga de recortarlas y servirlas en el tamaño que pida cada pantalla; en la base solo
+  se guarda el identificador.
 
 ### Panel interno
 - Nuevo todo: lista de complejos con su estado, alta de un complejo y su primer usuario,
@@ -166,9 +171,10 @@ media página de código y no depende de nadie.
 
 Dos planes, el dueño elige:
 
-- **Comisión del 10%** sobre el total de cada reserva que entró por la web. Una hora de 5v5 a 50
-  soles deja 5 soles.
-- **Plan fijo de 70 soles al mes**, sin importar cuántas reservas sean.
+- **Plan fijo de 70 soles al mes**, sin importar cuántas reservas sean. Es el que se ofrece
+  primero: es más fácil de cobrar y el dueño sabe desde el principio cuánto paga.
+- **Comisión del 10%** sobre el total de cada reserva que entró por la web, para canchas chicas o
+  que recién empiezan. Una hora de 5v5 a 50 soles deja 5 soles.
 
 El punto donde se cruzan: con el precio promedio de Toto Gol, unas 15 a 20 reservas por web al
 mes. Por debajo conviene la comisión; por encima, el plan fijo.
@@ -196,11 +202,19 @@ Cada bloque termina con algo que se puede ver.
 5. **Reportes.** Los cuatro números y el gráfico, en el panel de la cancha y en el interno.
 6. **Salir a producción.** Dominio, base real, datos de Toto Gol y la demo.
 
-## 11. Qué necesito de Flavio
+## 12. Decidido el 2026-12-01
 
-1. Aprobar o corregir este plan.
-2. Confirmar la mudanza a Supabase, que es la decisión más cara de revertir.
-3. Decir si las mitades de la cancha grande de Toto Gol se juegan 5v5 cada una.
-4. El dominio: si ya está comprado reserva11.com o hay que comprarlo.
-5. Un WhatsApp de contacto para la portada, que puede ser el tuyo.
-6. Cuando toque la portada, generar el celular con la plataforma abierta. Te paso el prompt.
+- Plan aprobado.
+- Base de datos: Postgres. En local, un clúster del propio proyecto en `.postgres`, sin contraseña
+  y sin Docker. En producción, Supabase mientras se prueba; como es Postgres de los dos lados,
+  mudarse después a otro servidor no cambia una línea de código.
+- Contacto de la portada: WhatsApp 960651744.
+- Dominio reserva11.com: disponible, falta comprarlo.
+- Cada mitad de la cancha grande de Toto Gol se juega 5v5, como ya está en la semilla.
+- Fotos del local: hasta tres, guardadas en Cloudinary.
+
+## 13. Qué falta decidir
+
+1. Comprar reserva11.com.
+2. Crear el proyecto en Supabase cuando toque salir a producción.
+3. Cuando toque la portada, generar el celular con la plataforma abierta. Te paso el prompt.

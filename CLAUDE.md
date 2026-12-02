@@ -16,7 +16,7 @@ Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance
 
 ## Stack
 
-SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos Cloudflare D1 (SQLite) con Drizzle. Login del admin con cookie firmada (una sola cuenta). Sin Realtime ni almacenamiento de archivos en el MVP. Pruebas con Vitest y datos simulados.
+SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos PostgreSQL con Drizzle: en local un clúster propio del proyecto en `.postgres`, en producción Supabase. Login del admin con cookie firmada (una sola cuenta). Sin Realtime ni almacenamiento de archivos en el MVP. Pruebas con Vitest y datos simulados.
 
 ## Carpetas
 
@@ -29,9 +29,10 @@ SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. B
 
 ## Notas técnicas
 
-- Los bindings de Cloudflare se leen con `import { env } from 'cloudflare:workers'` (adaptador 8), no con `event.platform`.
+- Los bindings y variables de Cloudflare se leen con `import { env } from 'cloudflare:workers'` (adaptador 8), no con `event.platform`. La conexión llega en `DATABASE_URL`.
 - Los imports con alias llevan extensión: `#lib/dominio/precio.ts`.
 - Instalar dependencias con `npm install --legacy-peer-deps`; sin el flag npm falla con estas versiones.
-- Probar en local: `npm run db:reset` y luego `npm run dev`. Admin de prueba en `drizzle/seed.mjs`.
+- Probar en local: `npm run db:start`, `npm run db:reset` y luego `npm run dev`. Admin de prueba en `drizzle/seed.mjs`.
+- Las pruebas de `reservas.db.test.ts` corren contra la base local; sin ella fallan con la instrucción de levantarla.
 - La sesión del admin necesita `SESSION_SECRET`: en local lo crea `node drizzle/secreto.mjs` en `.dev.vars`; en producción se carga con `wrangler secret put SESSION_SECRET`.
 - La boleta es la misma página pública `/[complejo]/reserva/[codigo]` cuando la reserva está confirmada; no hay ruta `/boleta` aparte.

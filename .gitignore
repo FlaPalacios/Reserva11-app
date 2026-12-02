@@ -21,11 +21,14 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
-# SQLite
-*.db
+
+
 
 # Generado por wrangler types
 worker-configuration.d.ts
 
 # Secretos locales de wrangler
 .dev.vars
+
+# Base de datos local del proyecto
+.postgres

@@ -1,7 +1,6 @@
-// Siembra Toto Gol y reservas simuladas en la D1 local. Uso: npm run db:seed
-import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Siembra Toto Gol y reservas simuladas en la base local. Uso: npm run db:seed
 import { webcrypto as crypto } from 'node:crypto';
+import { conectar } from './conexion.mjs';
 
 // Credenciales de prueba del admin, solo para la base local. En producción el admin se crea con otra contraseña.
 const ADMIN_EMAIL = 'admin@totogol.local';
@@ -69,17 +68,23 @@ const sql = [
 for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {
 	const inicio = `${fechaLima(dia)}T${hIni}`;
 	const fin = `${fechaLima(dia)}T${hFin}`;
-	const activa = estado === 'confirmada' || estado === 'pendiente' || estado === 'bloqueo' ? 1 : 0;
+	const activa = estado === 'confirmada' || estado === 'pendiente' || estado === 'bloqueo';
 	sql.push(
 		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, origen, creada_en, confirmada_en)
-     VALUES (${id}, 1, 'R11-SEED${id}', ${q(estado)}, ${canchas.length === 2 ? 1 : 0}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
+     VALUES (${id}, 1, 'R11-SEED${id}', ${q(estado)}, ${canchas.length === 2}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
      ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${q(ANOTADAS_POR_LA_CANCHA.has(id) ? 'admin' : 'web')}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
 	);
 	const filas = canchas.flatMap((c) => bloques(inicio, fin).map((b) => `(${id}, ${c}, ${q(b)}, ${activa})`));
 	sql.push(`INSERT INTO reserva_bloques (reserva_id, cancha_id, inicio, activa) VALUES ${filas.join(', ')};`);
 }
 
-mkdirSync('.wrangler', { recursive: true });
-writeFileSync('.wrangler/seed.sql', sql.join('\n'));
-execSync('npx wrangler d1 execute reserva11 --local --file .wrangler/seed.sql', { stdio: 'inherit' });
+// Las filas llevan id a mano, así que hay que adelantar los contadores o el siguiente INSERT choca.
+for (const tabla of ['complejos', 'canchas', 'tarifas', 'reservas', 'reserva_bloques', 'admins'])
+	sql.push(
+		`SELECT setval(pg_get_serial_sequence('${tabla}', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ${tabla}), 1));`
+	);
+
+const base = conectar();
+for (const sentencia of sql) await base.unsafe(sentencia);
+await base.end();
 console.log(`Semilla lista. Admin: ${ADMIN_EMAIL}`);

@@ -5,14 +5,5 @@
 	"compatibility_date": "2026-11-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "reserva11",
-			// shortcut: id local de prueba, reemplazar por el id real de `wrangler d1 create reserva11` antes del deploy
-			"database_id": "00000000-0000-0000-0000-000000000000",
-			"migrations_dir": "drizzle"
-		}
-	],
 	"observability": { "enabled": true }
 }

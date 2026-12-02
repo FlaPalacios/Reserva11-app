@@ -15,14 +15,16 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest --run",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "wrangler d1 migrations apply reserva11 --local",
+		"db:migrate": "drizzle-kit migrate",
 		"db:seed": "node drizzle/seed.mjs",
 		"db:reset": "node drizzle/reset.mjs && npm run db:migrate && npm run db:seed",
-		"cf:types": "wrangler types",
-		"deploy": "vite build && wrangler deploy"
+		"deploy": "vite build && wrangler deploy",
+		"db:start": "pg_ctl -D .postgres -o \"-p 5433 -c listen_addresses=localhost\" -l .postgres/registro.log start",
+		"db:stop": "pg_ctl -D .postgres stop"
 	},
 	"dependencies": {
-		"drizzle-orm": "^0.45.4"
+		"drizzle-orm": "^0.45.4",
+		"postgres": "^4.2.0"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^8.0.2",

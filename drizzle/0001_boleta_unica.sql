@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX `ux_boleta` ON `reservas` (`complejo_id`,`numero_boleta`);

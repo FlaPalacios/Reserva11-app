@@ -115,13 +115,15 @@ Restricción del usuario: el deploy es en Cloudflare. Opciones evaluadas para un
 
 Recomendación: SvelteKit (Svelte 5, TypeScript) + Tailwind + Cloudflare Workers + D1 + Drizzle. Login del admin con cookie firmada (hay una sola cuenta); cuando haya más complejos se pasa a tabla de sesiones sin tocar el resto.
 
+Cambio del 2026-12-01: la base pasó de D1 a PostgreSQL al abrir el SaaS. D1 no tiene transacciones de verdad y limita a 100 los parámetros por consulta, dos cosas que molestaban con dinero y reportes de por medio. El resto del stack no cambió. La sección 11 lo explica.
+
 Decisiones concretas:
 
-- La doble reserva se evita en la base de datos con una tabla `reserva_bloques` (una fila por cancha y bloque de 30 minutos) y un índice único parcial sobre (cancha_id, inicio) para filas activas. Dos reservas que compartan un bloque no pueden existir; funciona en SQLite y en Postgres si se migra.
-- La reserva y sus bloques se insertan en un solo lote atómico de D1.
+- La doble reserva se evita en la base de datos con una tabla `reserva_bloques` (una fila por cancha y bloque de 30 minutos) y un índice único parcial sobre (cancha_id, inicio) para filas activas. Dos reservas que compartan un bloque no pueden existir; funciona en SQLite y en Postgres.
+- La reserva y sus bloques se insertan en una sola transacción.
 - El precio se calcula en un módulo puro compartido (`src/lib/dominio`) con tests; servidor y boleta usan la misma función.
-- La expiración de pendientes no necesita cron: toda escritura sobre reservas (crear, confirmar, bloquear) abre su lote con un `UPDATE` que marca `expirada` las pendientes vencidas del complejo y desactiva sus bloques. La cuadrícula también ignora pendientes vencidas al leer. "Recuperar expirada" reactiva sus bloques; si otro ya los tomó, el índice único lo rechaza y el admin lo ve.
-- D1 no tiene políticas de fila: las consultas de rutas públicas seleccionan columnas explícitas y nunca nombre ni teléfono.
+- La expiración de pendientes no necesita cron: toda escritura sobre reservas (crear, confirmar, bloquear) abre su transacción con un `UPDATE` que marca `expirada` las pendientes vencidas del complejo y desactiva sus bloques. La cuadrícula también ignora pendientes vencidas al leer. "Recuperar expirada" reactiva sus bloques; si otro ya los tomó, el índice único lo rechaza y el admin lo ve.
+- Sin políticas de fila: las consultas de rutas públicas seleccionan columnas explícitas y nunca nombre ni teléfono.
 - Fechas guardadas como texto ISO en hora de Lima (`2026-11-22T12:00`), sin zona; el servidor convierte con `America/Lima` fijo.
 
 ## 8. Entidades
