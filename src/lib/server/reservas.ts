@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, like, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './db';
-import { canchas, complejos, reservaBloques, reservas, tarifas, type Estado } from './db/schema';
+import { canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, precioReserva } from '../dominio/precio';
 import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
@@ -81,6 +81,7 @@ type Insercion = {
 	inicio: string;
 	fin: string;
 	estado: 'pendiente' | 'confirmada' | 'bloqueo';
+	origen: Origen;
 	esGrande: boolean;
 	nombre: string | null;
 	telefono: string | null;
@@ -101,6 +102,7 @@ async function insertar(db: DB, c: Complejo, d: Insercion): Resultado<{ codigo: 
 				complejoId: c.id,
 				codigo,
 				estado: d.estado,
+				origen: d.origen,
 				esGrande: d.esGrande,
 				clienteNombre: d.nombre,
 				clienteTelefono: d.telefono,
@@ -181,6 +183,7 @@ export async function crearReserva(db: DB, c: Complejo, r: NuevaReserva): Result
 		inicio: r.inicio,
 		fin: r.fin,
 		estado: 'pendiente',
+		origen: 'web',
 		esGrande: r.esGrande,
 		nombre: r.nombre,
 		telefono: r.telefono,
@@ -270,6 +273,28 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 	});
 }
 
+// Estados por los que se le cobra a la cancha. Una que no llegó se cobra igual: el horario se
+// ocupó y el adelanto se quedó en la cancha. Pendientes, vencidas, rechazadas y canceladas no.
+const ESTADOS_COBRABLES = ['confirmada', 'no_show'] as const;
+
+// Reservas del mes que nacieron en la web y siguen en pie. Es el número del que sale lo que la
+// cancha nos paga, así que el mes se cuenta por el día de juego y no por el día en que se reservó.
+// Durante el mes sube y baja: una confirmada que luego se cancela deja de contar, y así debe ser.
+export async function reservasDeLaWeb(db: DB, c: Complejo, mes: string): Promise<number> {
+	const [fila] = await db
+		.select({ total: sql<number>`count(*)` })
+		.from(reservas)
+		.where(
+			and(
+				eq(reservas.complejoId, c.id),
+				eq(reservas.origen, 'web'),
+				inArray(reservas.estado, [...ESTADOS_COBRABLES]),
+				like(reservas.inicio, `${mes}-%`)
+			)
+		);
+	return fila?.total ?? 0;
+}
+
 // Pendientes, expiradas recuperables y confirmadas que aún no terminan.
 export const reservasParaAdmin = (db: DB, c: Complejo) =>
 	filasAdmin(
@@ -325,6 +350,7 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 			...base,
 			ids: elegidas,
 			estado: 'bloqueo',
+			origen: 'admin',
 			esGrande: false,
 			nombre: null,
 			telefono: null,
@@ -345,6 +371,7 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 		...base,
 		ids: canchasDeReserva(delComplejo, cancha.id, r.esGrande),
 		estado: 'confirmada',
+		origen: 'admin',
 		esGrande: r.esGrande,
 		nombre: r.nombre,
 		telefono: r.telefono || null,

@@ -25,7 +25,12 @@
 <div>
 	{#if form && 'error' in form}<p class="error" role="alert">{form.error}</p>{/if}
 
-	<h2 class="marcador text-2xl">Por confirmar ({porConfirmar.length})</h2>
+	<p class="resumen">
+		Este mes la web te trajo <strong class="marcador">{data.delaWeb}</strong>
+		{data.delaWeb === 1 ? 'reserva' : 'reservas'}.
+	</p>
+
+	<h2 class="marcador mt-5 text-2xl">Por confirmar ({porConfirmar.length})</h2>
 	{#if !porConfirmar.length}
 		<p class="vacio">No hay pagos por revisar. Las reservas nuevas aparecen aquí.</p>
 	{/if}
@@ -93,6 +98,17 @@
 </div>
 
 <style>
+	.resumen {
+		padding: 0.7rem 0.9rem;
+		border-radius: 0.6rem;
+		background: var(--color-noche);
+		color: var(--color-niebla);
+		font-size: 0.9rem;
+	}
+	.resumen strong {
+		font-size: 1.4rem;
+		vertical-align: -0.1rem;
+	}
 	.tarjeta {
 		margin-top: 0.75rem;
 		padding: 1rem;

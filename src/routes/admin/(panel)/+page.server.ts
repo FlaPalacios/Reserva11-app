@@ -1,11 +1,15 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { contexto } from '#lib/server/admin.ts';
-import { cerrarReserva, confirmarReserva, reservasParaAdmin } from '#lib/server/reservas.ts';
+import { cerrarReserva, confirmarReserva, reservasDeLaWeb, reservasParaAdmin } from '#lib/server/reservas.ts';
+import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo } = await contexto(locals);
-	return { reservas: await reservasParaAdmin(db, complejo) };
+	return {
+		reservas: await reservasParaAdmin(db, complejo),
+		delaWeb: await reservasDeLaWeb(db, complejo, ahoraLima().slice(0, 7))
+	};
 };
 
 export const actions: Actions = {

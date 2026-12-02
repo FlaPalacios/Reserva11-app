@@ -15,6 +15,13 @@
       "when": 1794866864630,
       "tag": "0001_boleta_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796180906952,
+      "tag": "0002_formato_y_origen",
+      "breakpoints": true
     }
   ]
 }

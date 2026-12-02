@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import atardecer from '#lib/assets/cancha-atardecer.webp';
+	import cancha5v5 from '#lib/assets/canchas/5v5.webp';
+	import cancha7v7 from '#lib/assets/canchas/7v7.webp';
+	import cancha11v11 from '#lib/assets/canchas/11v11.webp';
 	import Grilla from '#lib/Grilla.svelte';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { adelantoDe, precioReserva, soles } from '#lib/dominio/precio.ts';
 	import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '#lib/dominio/reserva.ts';
 	import { bloquesEntre, fechaCorta, horaDe, sumarMinutos, tipoDia } from '#lib/dominio/tiempo.ts';
+	import type { Formato } from '#lib/server/db/schema.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -87,6 +92,15 @@
 		return b === bloques[0] ? undefined : b;
 	});
 
+	const DIBUJO: Record<Formato, { src: string; ancho: number; alto: number }> = {
+		'5v5': { src: cancha5v5, ancho: 240, alto: 331 },
+		'7v7': { src: cancha7v7, ancho: 300, alto: 349 },
+		'11v11': { src: cancha11v11, ancho: 420, alto: 342 }
+	};
+	const formatoSel = $derived(
+		sel?.grande ? (canchaSel?.formatoGrande ?? null) : (canchaSel?.formato ?? null)
+	);
+
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const nombreSel = $derived(
 		sel?.grande
@@ -94,48 +108,30 @@
 			: canchaSel?.nombre
 	);
 
-	// shortcut: plano fijo de Toto Gol por número de cancha, mover a la configuración del complejo al sumar otro
-	const plano: Record<number, { x: number; y: number }> = {
-		3: { x: 6, y: 6 },
-		4: { x: 52, y: 6 },
-		2: { x: 6, y: 50 },
-		1: { x: 52, y: 50 }
-	};
 </script>
 
 <svelte:head>
 	<title>{data.complejo.nombre} - Reserva tu cancha</title>
 </svelte:head>
 
-<header class="fondo-cafe px-4 pt-6">
-	<div class="mx-auto flex max-w-xl items-end justify-between gap-4">
-		<div>
-			<h1 class="marcador text-5xl">{data.complejo.nombre}</h1>
-			<p class="mt-2 text-sm opacity-80">{data.complejo.direccion}</p>
-		</div>
-		<svg class="plano" viewBox="0 0 100 92" role="img" aria-label="Plano de las canchas">
-			{#each data.canchas as c (c.id)}
-				{@const p = plano[c.numero]}
-				{#if p}
-					<rect x={p.x} y={p.y} width="42" height="36" rx="2" class:activa={idsSel.includes(c.id)} />
-					<text x={p.x + 21} y={p.y + 23} class:activa={idsSel.includes(c.id)}>{c.numero}</text>
-				{/if}
-			{/each}
-		</svg>
+<header class="fondo-cafe cabecera px-4 pt-6" style:--foto="url({atardecer})">
+	<div class="mx-auto max-w-xl">
+		<h1 class="marcador text-4xl">{data.complejo.nombre}</h1>
+		<p class="mt-2 text-sm">{data.complejo.direccion}</p>
 	</div>
 
 	<nav class="dias mx-auto mt-5 max-w-xl" aria-label="Elegir día">
 		{#each data.dias as dia, i (dia)}
 			<a href="?fecha={dia}" aria-current={dia === data.fecha ? 'date' : undefined} data-sveltekit-noscroll>
 				<span>{i === 0 ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
-				<strong>{Number(dia.slice(8))}</strong>
+				<strong class="marcador">{Number(dia.slice(8))}</strong>
 			</a>
 		{/each}
 	</nav>
 
 	<p class="franja mt-5" aria-live="polite">
 		{#if proximo}
-			Primer horario libre {diaDicho}
+			Primer horario libre<span class="solo-lectores"> {diaDicho}</span>
 			<strong class="marcador">{horaDe(proximo.bloque)}</strong>
 			<span>en {proximo.canchas === 1 ? 'una cancha' : `${proximo.canchas} canchas`}</span>
 		{:else}
@@ -216,9 +212,21 @@
 
 		<div class="mx-auto max-w-xl">
 			<div class="flex items-start justify-between gap-3">
-				<div>
-					<p class="marcador text-2xl">{nombreSel}</p>
-					<p class="text-sm opacity-80">{fechaCorta(sel.inicio)}, {horaDe(sel.inicio)} a {horaDe(fin)}</p>
+				<div class="flex items-start gap-3">
+					{#if formatoSel}
+						<img
+							class="dibujo"
+							src={DIBUJO[formatoSel].src}
+							alt=""
+							width={DIBUJO[formatoSel].ancho}
+							height={DIBUJO[formatoSel].alto}
+						/>
+					{/if}
+					<div>
+						<p class="marcador text-2xl">{nombreSel}</p>
+						{#if formatoSel}<p class="text-sm opacity-80">Para {formatoSel.replace('v', ' contra ')}</p>{/if}
+						<p class="text-sm opacity-80">{fechaCorta(sel.inicio)}, {horaDe(sel.inicio)} a {horaDe(fin)}</p>
+					</div>
 				</div>
 				<button type="button" class="cerrar" onclick={() => (sel = null)}>Quitar</button>
 			</div>
@@ -257,27 +265,18 @@
 {/if}
 
 <style>
-	.plano {
-		width: 5.5rem;
+	/* La foto va debajo del degradé: se insinúa y no pelea con el texto. */
+	.cabecera {
+		background-image:
+			linear-gradient(170deg, color-mix(in srgb, var(--color-cafe) 70%, transparent) 0 45%, var(--color-noche) 92%),
+			var(--foto);
+		background-size: cover;
+		background-position: 50% 38%;
+	}
+	.dibujo {
+		width: 4.5rem;
+		height: auto;
 		flex: none;
-	}
-	.plano rect {
-		fill: none;
-		stroke: color-mix(in srgb, var(--color-niebla) 55%, transparent);
-		stroke-width: 1.5;
-	}
-	.plano text {
-		fill: color-mix(in srgb, var(--color-niebla) 70%, transparent);
-		font-size: 15px;
-		font-weight: 700;
-		text-anchor: middle;
-	}
-	.plano rect.activa {
-		fill: var(--color-sol);
-		stroke: var(--color-sol);
-	}
-	.plano text.activa {
-		fill: var(--color-noche);
 	}
 
 	.dias {
@@ -295,7 +294,6 @@
 	}
 	.dias strong {
 		font-size: 1.15rem;
-		font-stretch: 68%;
 	}
 	.dias a[aria-current] {
 		background: var(--color-niebla);

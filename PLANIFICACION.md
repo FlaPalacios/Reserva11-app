@@ -11,7 +11,7 @@ El piloto se hace gratis con Toto Gol para validar el flujo y conseguir el prime
 ## 2. Datos del piloto (Toto Gol)
 
 - Horario: 9:00 a 23:00 todos los días.
-- Canchas: 1 y 2 son medias canchas independientes. 3 y 4 son las dos mitades de la cancha grande. "Cancha grande" = 3 y 4 reservadas juntas en una sola acción con tarifa de grande.
+- Canchas: 1 y 2 son de 5v5 y van por su cuenta. 3 y 4 son las dos mitades del 7v7. "Cancha grande" = 3 y 4 reservadas juntas en una sola acción con tarifa de grande, y es el 7v7 completo.
 - Reserva con 50% de adelanto por Yape. Saldo al llegar. Tolerancia de 15 minutos, luego se pierde el adelanto.
 - Tarifas por hora:
 
@@ -157,7 +157,19 @@ Feriados: fuera del MVP por decisión del usuario; `tipo_dia` solo distingue lun
 | 6 | Deploy en Vercel, pruebas con casos reales (cruce de franja, grande contra 3 y 4, expiración). |
 | 7 | Margen y demo preparada para el dueño. |
 
-## 11. Riesgos y alertas
+## 11. Modelo de SaaS
+
+Decidido el 2026-12-01, cuando el proyecto pasó a llamarse Reserva11.
+
+- Cada complejo vive en una ruta, `reserva11.com/totogol`, no en un subdominio. Es lo que ya hace el código y no necesita DNS comodín ni certificados por cliente.
+- Al dueño de la cancha se le cobra de una de dos formas, a fin de mes: una comisión por reserva o un monto fijo mensual (del orden de 70 soles) sin importar cuántas sean. Ambas necesitan el mismo dato.
+- Ese dato es `reservas.origen`. Vale `web` cuando la hizo el jugador solo y `admin` cuando la anotó la cancha. Solo las de la web entran en el cobro, y solo las que llegaron a jugarse: estado `confirmada` o `no_show`. Una pendiente, vencida, rechazada o cancelada no se cobra. La columna nace con `admin` por defecto para que una fila insertada sin decirlo nunca cobre de más.
+- El mes se cuenta por la fecha de juego (`inicio`), no por la fecha en que se reservó.
+- Sin equipos fijos ni reservas repetidas: el equipo que juega todos los martes reserva cada vez, o lo anota el dueño desde su panel.
+- Formatos de cancha: `5v5`, `7v7` y `11v11`, en `canchas.formato`. Un grupo de canchas que se alquila junto lleva además `formato_grande`, porque dos mitades de 5v5 arman un 7v7.
+- El panel se mantiene simple. Reportes de ocupación por hora y día quedan para una segunda etapa.
+
+## 12. Riesgos y alertas
 
 - Aún no se habló con el dueño. El piloto puede chocar con reglas que no están en la boleta (descuentos, horarios de limpieza, clientes fijos). Mostrar la demo lo antes posible.
 - Adopción: si al señor que atiende le toma más tiempo que el cuaderno, lo abandona. El panel debe resolver cada caso en uno o dos toques.
@@ -165,4 +177,6 @@ Feriados: fuera del MVP por decisión del usuario; `tipo_dia` solo distingue lun
 - Capturas de Yape falsas: el admin compara contra su app. Los centavos únicos quedan como mejora si aparece el problema.
 - Feriados y cambios de tarifa: viven en la base de datos, no en el código.
 - Datos personales: solo nombre y teléfono, nunca públicos, con aviso de privacidad.
-- Camino a SaaS: la ruta por `slug` y el `complejo_id` en todas las tablas bastan por ahora; el panel de configuración y los subdominios se agregan sin tocar el modelo.
+- Camino a SaaS: la ruta por `slug` y el `complejo_id` en todas las tablas bastan por ahora; el panel de configuración se agrega sin tocar el modelo.
+- Con varios complejos, una consulta que olvide filtrar por `complejo_id` filtra los clientes de un negocio a otro. El complejo sale siempre de la cookie firmada, nunca de la URL.
+- El cobro depende de `reservas.origen`. Cualquier escritura que lo pise después de creada la reserva cobra mal. No se toca fuera de la inserción.

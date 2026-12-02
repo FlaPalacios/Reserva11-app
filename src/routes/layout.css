@@ -7,6 +7,7 @@
 	--color-cafe: #292424;
 	--color-noche: #171717;
 	--font-sans: 'Archivo', system-ui, sans-serif;
+	--font-titulo: 'Carter One', 'Archivo', system-ui, sans-serif;
 }
 
 :root {
@@ -21,17 +22,27 @@ body {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Títulos en Archivo condensada: el ancho estrecho recuerda a un marcador de cancha. */
+/* Carter One solo trae un grosor: nada de bold ni de ancho condensado sobre ella. */
 .marcador {
-	font-stretch: 68%;
-	font-weight: 800;
-	line-height: 0.95;
-	letter-spacing: -0.01em;
+	font-family: var(--font-titulo);
+	font-weight: 400;
+	line-height: 1.05;
+	letter-spacing: 0;
 }
 
 .fondo-cafe {
 	background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
 	color: var(--color-niebla);
+}
+
+/* Para el lector de pantalla pero fuera de la vista. */
+.solo-lectores {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 :focus-visible {

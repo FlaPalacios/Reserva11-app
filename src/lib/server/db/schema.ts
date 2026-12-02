@@ -3,6 +3,14 @@ import { check, integer, sqliteTable, text, uniqueIndex, index } from 'drizzle-o
 
 // Dinero en céntimos. Fechas y horas como texto en hora de Lima: 'YYYY-MM-DDTHH:MM' y 'HH:MM'.
 
+// Cuántos juegan por lado. Decide el dibujo de la cancha que ve el jugador.
+export const FORMATOS = ['5v5', '7v7', '11v11'] as const;
+export type Formato = (typeof FORMATOS)[number];
+
+// 'web' la hizo el jugador solo; 'admin' la anotó la cancha. Solo las de la web entran en la comisión.
+export const ORIGENES = ['web', 'admin'] as const;
+export type Origen = (typeof ORIGENES)[number];
+
 export const complejos = sqliteTable('complejos', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	slug: text('slug').notNull().unique(),
@@ -23,8 +31,11 @@ export const canchas = sqliteTable('canchas', {
 	complejoId: integer('complejo_id').notNull().references(() => complejos.id),
 	numero: integer('numero').notNull(),
 	nombre: text('nombre').notNull(),
+	formato: text('formato', { enum: FORMATOS }).notNull().default('5v5'),
 	// Las canchas con el mismo grupo se alquilan juntas como "cancha grande".
 	grupoGrande: text('grupo_grande'),
+	// Formato que resulta al juntar el grupo: dos mitades de 5v5 arman un 7v7.
+	formatoGrande: text('formato_grande', { enum: FORMATOS }),
 	orden: integer('orden').notNull()
 });
 
@@ -66,6 +77,9 @@ export const reservas = sqliteTable(
 		pagado: integer('pagado').notNull().default(0),
 		numeroBoleta: integer('numero_boleta'),
 		numeroOperacion: text('numero_operacion'),
+		// De dónde salió la reserva. Es la base del cobro a la cancha: solo se cobran las de la web.
+		// Por defecto 'admin' para no cobrar de más si algún día se inserta una fila sin decirlo.
+		origen: text('origen', { enum: ORIGENES }).notNull().default('admin'),
 		nota: text('nota'),
 		creadaEn: text('creada_en').notNull(),
 		confirmadaEn: text('confirmada_en')
