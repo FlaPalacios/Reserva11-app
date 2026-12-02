@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Icono from '#lib/Icono.svelte';
 	import logo from '#lib/assets/logo.webp';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
 	import canchaNoche from '#lib/assets/cancha-noche.webp';
@@ -171,7 +172,7 @@
 		</div>
 	</section>
 
-	<section class="ancho bloque">
+	<section id="un-dia" class="ancho bloque">
 		<h2 class="marcador">Un día cualquiera</h2>
 		<ul class="dia">
 			{#each dia as d (d.hora)}
@@ -186,7 +187,7 @@
 		</p>
 	</section>
 
-	<section class="franja-oscura con-noche" style:--foto="url({canchaNoche})">
+	<section id="como-funciona" class="franja-oscura con-noche" style:--foto="url({canchaNoche})">
 		<div class="ancho bloque">
 			<h2 class="marcador">Cómo funciona</h2>
 			<ol class="pasos">
@@ -219,7 +220,7 @@
 		</div>
 	</section>
 
-	<section class="ancho bloque">
+	<section id="que-incluye" class="ancho bloque">
 		<h2 class="marcador">Qué incluye</h2>
 		<div class="incluye">
 			{#each incluye as item (item.titulo)}
@@ -231,7 +232,7 @@
 		</div>
 	</section>
 
-	<section class="ancho bloque mitades">
+	<section id="tamanos" class="ancho bloque mitades">
 		<div>
 			<h2 class="marcador">Sea cual sea tu cancha</h2>
 			<p class="entrada">Cargas cada una con su tamaño y el jugador elige sabiendo cuál pisa.</p>
@@ -255,7 +256,7 @@
 		</div>
 	</section>
 
-	<section class="franja-oscura">
+	<section id="precios" class="franja-oscura">
 		<div class="ancho bloque">
 			<h2 class="marcador">Cuánto cuesta</h2>
 			<div class="planes">
@@ -278,7 +279,7 @@
 		</div>
 	</section>
 
-	<section class="ancho bloque">
+	<section id="preguntas" class="ancho bloque">
 		<h2 class="marcador">Preguntas</h2>
 		<div class="preguntas">
 			{#each preguntas as q (q.p)}
@@ -290,7 +291,7 @@
 		</div>
 	</section>
 
-	<section class="cierre">
+	<section id="contacto" class="cierre">
 		<div class="ancho bloque">
 			<h2 class="marcador">Hablemos de tu cancha</h2>
 			<p class="bajada">
@@ -303,9 +304,57 @@
 </main>
 
 <footer>
-	<div class="ancho">
+	<div class="ancho pie">
+		<div>
+			<img class="pie-logo" src={logo} alt="Reserva11" width="480" height="138" />
+			<p class="pie-texto">
+				La página de reservas de tu cancha. Hecha en Cusco, para canchas de Cusco.
+			</p>
+			<ul class="contacto">
+				<li>
+					<a href={QUIERO} target="_blank" rel="noopener">
+						<Icono cual="whatsapp" /><span>960 651 744</span>
+					</a>
+				</li>
+				<li>
+					<a href="mailto:hola@reserva11.com">
+						<Icono cual="correo" /><span>hola@reserva11.com</span>
+					</a>
+				</li>
+				<li>
+					<a href="https://www.tiktok.com/@reserva11.pe" target="_blank" rel="noopener">
+						<Icono cual="tiktok" /><span>@reserva11.pe</span>
+					</a>
+				</li>
+			</ul>
+		</div>
+
+		<nav aria-label="Secciones de la página">
+			<h2>Secciones</h2>
+			<ul>
+				<li><a href="#un-dia">Un día cualquiera</a></li>
+				<li><a href="#como-funciona">Cómo funciona</a></li>
+				<li><a href="#que-incluye">Qué incluye</a></li>
+				<li><a href="#tamanos">Tamaños de cancha</a></li>
+				<li><a href="#precios">Cuánto cuesta</a></li>
+				<li><a href="/totogol">Cancha de ejemplo</a></li>
+				<li><a href="/admin">Entrar al panel</a></li>
+			</ul>
+		</nav>
+
+		<nav aria-label="Preguntas frecuentes">
+			<h2>Preguntas frecuentes</h2>
+			<ul>
+				{#each preguntas as q (q.p)}
+					<li><a href="#preguntas">{q.p}</a></li>
+				{/each}
+			</ul>
+		</nav>
+	</div>
+
+	<div class="ancho pie-raya">
 		<p>Reserva11, Cusco. Reservas de canchas de fútbol.</p>
-		<a href="/totogol">Ver una cancha de ejemplo</a>
+		<p>Atiendo de lunes a sábado, de 8 a.m. a 9 p.m.</p>
 	</div>
 </footer>
 
@@ -756,15 +805,58 @@
 		color: var(--color-niebla);
 		font-size: 0.85rem;
 	}
-	footer div {
+	.pie {
+		display: grid;
+		gap: 2rem;
+		padding-block: 2.5rem;
+	}
+	.pie-logo {
+		width: 7.5rem;
+		height: auto;
+	}
+	.pie-texto {
+		margin-top: 0.7rem;
+		max-width: 32ch;
+		opacity: 0.75;
+	}
+	.contacto {
+		display: grid;
+		gap: 0.55rem;
+		margin-top: 1.1rem;
+	}
+	.contacto a {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 600;
+	}
+	.contacto :global(svg) {
+		flex: none;
+		color: var(--color-sol);
+	}
+	.pie h2 {
+		font-size: 0.8rem;
+		letter-spacing: 0.04em;
+		font-weight: 700;
+		opacity: 0.65;
+	}
+	.pie nav ul {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 0.8rem;
+	}
+	.pie nav a:hover {
+		text-decoration: underline;
+	}
+	.pie-raya {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 0.5rem;
-		padding-block: 1.5rem;
-	}
-	footer a {
-		text-decoration: underline;
+		gap: 0.4rem;
+		padding-block: 1rem;
+		border-top: 1px solid color-mix(in srgb, var(--color-niebla) 20%, transparent);
+		font-size: 0.8rem;
+		opacity: 0.7;
 	}
 
 	@media (min-width: 48rem) {
@@ -790,6 +882,10 @@
 		.demo {
 			max-width: 26rem;
 			margin-left: auto;
+		}
+		.pie {
+			grid-template-columns: 1.4fr 1fr 1.2fr;
+			gap: 3rem;
 		}
 	}
 

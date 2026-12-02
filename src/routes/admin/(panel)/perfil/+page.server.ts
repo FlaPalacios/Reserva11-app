@@ -1,15 +1,20 @@
+import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { contexto } from '#lib/server/admin.ts';
 import { complejos } from '#lib/server/db/schema.ts';
 import {
+	claveNueva,
+	clavesDe,
+	coordenadasDe,
 	enlaceValido,
-	fotosDe,
 	MAX_DESCRIPCION,
 	MAX_ENLACE,
 	MAX_FOTOS,
+	MAX_PESO_FOTO,
 	serviciosAGuardar,
-	serviciosDe
+	serviciosDe,
+	TIPOS_FOTO
 } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,7 +29,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			mapaUrl: mapaUrl ?? '',
 			whatsapp: whatsapp.replace(/^51/, ''),
 			servicios: serviciosDe(complejo.servicios).map((s) => s.clave as string),
-			fotos: fotosDe(complejo.fotos).join('\n')
+			fotos: clavesDe(complejo.fotos)
 		}
 	};
 };
@@ -34,6 +39,24 @@ const limpio = (f: FormData, campo: string) =>
 	String(f.get(campo) ?? '')
 		.replace(/\u0000/g, '')
 		.trim();
+
+// Google reparte enlaces cortos que no traen las coordenadas: hay que abrirlos para saber a dónde
+// llevan, y solo se abren los suyos. Tarda lo suyo, así que se espera hasta diez segundos y se
+// hace una sola vez, cuando el dueño cambia el enlace.
+const ACORTADORES = ['maps.app.goo.gl', 'goo.gl'];
+async function coordenadasDelEnlace(mapa: string) {
+	const directas = coordenadasDe(mapa);
+	if (directas) return directas;
+	try {
+		if (!ACORTADORES.includes(new URL(mapa).hostname)) return null;
+		// De la URL final solo se lee un par de números; el cuerpo de la página se descarta.
+		const r = await fetch(mapa, { redirect: 'follow', signal: AbortSignal.timeout(10000) });
+		await r.body?.cancel();
+		return coordenadasDe(r.url);
+	} catch {
+		return null;
+	}
+}
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
@@ -49,7 +72,8 @@ export const actions: Actions = {
 			.replace(/^51/, '');
 		const mapa = limpio(f, 'mapaUrl');
 
-		if (nombre.length < 2 || nombre.length > 60) return fail(400, { error: 'Escribe el nombre de la cancha.' });
+		if (nombre.length < 2 || nombre.length > 60)
+			return fail(400, { error: 'Escribe el nombre de la cancha.' });
 		if (direccion.length < 5 || direccion.length > 120)
 			return fail(400, { error: 'Escribe la dirección completa.' });
 		if (descripcion.length > MAX_DESCRIPCION)
@@ -61,31 +85,69 @@ export const actions: Actions = {
 				error: `El enlace de la ubicación tiene que empezar con https:// y no pasar de ${MAX_ENLACE} caracteres.`
 			});
 
-		const fotos = limpio(f, 'fotos')
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean);
-		if (fotos.length > MAX_FOTOS)
-			return fail(400, { error: `Puedes poner hasta ${MAX_FOTOS} fotos, una por línea.` });
-		if (fotos.some((l) => !enlaceValido(l)))
+		const guardadas = clavesDe(complejo.fotos);
+		const quitar = f
+			.getAll('quitar')
+			.map(String)
+			.filter((c) => guardadas.includes(c));
+		const quedan = guardadas.filter((c) => !quitar.includes(c));
+		const nuevas = f.getAll('foto').filter((v): v is File => v instanceof File && v.size > 0);
+
+		if (quedan.length + nuevas.length > MAX_FOTOS)
 			return fail(400, {
-				error: `Cada foto tiene que ser un enlace que empiece con https:// y no pase de ${MAX_ENLACE} caracteres.`
+				error: `Puedes tener hasta ${MAX_FOTOS} fotos. Quita alguna antes de subir otra.`
 			});
+		if (nuevas.some((foto) => !TIPOS_FOTO[foto.type]))
+			return fail(400, { error: 'Las fotos tienen que ser JPG, PNG o WEBP.' });
+		if (nuevas.some((foto) => foto.size > MAX_PESO_FOTO))
+			return fail(400, { error: 'Cada foto puede pesar hasta 4 MB.' });
 
-		await db
-			.update(complejos)
-			.set({
-				nombre,
-				direccion,
-				descripcion: descripcion || null,
-				mapaUrl: mapa || null,
-				// Se guarda con el 51 delante porque así va en los enlaces de wa.me.
-				whatsapp: `51${whatsapp}`,
-				servicios: serviciosAGuardar(f.getAll('servicios').map(String)) || null,
-				fotos: fotos.join('\n') || null
-			})
-			.where(eq(complejos.id, complejo.id));
+		// El mapa se resuelve solo cuando el enlace cambió: si Google no contesta, un guardado
+		// cualquiera no puede dejar al dueño sin el mapa que ya tenía.
+		const coordenadas = !mapa
+			? null
+			: mapa === complejo.mapaUrl
+				? complejo.coordenadas
+				: await coordenadasDelEnlace(mapa);
 
-		return { ok: true };
+		// shortcut: se confía en el tipo que declara el navegador, sin mirar los bytes ni
+		// redimensionar la imagen. Revisar cuando el panel lo usen dueños que no conozco.
+		// Primero suben los archivos, así la base nunca apunta a una foto que no existe. Si algo
+		// falla por el camino, lo ya subido se borra para no dejar archivos que nadie muestra.
+		const subidas: string[] = [];
+		try {
+			for (const foto of nuevas) {
+				const clave = claveNueva(complejo.id, foto.type);
+				await env.FOTOS.put(clave, await foto.arrayBuffer(), {
+					httpMetadata: { contentType: foto.type }
+				});
+				subidas.push(clave);
+			}
+
+			await db
+				.update(complejos)
+				.set({
+					nombre,
+					direccion,
+					descripcion: descripcion || null,
+					mapaUrl: mapa || null,
+					coordenadas,
+					// Se guarda con el 51 delante porque así va en los enlaces de wa.me.
+					whatsapp: `51${whatsapp}`,
+					servicios: serviciosAGuardar(f.getAll('servicios').map(String)) || null,
+					fotos: [...quedan, ...subidas].join('\n') || null
+				})
+				.where(eq(complejos.id, complejo.id));
+		} catch (e) {
+			if (subidas.length) await env.FOTOS.delete(subidas);
+			throw e;
+		}
+
+		// Las fotos que salieron del perfil se borran al final: si esto falla solo quedan archivos
+		// sueltos en el bucket, que ya nadie muestra.
+		if (quitar.length) await env.FOTOS.delete(quitar);
+
+		// Si el enlace no soldó coordenadas, el dueño tiene que enterarse: su página queda sin mapa.
+		return { ok: true, sinMapa: !!mapa && !coordenadas };
 	}
 };

@@ -52,10 +52,11 @@ const reservas = [
 
 const ahora = ahoraLima;
 const sql = [
-	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, mapa_url, servicios, hora_apertura, hora_cierre, siguiente_boleta)
+	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
    VALUES (1, 'totogol', 'Toto Gol Soccer Club', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
    'Tres canchas de grass sintetico con techo e iluminacion, vestuarios y estacionamiento. Abierto todos los dias de 9 de la manana a 11 de la noche.',
-   'https://maps.app.goo.gl/', 'techo,luz,vestuarios,estacionamiento,balon,chalecos',
+   'https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8', '-13.524206,-71.944457',
+   'techo,luz,vestuarios,estacionamiento,balon,chalecos',
    '09:00', '23:00', 886);`,
 	// Toto Gol: las canchas 1 y 2 son medianas y van por su cuenta. La 3 y la 4 son las mitades
 	// de la media grande, que se alquila entera como "cancha grande" o por mitades.

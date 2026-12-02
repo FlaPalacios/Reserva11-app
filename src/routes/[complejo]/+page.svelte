@@ -1,10 +1,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Icono from '#lib/Icono.svelte';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
 	import { DIBUJO } from '#lib/dibujos.ts';
-	import { adelantoDe, precioReserva, soles } from '#lib/dominio/precio.ts';
-	import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '#lib/dominio/reserva.ts';
+	import { adelantoDe, desdePorTamano, precioReserva, soles } from '#lib/dominio/precio.ts';
+	import {
+		canchasDeReserva,
+		cuantasCanchas,
+		MINUTOS_MAX,
+		MINUTOS_MIN
+	} from '#lib/dominio/reserva.ts';
 	import { TAMANO, TAMANOS, type Tamano } from '#lib/dominio/tamano.ts';
 	import { bloquesEntre, fechaCorta, horaDe, sumarMinutos, tipoDia } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
@@ -89,10 +95,14 @@
 
 	// Cuántos días caben a la vez. Tres en un celular, cinco en una pantalla de escritorio.
 	let columnas = $state(3);
+	let anchoPc = $state(false);
 	$effect(() => {
 		const mediano = window.matchMedia('(min-width: 40rem)');
 		const ancho = window.matchMedia('(min-width: 64rem)');
-		const medir = () => (columnas = ancho.matches ? 5 : mediano.matches ? 4 : 3);
+		const medir = () => {
+			columnas = ancho.matches ? 5 : mediano.matches ? 4 : 3;
+			anchoPc = mediano.matches;
+		};
 		medir();
 		mediano.addEventListener('change', medir);
 		ancho.addEventListener('change', medir);
@@ -196,120 +206,224 @@
 
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const tarifasDelDia = $derived(data.tarifas.filter((t) => t.tipoDia === tipoDia(data.fecha)));
+
+	// La portada es la primera foto que subió el dueño; mientras no suba ninguna, la de siempre.
+	const portada = $derived(
+		data.complejo.fotos[0] ? `/fotos/${data.complejo.fotos[0]}` : atardecer
+	);
+	const iniciales = $derived(
+		data.complejo.nombre
+			.split(' ')
+			.filter(Boolean)
+			.slice(0, 2)
+			.map((p) => p[0])
+			.join('')
+			.toUpperCase()
+	);
+
+	// El piso de precio por tamaño sale del módulo de precio, igual que el total de la reserva.
+	const precios = $derived(desdePorTamano(data.tarifas, data.canchas, data.fecha));
+	const cuantas = $derived(cuantasCanchas(data.canchas));
+	const desdeTodo = $derived(precios.length ? Math.min(...precios.map((x) => x.desde)) : null);
+
+	// En el celular los detalles se abren a pedido; en una pantalla ancha ya están a la vista.
+	let detalles = $state(false);
+	$effect(() => {
+		detalles = anchoPc;
+	});
 </script>
 
 <svelte:head>
 	<title>{data.complejo.nombre} - Reserva tu cancha</title>
 </svelte:head>
 
-<header class="fondo-cafe cabecera px-4 pt-6" style:--foto="url({atardecer})">
-	<div class="mx-auto max-w-3xl">
-		<h1 class="marcador text-4xl">{data.complejo.nombre}</h1>
-		<p class="mt-2 text-sm">{data.complejo.direccion}</p>
-		{#if data.complejo.descripcion}
-			<p class="descripcion">{data.complejo.descripcion}</p>
-		{/if}
-		{#if data.complejo.servicios.length}
-			<ul class="servicios">
-				{#each data.complejo.servicios as s (s.clave)}
-					<li>{s.nombre}</li>
-				{/each}
-			</ul>
-		{/if}
-		{#if data.complejo.fotos.length}
-			<ul class="fotos" style:--cuantas={data.complejo.fotos.length}>
-				{#each data.complejo.fotos as foto, i (foto)}
-					<li>
-						<img src={foto} alt="Foto {i + 1} de {data.complejo.nombre}" loading="lazy" />
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<div class="enlaces">
-			{#if data.complejo.mapaUrl}
-				<a class="boton-linea" href={data.complejo.mapaUrl} target="_blank" rel="noopener">Cómo llegar</a>
-			{/if}
-			<a class="boton-linea" href="https://wa.me/{data.complejo.whatsapp}" target="_blank" rel="noopener">
-				WhatsApp de la cancha
-			</a>
+<header class="perfil">
+	<div class="portada" style:--foto="url({portada})"></div>
+	<div class="mx-auto max-w-3xl px-4">
+		<div class="identidad">
+			<p class="avatar marcador" aria-hidden="true">{iniciales}</p>
+			<div>
+				<h1 class="marcador text-3xl">{data.complejo.nombre}</h1>
+				<p class="oficio">Cancha de fútbol &middot; {data.complejo.direccion}</p>
+			</div>
 		</div>
-	</div>
 
-	<nav class="tira mx-auto mt-5 max-w-3xl" aria-label="Elegir día" bind:this={tira}>
-		{#each data.dias as dia (dia)}
-			<a href="?fecha={dia}" aria-current={dia === data.fecha ? 'date' : undefined} data-sveltekit-noscroll>
-				<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
-				<strong class="marcador">{Number(dia.slice(8))}</strong>
+		<ul class="datos">
+			<li>
+				<strong>{cuantas}</strong>
+				{cuantas === 1 ? 'cancha' : 'canchas'}
+			</li>
+			<li>
+				Abierto de <strong>{data.complejo.horaApertura}</strong> a
+				<strong>{data.complejo.horaCierre}</strong>
+			</li>
+			{#if desdeTodo !== null}
+				<li>Desde <strong>{soles(desdeTodo)}</strong> la hora</li>
+			{/if}
+		</ul>
+
+		<div class="acciones">
+			<a
+				class="accion sol"
+				href="https://wa.me/{data.complejo.whatsapp}"
+				target="_blank"
+				rel="noopener"
+			>
+				<Icono cual="whatsapp" />WhatsApp
 			</a>
-		{/each}
-	</nav>
+			{#if data.complejo.mapaUrl}
+				<a class="accion" href={data.complejo.mapaUrl} target="_blank" rel="noopener">
+					<Icono cual="mapa" />Cómo llegar
+				</a>
+			{/if}
+		</div>
 
-	<p class="franja mt-5" aria-live="polite">
-		{#if proximo}
-			Primer horario libre {nombreDia(proximo.slice(0, 10))},
-			<strong class="marcador">{horaDe(proximo)}</strong>
-		{:else}
-			<span>No queda ningún horario libre en los próximos días. Escribe al WhatsApp de la cancha.</span>
-		{/if}
-	</p>
+		<details class="detalles" bind:open={detalles}>
+			<summary>Ver detalles de {data.complejo.nombre}</summary>
+			<div class="cuerpo">
+				{#if data.complejo.descripcion}
+					<p class="descripcion">{data.complejo.descripcion}</p>
+				{/if}
+
+				{#if precios.length}
+					<h2>Precios por cancha</h2>
+					<ul class="precios">
+						{#each precios as x (x.tamano)}
+							<li>
+								<img
+									class="dibujo"
+									src={DIBUJO[x.tamano].src}
+									alt=""
+									width={DIBUJO[x.tamano].ancho}
+									height={DIBUJO[x.tamano].alto}
+									loading="lazy"
+								/>
+								<span class="grow">
+									<strong>{TAMANO[x.tamano].nombre}</strong>
+									<small>{TAMANO[x.tamano].ideal}</small>
+								</span>
+								<span class="desde">Desde<strong class="marcador">{soles(x.desde)}</strong></span>
+							</li>
+						{/each}
+					</ul>
+					<p class="nota">
+						Es el precio de una hora. Según el horario puede subir: el total exacto sale al elegir tu
+						bloque.
+					</p>
+				{/if}
+
+				{#if data.complejo.servicios.length}
+					<h2>Qué tiene el local</h2>
+					<ul class="servicios">
+						{#each data.complejo.servicios as s (s.clave)}
+							<li>{s.nombre}</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		</details>
+	</div>
 </header>
 
-<main class="mx-auto max-w-3xl px-4 pt-4" class:con-panel={cel}>
-	<ul class="leyenda" aria-label="Significado de los colores">
-		<li><i class="celda libre"></i>Libre</li>
-		<li><i class="celda ocupado"></i>Ocupado</li>
-		<li><i class="celda pasado"></i>Ya pasó</li>
-	</ul>
+<main class="mx-auto max-w-3xl px-4" class:con-panel={cel}>
+	<section class="widget" aria-labelledby="titulo-horarios">
+		<div class="widget-techo">
+			<h2 id="titulo-horarios" class="marcador text-xl">Horarios libres</h2>
+			<p class="proximo" aria-live="polite">
+				{#if proximo}
+					Primer horario libre {nombreDia(proximo.slice(0, 10))},
+					<strong class="marcador">{horaDe(proximo)}</strong>
+				{:else}
+					<span>No queda ningún horario libre en los próximos días</span>
+				{/if}
+			</p>
+		</div>
 
-	<div class="calendario" style:--columnas={columnas} bind:this={caja}>
-		<div class="techo"></div>
-		{#each visibles as dia (dia)}
-			<div class="techo" class:elegido={dia === data.fecha}>
-				<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
-				<strong>{Number(dia.slice(8))}</strong>
-			</div>
-		{/each}
-
-		{#each filas as hora (hora)}
-			{@const enPunto = hora.endsWith(':00')}
-			<div class="hora" class:en-punto={enPunto} data-ancla={hora === ancla ? '' : undefined}>
-				{enPunto ? hora : ''}
-			</div>
-			{#each visibles as dia (dia)}
-				{@const inicio = `${dia}T${hora}`}
-				{@const d = rejilla.get(inicio) ?? { estado: 'ocupado' as Estado, resumen: '' }}
-				{@const estado = elegida(inicio) ? 'elegido' : d.estado}
-				<button
-					type="button"
-					class="celda {estado}"
-					class:en-punto={enPunto}
-					disabled={d.estado !== 'libre'}
-					aria-pressed={estado === 'elegido'}
-					aria-label="{nombreDia(dia)} {hora}, {d.resumen || estado}"
-					data-libre={d.resumen}
-					onclick={() => tocar(inicio)}
-				></button>
+		<nav class="tira mt-4" aria-label="Elegir día" bind:this={tira}>
+			{#each data.dias as dia (dia)}
+				<a
+					href="?fecha={dia}"
+					aria-current={dia === data.fecha ? 'date' : undefined}
+					data-sveltekit-noscroll
+				>
+					<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
+					<strong class="marcador">{Number(dia.slice(8))}</strong>
+				</a>
 			{/each}
-		{/each}
-	</div>
+		</nav>
 
-	<details class="precios mt-6">
-		<summary>Precios por hora, {fechaCorta(data.fecha)}</summary>
-		<table class="tarifas">
-			<thead>
-				<tr><th scope="col">Horario</th><th scope="col">Media cancha</th><th scope="col">Cancha grande</th></tr>
-			</thead>
-			<tbody>
-				{#each tarifasDelDia as t (t.id)}
-					<tr>
-						<th scope="row">{t.horaInicio} a {t.horaFin}</th>
-						<td>{soles(t.precioMedia)}</td>
-						<td>{soles(t.precioGrande)}</td>
-					</tr>
+		<div class="calendario" style:--columnas={columnas} bind:this={caja}>
+			<div class="techo"></div>
+			{#each visibles as dia (dia)}
+				<div class="techo" class:elegido={dia === data.fecha}>
+					<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
+					<strong>{Number(dia.slice(8))}</strong>
+				</div>
+			{/each}
+
+			{#each filas as hora (hora)}
+				{@const enPunto = hora.endsWith(':00')}
+				<div class="hora" class:en-punto={enPunto} data-ancla={hora === ancla ? '' : undefined}>
+					{enPunto ? hora : ''}
+				</div>
+				{#each visibles as dia (dia)}
+					{@const inicio = `${dia}T${hora}`}
+					{@const d = rejilla.get(inicio) ?? { estado: 'ocupado' as Estado, resumen: '' }}
+					{@const estado = elegida(inicio) ? 'elegido' : d.estado}
+					<button
+						type="button"
+						class="celda {estado}"
+						class:en-punto={enPunto}
+						disabled={d.estado !== 'libre'}
+						aria-pressed={estado === 'elegido'}
+						aria-label="{nombreDia(dia)} {hora}, {d.resumen || estado}"
+						data-libre={d.resumen}
+						onclick={() => tocar(inicio)}
+					></button>
 				{/each}
-			</tbody>
-		</table>
-	</details>
+			{/each}
+		</div>
+
+		<ul class="leyenda mt-3" aria-label="Significado de los colores">
+			<li><i class="celda libre"></i>Libre</li>
+			<li><i class="celda ocupado"></i>Ocupado</li>
+			<li><i class="celda pasado"></i>Ya pasó</li>
+		</ul>
+
+		{#if data.complejo.mapa || data.complejo.fotos.length}
+			<div class="local">
+				{#if data.complejo.mapa}
+					<div>
+						<h3>Dónde queda</h3>
+						<iframe
+							class="mapa"
+							src={data.complejo.mapa}
+							title="Mapa de {data.complejo.nombre}"
+							loading="lazy"
+							referrerpolicy="no-referrer-when-downgrade"
+						></iframe>
+						<p class="nota">{data.complejo.direccion}</p>
+					</div>
+				{/if}
+				{#if data.complejo.fotos.length}
+					<div>
+						<h3>El local</h3>
+						<ul class="fotos" style:--cuantas={data.complejo.fotos.length}>
+							{#each data.complejo.fotos as clave, i (clave)}
+								<li>
+									<img
+										src="/fotos/{clave}"
+										alt="Foto {i + 1} de {data.complejo.nombre}"
+										loading="lazy"
+									/>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</section>
 
 	<p class="mt-5 text-sm" style:color="var(--tenue)">
 		Para cancelar o cambiar una reserva, escribe al
@@ -427,50 +541,250 @@
 {/if}
 
 <style>
-	/* La foto va debajo del degradé: se insinúa y no pelea con el texto. */
-	.cabecera {
+	/* Cabecera tipo perfil: portada, foto redonda encima y los datos debajo. */
+	.perfil {
+		background: var(--color-blanco);
+		border-bottom: 1px solid var(--linea);
+	}
+	.portada {
+		height: 9.5rem;
 		background-image:
-			linear-gradient(170deg, color-mix(in srgb, var(--color-cafe) 70%, transparent) 0 45%, var(--color-noche) 92%),
+			linear-gradient(
+				200deg,
+				color-mix(in srgb, var(--color-cafe) 20%, transparent),
+				color-mix(in srgb, var(--color-noche) 55%, transparent)
+			),
 			var(--foto);
 		background-size: cover;
-		background-position: 50% 38%;
+		background-position: 50% 45%;
+	}
+	/* En el celular la foto va arriba y el nombre debajo, como en el perfil de una red. */
+	.identidad {
+		display: grid;
+		gap: 0.55rem;
+		margin-top: -2.6rem;
+	}
+	@media (min-width: 40rem) {
+		.identidad {
+			grid-template-columns: auto 1fr;
+			align-items: end;
+			gap: 1rem;
+		}
+	}
+	.avatar {
+		justify-self: start;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 5.2rem;
+		height: 5.2rem;
+		border-radius: 50%;
+		border: 4px solid var(--color-blanco);
+		background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
+		color: var(--color-sol);
+		font-size: 1.55rem;
+	}
+	.oficio {
+		margin-top: 0.15rem;
+		font-size: 0.85rem;
+		color: var(--tenue);
+	}
+	.datos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 1.1rem;
+		margin-top: 0.9rem;
+		font-size: 0.85rem;
+		color: var(--tenue);
+	}
+	.datos strong {
+		color: var(--color-noche);
+	}
+	.acciones {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: 1rem;
+	}
+	.accion {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		flex: 1 1 8rem;
+		min-width: 0;
+		padding: 0.7rem 1rem;
+		border: 1px solid var(--borde-celda);
+		border-radius: 0.6rem;
+		font-size: 0.9rem;
+		font-weight: 700;
+	}
+	.accion.sol {
+		background: var(--color-sol);
+		border-color: var(--color-sol);
+	}
+
+	.detalles {
+		margin-top: 0.9rem;
+		padding-bottom: 1.2rem;
+	}
+	.detalles summary {
+		padding: 0.65rem 0;
+		font-size: 0.9rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.cuerpo h2 {
+		margin-top: 1rem;
+		margin-bottom: 0.5rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--tenue);
 	}
 	.descripcion {
-		margin-top: 0.75rem;
-		max-width: 46ch;
+		max-width: 52ch;
 		font-size: 0.9rem;
-		line-height: 1.5;
+		line-height: 1.55;
+	}
+	.precios {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.precios li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--linea);
+		border-radius: 0.6rem;
+	}
+	.precios strong,
+	.precios small {
+		display: block;
+	}
+	.precios small {
+		font-size: 0.75rem;
+		color: var(--tenue);
+	}
+	.desde {
+		font-size: 0.7rem;
+		color: var(--tenue);
+		text-align: right;
+		white-space: nowrap;
+	}
+	.desde strong {
+		display: block;
+		font-size: 1.15rem;
+		color: var(--color-noche);
+	}
+	.nota {
+		margin-top: 0.5rem;
+		font-size: 0.75rem;
+		color: var(--tenue);
 	}
 	.servicios {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.4rem;
-		margin-top: 0.8rem;
 	}
 	.servicios li {
 		padding: 0.2rem 0.6rem;
-		border: 1px solid color-mix(in srgb, var(--color-niebla) 35%, transparent);
+		border: 1px solid var(--borde-celda);
 		border-radius: 999px;
 		font-size: 0.75rem;
+	}
+
+	/* El bloque de horarios: oscuro, levantado del fondo y con su propia sombra. */
+	.widget {
+		margin-top: 1.1rem;
+		padding: 1rem 0.85rem 1.2rem;
+		border-radius: 1.1rem;
+		background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
+		color: var(--color-niebla);
+		box-shadow: 0 20px 38px -22px color-mix(in srgb, var(--color-noche) 75%, transparent);
+	}
+	.widget :focus-visible {
+		outline-color: var(--color-sol);
+	}
+	.widget-techo {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.proximo {
+		justify-self: start;
+		padding: 0.35rem 0.85rem;
+		border-radius: 999px;
+		background: var(--color-sol);
+		color: var(--color-noche);
+		font-size: 0.85rem;
+	}
+	.proximo strong {
+		font-size: 1.2rem;
+		vertical-align: -0.08rem;
+	}
+	/* Sobre el degradé oscuro, el bloque libre es plomo y se vuelve blanco al pasar el mouse. */
+	.widget .celda.libre {
+		background: var(--plomo);
+		border-color: color-mix(in srgb, var(--color-niebla) 50%, transparent);
+	}
+	/* El rojo puro sobre el degrade oscuro queda en 2.3:1 y el bloque ocupado se pierde; aclarado
+	   con niebla llega a 3.2:1, que es lo que pide un elemento de interfaz. */
+	.widget .celda.ocupado {
+		background: color-mix(in srgb, var(--color-rojo) 80%, var(--color-niebla));
+		border-color: color-mix(in srgb, var(--color-rojo) 80%, var(--color-niebla));
+	}
+	.widget .hora {
+		color: color-mix(in srgb, var(--color-niebla) 72%, var(--color-cafe));
+	}
+	.widget .techo {
+		border-radius: 0.3rem;
+		color: var(--color-noche);
+	}
+	/* La esquina sobre la columna de horas no lleva nada: sin fondo no parece un bloque más. */
+	.calendario > .techo:first-child {
+		background: none;
+	}
+
+	.local {
+		display: grid;
+		gap: 1.1rem;
+		margin-top: 1.2rem;
+		padding-top: 1.1rem;
+		border-top: 1px solid color-mix(in srgb, var(--color-niebla) 20%, transparent);
+	}
+	.local h3 {
+		margin-bottom: 0.5rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		opacity: 0.7;
+	}
+	.local .nota {
+		color: inherit;
+		opacity: 0.75;
+	}
+	.mapa {
+		display: block;
+		width: 100%;
+		height: 13rem;
+		border: 0;
+		border-radius: 0.7rem;
 	}
 	.fotos {
 		display: grid;
 		grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
-		gap: 0.4rem;
-		margin-top: 0.9rem;
-		max-width: 28rem;
+		gap: 0.45rem;
 	}
 	.fotos img {
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: 0.5rem;
+		border-radius: 0.6rem;
 	}
-	.enlaces {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin-top: 0.9rem;
+	@media (min-width: 42rem) {
+		.local {
+			grid-template-columns: 1.15fr 1fr;
+			align-items: start;
+		}
 	}
 
 	/* Diez días en una tira que se arrastra de lado. */
@@ -502,20 +816,6 @@
 		background: var(--color-niebla);
 		color: var(--color-noche);
 		border-color: var(--color-niebla);
-	}
-
-	/* Única franja amarilla de la página: el dato por el que entra el jugador. */
-	.franja {
-		margin-inline: -1rem;
-		padding: 0.5rem 1rem;
-		background: var(--color-sol);
-		color: var(--color-noche);
-		font-size: 0.9rem;
-		text-align: center;
-	}
-	.franja strong {
-		font-size: 1.5rem;
-		vertical-align: -0.1rem;
 	}
 
 	.calendario {
@@ -568,6 +868,9 @@
 			transform: scale(1.08);
 			z-index: 3;
 		}
+		.widget .celda.libre:hover {
+			background: var(--color-blanco);
+		}
 		.calendario .celda.libre:hover::after,
 		.calendario .celda.libre:focus-visible::after {
 			content: attr(data-libre);
@@ -593,28 +896,6 @@
 		.calendario .celda.libre:hover {
 			transform: none;
 		}
-	}
-
-	.precios summary {
-		font-weight: 700;
-		font-size: 0.9rem;
-		padding: 0.7rem 0;
-		cursor: pointer;
-	}
-	.tarifas {
-		width: 100%;
-		font-size: 0.85rem;
-	}
-	.tarifas th,
-	.tarifas td {
-		text-align: left;
-		font-weight: 400;
-		padding: 0.3rem 0;
-		border-top: 1px solid var(--linea);
-	}
-	.tarifas thead th {
-		color: var(--tenue);
-		border-top: 0;
 	}
 
 	/* El panel llega a 85dvh: se deja ese mismo hueco para que no tape la última fila. */

@@ -12,6 +12,7 @@ export const SERVICIOS = [
 
 export const MAX_FOTOS = 3;
 export const MAX_DESCRIPCION = 400;
+export const MAX_ENLACE = 300;
 
 // Se guardan como claves separadas por coma. Leer y guardar pasan por el catálogo, así una clave
 // inventada nunca entra y el orden en pantalla es siempre el mismo.
@@ -23,19 +24,49 @@ export const serviciosAGuardar = (elegidos: string[]) =>
 		.map((s) => s.clave)
 		.join(',');
 
-export const MAX_ENLACE = 300;
-
-// El enlace del mapa y el de cada foto acaban en un href o en un src: solo https, y con tope de
-// largo porque la columna lo tiene. Un enlace nunca se recorta, porque recortado está roto.
+// El enlace del mapa acaba en un href: solo https, y con tope de largo porque la columna lo tiene.
+// Un enlace nunca se recorta, porque recortado está roto.
 export const enlaceValido = (url: string) =>
 	url.startsWith('https://') && url.length <= MAX_ENLACE ? url : null;
 
-// Una URL por línea.
-// shortcut: el dueño pega las URL de Cloudinary a mano y se acepta cualquier host https; subir el
-// archivo desde el panel y limitar el host cuando exista la cuenta y el MVP admita archivos.
-export const fotosDe = (guardado: string | null): string[] =>
+// Las fotos viven en el bucket de Cloudflare y la base solo anota su clave, una por línea. La
+// página nunca arma una ruta distinta de esta forma, así que no sirve para pedir otro archivo.
+export const TIPOS_FOTO: Record<string, 'webp' | 'jpg' | 'png'> = {
+	'image/webp': 'webp',
+	'image/jpeg': 'jpg',
+	'image/png': 'png'
+};
+export const MAX_PESO_FOTO = 4 * 1024 * 1024;
+const CLAVE = /^complejos\/\d+\/[0-9a-f-]{36}\.(webp|jpg|png)$/;
+
+// La ruta que sirve las fotos es pública y recibe lo que el visitante escriba: solo una clave
+// con esta forma llega a pedirle algo al bucket.
+export const claveValida = (clave: string) => CLAVE.test(clave);
+
+export const clavesDe = (guardado: string | null): string[] =>
 	(guardado ?? '')
 		.split('\n')
 		.map((l) => l.trim())
-		.filter((l) => enlaceValido(l))
+		.filter((l) => claveValida(l))
 		.slice(0, MAX_FOTOS);
+
+export const claveNueva = (complejoId: number, tipo: string) =>
+	`complejos/${complejoId}/${crypto.randomUUID()}.${TIPOS_FOTO[tipo]}`;
+
+export const tipoDeClave = (clave: string): string | null =>
+	claveValida(clave)
+		? (Object.entries(TIPOS_FOTO).find(([, ext]) => clave.endsWith('.' + ext))?.[0] ?? null)
+		: null;
+
+// El dueño pega el enlace que comparte Google Maps y de ahí salen las coordenadas del mapa que ve
+// el jugador. Si el enlace no las trae, no hay mapa incrustado y queda solo el botón de cómo llegar.
+export const coordenadasDe = (url: string): string | null => {
+	const m = url.match(/(-?\d{1,3}\.\d{4,}),\s*\+?(-?\d{1,3}\.\d{4,})/);
+	if (!m) return null;
+	const lat = Number(m[1]);
+	const lng = Number(m[2]);
+	return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? `${lat},${lng}` : null;
+};
+
+export const mapaIncrustado = (coordenadas: string) =>
+	`https://www.google.com/maps?q=${encodeURIComponent(coordenadas)}&z=16&hl=es&output=embed`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adelantoDe, precioReserva, soles, type Tarifa } from './precio';
+import { adelantoDe, desdePorTamano, precioReserva, soles, type Tarifa } from './precio';
 import { bloquesEntre, fechaCorta, minutosEntre, sumarMinutos, tipoDia } from './tiempo';
 
 // Tarifas de Toto Gol según su boleta (céntimos).
@@ -63,5 +63,40 @@ describe('adelanto y formato', () => {
 	});
 	it('formatea soles', () => {
 		expect(soles(8000)).toBe('S/ 80.00');
+	});
+});
+
+// Las cuatro canchas de Toto Gol: dos medianas sueltas y dos mitades que arman la media grande.
+const canchasTotoGol = [
+	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
+	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
+	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'media_grande' },
+	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'media_grande' }
+] as const;
+
+describe('desde cuánto sale cada tamaño', () => {
+	it('entre semana toma la franja más barata de cada columna', () => {
+		expect(desdePorTamano(totoGol, [...canchasTotoGol], '2026-11-17')).toEqual([
+			{ tamano: 'mediana', desde: 3000 },
+			{ tamano: 'media_grande', desde: 6000 }
+		]);
+	});
+
+	it('el fin de semana el piso sube', () => {
+		expect(desdePorTamano(totoGol, [...canchasTotoGol], '2026-11-21')).toEqual([
+			{ tamano: 'mediana', desde: 4000 },
+			{ tamano: 'media_grande', desde: 8000 }
+		]);
+	});
+
+	it('si el grupo arma el mismo tamaño que una cancha suelta, manda el precio más bajo', () => {
+		const canchas = [
+			{ tamano: 'mediana' as const, grupoGrande: 'G' as string | null, tamanoGrande: 'mediana' as const }
+		];
+		expect(desdePorTamano(totoGol, canchas, '2026-11-17')).toEqual([{ tamano: 'mediana', desde: 3000 }]);
+	});
+
+	it('sin tarifas cargadas no promete ningún precio', () => {
+		expect(desdePorTamano([], [...canchasTotoGol], '2026-11-17')).toEqual([]);
 	});
 });

@@ -1,4 +1,5 @@
 import { BLOQUE_MIN, bloquesEntre, horaDe, tipoDia } from './tiempo';
+import { TAMANOS, type Tamano } from './tamano';
 
 export type Tarifa = {
 	tipoDia: 'semana' | 'finde';
@@ -32,4 +33,36 @@ export function adelantoDe(total: number, porcentaje: number): number {
 
 export function soles(centimos: number): string {
 	return `S/ ${(centimos / 100).toFixed(2)}`;
+}
+
+// Cancha alquilable, mirada desde el precio: la suelta paga media y el grupo entero paga grande.
+type Alquilable = { tamano: Tamano; grupoGrande: string | null; tamanoGrande: Tamano | null };
+
+// Desde cuanto sale cada tamano un dia: el precio de una hora en la franja mas barata. Cada
+// tamano se queda con el menor, porque el mismo tamano puede salir de una cancha suelta y de un
+// grupo, y al jugador le sirve saber el piso.
+export function desdePorTamano(
+	tarifas: Tarifa[],
+	canchas: Alquilable[],
+	dia: string
+): { tamano: Tamano; desde: number }[] {
+	const delDia = tarifas.filter((t) => t.tipoDia === tipoDia(dia));
+	if (!delDia.length) return [];
+	const barato = (grande: boolean) =>
+		Math.min(...delDia.map((t) => (grande ? t.precioGrande : t.precioMedia)));
+
+	const piso = new Map<Tamano, number>();
+	const anotar = (tamano: Tamano, precio: number) => {
+		const previo = piso.get(tamano);
+		if (previo === undefined || precio < previo) piso.set(tamano, precio);
+	};
+	for (const c of canchas) {
+		anotar(c.tamano, barato(false));
+		if (c.grupoGrande && c.tamanoGrande) anotar(c.tamanoGrande, barato(true));
+	}
+	// En el orden del catálogo, de la más chica a la más grande.
+	return TAMANOS.flatMap((tamano) => {
+		const desde = piso.get(tamano);
+		return desde === undefined ? [] : [{ tamano, desde }];
+	});
 }

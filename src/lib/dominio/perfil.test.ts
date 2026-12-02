@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+	claveNueva,
+	clavesDe,
+	coordenadasDe,
 	enlaceValido,
-	fotosDe,
 	MAX_ENLACE,
 	serviciosAGuardar,
-	serviciosDe
+	serviciosDe,
+	tipoDeClave
 } from './perfil.ts';
 
 describe('servicios', () => {
@@ -30,25 +33,40 @@ describe('servicios', () => {
 });
 
 describe('fotos', () => {
-	it('acepta hasta tres y solo https', () => {
-		const texto = [
-			'https://res.cloudinary.com/a.webp',
-			'  https://res.cloudinary.com/b.webp  ',
-			'http://inseguro.com/c.webp',
-			'javascript:alert(1)',
-			'https://res.cloudinary.com/d.webp',
-			'https://res.cloudinary.com/e.webp'
+	const clave = claveNueva(1, 'image/webp');
+
+	it('la clave nueva lleva el complejo, un identificador y la extensión del tipo', () => {
+		expect(clave).toMatch(/^complejos\/1\/[0-9a-f-]{36}\.webp$/);
+		expect(clavesDe(clave)).toEqual([clave]);
+	});
+
+	it('acepta hasta tres y descarta cualquier ruta que no tenga esa forma', () => {
+		const otra = claveNueva(1, 'image/jpeg');
+		const guardado = [
+			clave,
+			'  ' + otra + '  ',
+			'complejos/1/../../secreto.webp',
+			'https://otrositio.com/foto.webp',
+			'complejos/1/script.svg',
+			claveNueva(1, 'image/png'),
+			claveNueva(1, 'image/png')
 		].join('\n');
-		expect(fotosDe(texto)).toEqual([
-			'https://res.cloudinary.com/a.webp',
-			'https://res.cloudinary.com/b.webp',
-			'https://res.cloudinary.com/d.webp'
-		]);
+		expect(clavesDe(guardado)).toHaveLength(3);
+		expect(clavesDe(guardado).slice(0, 2)).toEqual([clave, otra]);
 	});
 
 	it('sin fotos devuelve una lista vacía', () => {
-		expect(fotosDe(null)).toEqual([]);
-		expect(fotosDe('   ')).toEqual([]);
+		expect(clavesDe(null)).toEqual([]);
+		expect(clavesDe('   ')).toEqual([]);
+	});
+
+	it('el tipo sale de la clave entera, no solo de la extensión', () => {
+		expect(tipoDeClave(clave)).toBe('image/webp');
+		expect(tipoDeClave('complejos/1/a.svg')).toBeNull();
+		expect(tipoDeClave('complejos/1/a')).toBeNull();
+		// Lo que el visitante escriba en la ruta pública no llega a pedirle nada al bucket.
+		expect(tipoDeClave('cualquier/cosa.png')).toBeNull();
+		expect(tipoDeClave('complejos/1/' + 'z'.repeat(36) + '.png')).toBeNull();
 	});
 });
 
@@ -62,6 +80,21 @@ describe('enlaces', () => {
 	it('un enlace demasiado largo se rechaza, no se recorta', () => {
 		const largo = 'https://maps.app.goo.gl/' + 'a'.repeat(MAX_ENLACE);
 		expect(enlaceValido(largo)).toBeNull();
-		expect(fotosDe(largo)).toEqual([]);
+	});
+});
+
+describe('coordenadas del mapa', () => {
+	it('las saca del enlace que Google deja al compartir', () => {
+		expect(coordenadasDe('https://www.google.com/maps/search/-13.524206,+-71.944457?entry=tts')).toBe(
+			'-13.524206,-71.944457'
+		);
+		expect(coordenadasDe('https://www.google.com/maps/@-13.524206,-71.944457,17z')).toBe(
+			'-13.524206,-71.944457'
+		);
+	});
+
+	it('sin coordenadas o con un punto imposible no hay mapa', () => {
+		expect(coordenadasDe('https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8')).toBeNull();
+		expect(coordenadasDe('https://www.google.com/maps/@-913.52426,-71.944457,17z')).toBeNull();
 	});
 });

@@ -13,10 +13,14 @@ Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance
 - Zona horaria fija `America/Lima`. Dinero en soles con dos decimales, guardado como entero en céntimos.
 - Nunca exponer nombre ni teléfono del jugador en rutas públicas.
 - Seguridad avanzada, pasarelas, WhatsApp API y multi-complejo real quedan fuera hasta terminar el MVP.
+- Cada cambio o fase importante se cierra con un commit `R11-v0.x [cambio que se hizo]` en
+  https://github.com/FlaPalacios/Reserva11-app.git, subiendo hasta llegar a la v1.0.
 
 ## Stack
 
-SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos PostgreSQL con Drizzle: en local un clúster propio del proyecto en `.postgres`, en producción Supabase. Login del admin con cookie firmada (una sola cuenta). Sin Realtime ni almacenamiento de archivos en el MVP. Pruebas con Vitest y datos simulados.
+SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. Base de datos PostgreSQL con Drizzle: en local un clúster propio del proyecto en `.postgres`, en producción Supabase. Login del admin con cookie firmada (una sola cuenta). Las fotos del local van a un bucket R2 de
+Cloudflare (binding `FOTOS`) y las sirve la ruta `/fotos/[clave]`. Sin Realtime en el MVP. Pruebas
+con Vitest y datos simulados.
 
 ## Carpetas
 
@@ -35,4 +39,7 @@ SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers. B
 - Probar en local: `npm run db:start`, `npm run db:reset` y luego `npm run dev`. Admin de prueba en `drizzle/seed.mjs`.
 - Las pruebas de `reservas.db.test.ts` corren contra la base local; sin ella fallan con la instrucción de levantarla.
 - La sesión del admin necesita `SESSION_SECRET`: en local lo crea `node drizzle/secreto.mjs` en `.dev.vars`; en producción se carga con `wrangler secret put SESSION_SECRET`.
+- Las fotos del local se suben desde `/admin/perfil` y la base guarda solo su clave. En local las
+  guarda miniflare dentro de `.wrangler`; al tocar `wrangler.jsonc` hay que reiniciar el dev para
+  que el binding exista, y `npm run db:reset` borra las claves pero no los archivos.
 - La boleta es la misma página pública `/[complejo]/reserva/[codigo]` cuando la reserva está confirmada; no hay ruta `/boleta` aparte.

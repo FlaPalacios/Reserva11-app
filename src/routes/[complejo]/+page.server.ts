@@ -4,7 +4,7 @@ import { conectar } from '#lib/server/db/index.ts';
 import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
 import { crearReserva, diasReservables, ocupacionEntre } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
-import { enlaceValido, fotosDe, serviciosDe } from '#lib/dominio/perfil.ts';
+import { clavesDe, enlaceValido, mapaIncrustado, serviciosDe } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function buscarComplejo(slug: string) {
@@ -28,8 +28,10 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			direccion,
 			descripcion,
 			mapaUrl: enlaceValido(complejo.mapaUrl ?? ''),
+			// El mapa incrustado solo aparece si el enlace del dueño traía coordenadas.
+			mapa: complejo.coordenadas ? mapaIncrustado(complejo.coordenadas) : null,
 			servicios: serviciosDe(complejo.servicios),
-			fotos: fotosDe(complejo.fotos),
+			fotos: clavesDe(complejo.fotos),
 			whatsapp,
 			horaApertura,
 			horaCierre,

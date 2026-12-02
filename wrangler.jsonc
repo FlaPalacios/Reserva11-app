@@ -5,5 +5,7 @@
 	"compatibility_date": "2026-11-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
+	// Fotos del local que sube el dueño. En local, miniflare lo guarda dentro de .wrangler.
+	"r2_buckets": [{ "binding": "FOTOS", "bucket_name": "reserva11-fotos" }],
 	"observability": { "enabled": true }
 }

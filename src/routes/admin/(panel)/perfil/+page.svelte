@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { MAX_DESCRIPCION, MAX_FOTOS, SERVICIOS } from '#lib/dominio/perfil.ts';
+	import { MAX_DESCRIPCION, MAX_FOTOS, MAX_PESO_FOTO, SERVICIOS } from '#lib/dominio/perfil.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,6 +19,7 @@
 
 <form
 	method="POST"
+	enctype="multipart/form-data"
 	class="formulario"
 	use:enhance={() => {
 		guardando = true;
@@ -83,17 +84,41 @@
 		</div>
 	</fieldset>
 
-	<label>
-		Fotos del local
-		<textarea name="fotos" rows="3" placeholder="https://...">{p.fotos}</textarea>
-		<small>
-			Hasta {MAX_FOTOS} enlaces de foto, uno por línea. Por ahora se pegan a mano desde Cloudinary;
-			subirlas desde aquí queda para cuando tengamos la cuenta.
-		</small>
-	</label>
+	<fieldset>
+		<legend>Fotos del local</legend>
+		{#if p.fotos.length}
+			<ul class="galeria">
+				{#each p.fotos as clave (clave)}
+					<li>
+						<img src="/fotos/{clave}" alt="Foto del local" loading="lazy" />
+						<label class="casilla">
+							<input type="checkbox" name="quitar" value={clave} />
+							Quitar
+						</label>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<label class="subir">
+			Agregar fotos
+			<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" multiple />
+			<small>
+				Hasta {MAX_FOTOS} en total, de {MAX_PESO_FOTO / 1024 / 1024} MB cada una. Se guardan en
+				Cloudflare y salen en tu página debajo del calendario.
+			</small>
+		</label>
+	</fieldset>
 
 	{#if form && 'error' in form}<p class="aviso error" role="alert">{form.error}</p>{/if}
-	{#if form && 'ok' in form}<p class="aviso bien" role="status">Guardado. Así lo ve el jugador ahora.</p>{/if}
+	{#if form && 'ok' in form}
+		<p class="aviso bien" role="status">
+			Guardado. Así lo ve el jugador ahora.
+			{#if form.sinMapa}
+				No pude leer la ubicación de ese enlace, así que tu página queda sin el mapa: abre Google
+				Maps, busca tu cancha, toca Compartir y pega el enlace otra vez.
+			{/if}
+		</p>
+	{/if}
 
 	<button class="boton-sol" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar cambios'}</button>
 </form>
@@ -154,6 +179,28 @@
 		align-items: center;
 		gap: 0.55rem;
 		font-size: 0.9rem;
+	}
+	.galeria {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+		gap: 0.7rem;
+		margin-bottom: 0.9rem;
+	}
+	.galeria img {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: 0.5rem;
+		border: 1px solid var(--borde-celda);
+	}
+	.galeria .casilla {
+		margin-top: 0.35rem;
+		font-size: 0.85rem;
+	}
+	.subir input {
+		padding: 0.5rem 0;
+		border: 0;
+		background: none;
 	}
 	.casilla input {
 		width: 1.2rem;
