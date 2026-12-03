@@ -44,7 +44,21 @@ export async function leerSesion(
 	return { adminId: Number(adminId), complejoId: Number(complejoId) };
 }
 
-// Formato del hash: pbkdf2$iteraciones$salBase64$hashBase64 (lo genera drizzle/seed.mjs).
+// Formato del hash: pbkdf2$iteraciones$salBase64$hashBase64. La semilla lo escribe igual.
+const ITERACIONES = 100_000;
+export const MIN_PASSWORD = 10;
+
+export async function hashPassword(password: string): Promise<string> {
+	const sal = crypto.getRandomValues(new Uint8Array(16));
+	const k = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+	const bits = await crypto.subtle.deriveBits(
+		{ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: ITERACIONES },
+		k,
+		256
+	);
+	return `pbkdf2$${ITERACIONES}$${b64(sal.buffer as ArrayBuffer)}$${b64(bits)}`;
+}
+
 export async function verificarPassword(password: string, guardado: string): Promise<boolean> {
 	const [algoritmo, iteraciones, sal, hash] = guardado.split('$');
 	if (algoritmo !== 'pbkdf2' || !hash) return false;

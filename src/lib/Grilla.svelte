@@ -2,7 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { horaDe } from '#lib/dominio/tiempo.ts';
 
-	// Cuadrícula de canchas por bloques de 30 minutos. La comparten el jugador y el admin.
+	// Cuadrícula de canchas por bloques de 30 minutos, para el panel del dueño.
 	type Props = {
 		canchas: { id: number; nombre: string }[];
 		bloques: string[];
@@ -77,8 +77,9 @@
 	.celda {
 		/* 2.6rem más el espacio entre filas llega a los 44px que necesita el dedo. */
 		height: 2.6rem;
-		padding: 0 0.3rem;
+		padding: 0 0.4rem;
 		overflow: hidden;
+		border-radius: 0.45rem;
 		font-size: 0.7rem;
 		font-weight: 600;
 		line-height: 2.4rem;
@@ -86,7 +87,32 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
+	.celda.libre:hover {
+		background: var(--bloque-hover);
+	}
 	.en-punto {
 		margin-top: 0.3rem;
+	}
+
+	/* En la computadora hay sitio de sobra: filas más altas para que el nombre de quien reservó se
+	   lea completo de un vistazo. */
+	@media (min-width: 56rem) {
+		.grilla {
+			grid-template-columns: 3.25rem repeat(var(--columnas), minmax(0, 1fr));
+			gap: 4px;
+		}
+		.cabecera {
+			padding: 0.6rem 0;
+			font-size: 0.9rem;
+		}
+		.hora {
+			font-size: 0.82rem;
+		}
+		.celda {
+			height: 3.1rem;
+			padding: 0 0.6rem;
+			font-size: 0.85rem;
+			line-height: 2.9rem;
+		}
 	}
 </style>

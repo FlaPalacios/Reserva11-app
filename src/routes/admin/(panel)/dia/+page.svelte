@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import Grilla from '#lib/Grilla.svelte';
 	import { adelantoDe, precioReserva, soles } from '#lib/dominio/precio.ts';
 	import { bloquesEntre, fechaCorta, horaDe, sumarDias, sumarMinutos } from '#lib/dominio/tiempo.ts';
@@ -8,14 +8,41 @@
 
 	let { data, form }: PageProps = $props();
 
-	let sel = $state<{ canchaId: number; inicio: string } | null>(null);
-	let tipo = $state<'manual' | 'bloqueo'>('manual');
-	let fin = $state('');
-	let grande = $state(false);
-	afterNavigate(() => (sel = null));
-
 	const cierre = $derived(`${data.fecha}T${data.horario.horaCierre}`);
 	const bloques = $derived(bloquesEntre(`${data.fecha}T${data.horario.horaApertura}`, cierre));
+	// Arranca en la hora en la que está el dueño, que es la que va a anotar casi siempre.
+	const primero = $derived(bloques.find((b) => b >= data.ahora) ?? bloques[0]);
+
+	let tipo = $state<'manual' | 'bloqueo'>('manual');
+	let canchaId = $state(0);
+	let inicio = $state('');
+	let fin = $state('');
+	let grande = $state(false);
+	let nombre = $state('');
+	let telefono = $state('');
+	// Al abrir, y al cambiar de día o de cancha, lo elegido ya no existe: el formulario vuelve a su
+	// punto de partida.
+	$effect(() => {
+		if (!data.canchas.some((c) => c.id === canchaId)) canchaId = data.canchas[0]?.id ?? 0;
+		if (!bloques.includes(inicio)) reiniciar();
+	});
+
+	// Una hora es lo que se alquila casi siempre; si el cierre está más cerca, hasta el cierre.
+	const finTras = (b: string) => (sumarMinutos(b, 60) <= cierre ? sumarMinutos(b, 60) : cierre);
+
+	// La hora de fin acompaña a la de inicio: si no, al mover el inicio hacia adelante el fin queda
+	// antes y el select de "Termina" se queda sin la opción que tenía marcada.
+	function elegirInicio(b: string) {
+		inicio = b;
+		fin = finTras(b);
+	}
+
+	function reiniciar() {
+		elegirInicio(primero);
+		grande = false;
+		nombre = '';
+		telefono = '';
+	}
 
 	type Fila = (typeof data.agenda)[number];
 	const ocupacion = $derived.by(() => {
@@ -25,39 +52,37 @@
 		return m;
 	});
 
-	function celda(canchaId: number, b: string) {
-		const r = ocupacion.get(`${canchaId}|${b}`);
-		if (!r) return { estado: sel?.canchaId === canchaId && sel.inicio <= b && b < fin ? 'elegido' : 'libre' };
+	function celda(id: number, b: string) {
+		const r = ocupacion.get(`${id}|${b}`);
+		if (!r) return { estado: id === canchaId && inicio <= b && b < fin ? 'elegido' : 'libre' };
 		return {
-			estado: r.estado === 'confirmada' ? 'confirmada' : r.estado,
+			estado: r.estado,
 			texto: b === r.inicio ? (r.nombre ?? r.nota ?? 'Bloqueo') : ''
 		};
 	}
 
-	function tocar(canchaId: number, b: string) {
-		const r = ocupacion.get(`${canchaId}|${b}`);
+	function tocar(id: number, b: string) {
+		const r = ocupacion.get(`${id}|${b}`);
 		if (r) return goto(`/admin/reserva/${r.id}`);
-		sel = { canchaId, inicio: b };
-		fin = sumarMinutos(b, 60) <= cierre ? sumarMinutos(b, 60) : cierre;
+		canchaId = id;
+		elegirInicio(b);
 		grande = false;
 	}
 
 	// Abre el día donde va la hora actual, salvo que no haya horas pasadas que saltar.
-	const ancla = $derived.by(() => {
-		const b = bloques.find((x) => x >= data.ahora);
-		return b === bloques[0] ? undefined : b;
-	});
+	const ancla = $derived(primero === bloques[0] ? undefined : primero);
 
-	const finales = $derived(sel ? [...bloquesEntre(sel.inicio, cierre).slice(1), cierre] : []);
-	const canchaSel = $derived(data.canchas.find((c) => c.id === sel?.canchaId));
+	const finales = $derived(inicio ? [...bloquesEntre(inicio, cierre).slice(1), cierre] : []);
+	const cancha = $derived(data.canchas.find((c) => c.id === canchaId));
 	const total = $derived.by(() => {
-		if (!sel || tipo !== 'manual') return 0;
+		if (tipo !== 'manual' || !inicio || !fin) return 0;
 		try {
-			return precioReserva(data.tarifas, sel.inicio, fin, grande);
+			return precioReserva(data.tarifas, inicio, fin, grande);
 		} catch {
 			return 0;
 		}
 	});
+	const sugerido = $derived(adelantoDe(total, data.horario.porcentajeAdelanto) / 100);
 </script>
 
 <svelte:head>
@@ -73,121 +98,163 @@
 	<a class="boton-linea" href="?fecha={sumarDias(data.fecha, 1)}" aria-label="Día siguiente">&rsaquo;</a>
 </div>
 
-<ul class="leyenda mt-4" aria-label="Significado de los colores">
-	<li><i class="celda libre"></i>Libre</li>
-	<li><i class="celda confirmada"></i>Confirmada</li>
-	<li><i class="celda pendiente"></i>Por confirmar</li>
-	<li><i class="celda por_verificar"></i>Yape por revisar</li>
-	<li><i class="celda bloqueo"></i>Bloqueo</li>
-</ul>
-<p class="mt-2 text-sm" style:color="var(--tenue)">
-	Toca un bloque libre para reservar o bloquear. Toca una reserva para ver sus opciones.
-</p>
+<div class="dia mt-4">
+	<section aria-label="Horarios del día">
+		<ul class="leyenda" aria-label="Significado de los colores">
+			<li><i class="celda libre"></i>Libre</li>
+			<li><i class="celda confirmada"></i>Confirmada</li>
+			<li><i class="celda pendiente"></i>Por confirmar</li>
+			<li><i class="celda por_verificar"></i>Yape por revisar</li>
+			<li><i class="celda bloqueo"></i>Bloqueo</li>
+		</ul>
+		<p class="mt-2 text-sm" style:color="var(--tenue)">
+			Toca un bloque libre para llenar el formulario. Toca una reserva para ver de quién es y sus
+			opciones.
+		</p>
+		<div class="mt-3">
+			<Grilla canchas={data.canchas} {bloques} {celda} alTocar={tocar} {ancla} />
+		</div>
+	</section>
 
-<div class="mt-3" class:con-panel={sel}>
-	<Grilla canchas={data.canchas} {bloques} {celda} alTocar={tocar} {ancla} />
-</div>
-
-{#if sel}
 	<form
 		method="POST"
-		class="panel fondo-cafe"
+		class="formulario fondo-cafe"
 		use:enhance={() =>
 			async ({ result, update }) => {
 				await update({ reset: false });
-				if (result.type === 'success') sel = null;
+				if (result.type === 'success') reiniciar();
 			}}
 	>
-		<input type="hidden" name="inicio" value={sel.inicio} />
-		<div class="mx-auto grid max-w-xl gap-3">
-			<div class="flex items-start justify-between gap-3">
-				<p class="marcador text-2xl">{canchaSel?.nombre}, desde las {horaDe(sel.inicio)}</p>
-				<button type="button" class="text-sm underline" onclick={() => (sel = null)}>Cerrar</button>
-			</div>
+		<p class="marcador text-xl">Anotar en la cancha</p>
 
-			<div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-				<label class="opcion"><input type="radio" name="tipo" value="manual" bind:group={tipo} />Reserva</label>
-				<label class="opcion"><input type="radio" name="tipo" value="bloqueo" bind:group={tipo} />Bloqueo</label>
-				<label>
-					Hasta
-					<select name="fin" bind:value={fin}>
-						{#each finales as f (f)}<option value={f}>{horaDe(f)}</option>{/each}
-					</select>
-				</label>
-			</div>
-
-			{#if tipo === 'manual'}
-				<input type="hidden" name="canchas" value={sel.canchaId} />
-				{#if canchaSel?.grupoGrande}
-					<label class="opcion text-sm"><input type="checkbox" name="esGrande" bind:checked={grande} />Cancha grande</label>
-				{/if}
-				<div class="grid grid-cols-2 gap-2 text-sm">
-					<label>Nombre<input class="claro" name="nombre" required minlength="2" maxlength="60" /></label>
-					<label>Celular (opcional)<input class="claro" name="telefono" inputmode="numeric" maxlength="9" /></label>
-				</div>
-				<label class="text-sm">
-					A cuenta, de un total de {soles(total)}
-					{#key total}
-						<input class="claro" name="pagado" type="number" min="0" max={total / 100} step="0.5" value={adelantoDe(total, data.horario.porcentajeAdelanto) / 100} />
-					{/key}
-				</label>
-			{:else}
-				<fieldset class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-					<legend class="mb-1">Canchas a bloquear</legend>
-					{#each data.canchas as c (c.id)}
-						<label class="opcion"><input type="checkbox" name="canchas" value={c.id} checked={c.id === sel.canchaId} />{c.numero}</label>
-					{/each}
-				</fieldset>
-				<label class="text-sm">Motivo<input class="claro" name="nota" maxlength="120" placeholder="Mantenimiento, torneo, evento" /></label>
-			{/if}
-
-			{#if form && 'error' in form}<p class="text-sm font-semibold" role="alert">{form.error}</p>{/if}
-			<button class="boton-sol">{tipo === 'manual' ? 'Guardar reserva' : 'Bloquear horario'}</button>
+		<div class="dos">
+			<label class="opcion"><input type="radio" name="tipo" value="manual" bind:group={tipo} />Reserva</label>
+			<label class="opcion"><input type="radio" name="tipo" value="bloqueo" bind:group={tipo} />Bloqueo</label>
 		</div>
+
+		{#if tipo === 'manual'}
+			<label>
+				Cancha
+				<select name="canchas" bind:value={canchaId}>
+					{#each data.canchas as c (c.id)}<option value={c.id}>{c.nombre}</option>{/each}
+				</select>
+			</label>
+		{:else}
+			<fieldset>
+				<legend>Canchas a bloquear</legend>
+				<div class="dos">
+					{#each data.canchas as c (c.id)}
+						<label class="opcion"><input type="checkbox" name="canchas" value={c.id} checked={c.id === canchaId} />{c.numero}</label>
+					{/each}
+				</div>
+			</fieldset>
+		{/if}
+
+		<div class="dos">
+			<label>
+				Empieza
+				<select name="inicio" value={inicio} onchange={(e) => elegirInicio(e.currentTarget.value)}>
+					{#each bloques as b (b)}<option value={b}>{horaDe(b)}</option>{/each}
+				</select>
+			</label>
+			<label>
+				Termina
+				<select name="fin" bind:value={fin}>
+					{#each finales as f (f)}<option value={f}>{horaDe(f)}</option>{/each}
+				</select>
+			</label>
+		</div>
+
+		{#if tipo === 'manual'}
+			{#if cancha?.grupoGrande}
+				<label class="opcion"><input type="checkbox" name="esGrande" bind:checked={grande} />Cancha grande</label>
+			{/if}
+			<label>Nombre<input class="claro" name="nombre" required minlength="2" maxlength="60" placeholder="Quién reserva" bind:value={nombre} /></label>
+			<label>Celular (opcional)<input class="claro" name="telefono" inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX" bind:value={telefono} /></label>
+			<label>
+				Adelanto, de un total de {soles(total)}
+				{#key sugerido}
+					<input class="claro" name="pagado" type="number" min="0" max={total / 100} step="0.01" value={sugerido} />
+				{/key}
+			</label>
+			<p class="nota">Viene puesta la mitad del total; cámbiala si recibió otro monto.</p>
+		{:else}
+			<label>Motivo<input class="claro" name="nota" maxlength="120" placeholder="Mantenimiento, torneo, evento" /></label>
+		{/if}
+
+		{#if form && 'error' in form}<p class="error" role="alert">{form.error}</p>{/if}
+		<button class="boton-sol">{tipo === 'manual' ? 'Guardar reserva' : 'Bloquear horario'}</button>
 	</form>
-{/if}
+</div>
 
 <style>
 	.fecha {
 		font-size: 0.85rem;
 		color: var(--tenue);
 	}
-	.con-panel {
-		padding-bottom: 26rem;
+	.dia {
+		display: grid;
+		gap: 1.25rem;
 	}
-	.panel {
-		position: fixed;
-		inset: auto 0 0 0;
-		z-index: 2;
-		max-height: 85dvh;
-		overflow-y: auto;
-		padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-		border-radius: 1rem 1rem 0 0;
+	.formulario {
+		display: grid;
+		gap: 0.7rem;
+		align-content: start;
+		padding: 1rem;
+		border-radius: 0.8rem;
+		font-size: 0.9rem;
+	}
+	.dos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.1rem;
+	}
+	.dos > label {
+		flex: 1 1 7rem;
 	}
 	.opcion {
 		display: flex;
+		flex: 0 0 auto;
 		align-items: center;
 		gap: 0.4rem;
 	}
 	.opcion input {
-		width: 1.2rem;
-		height: 1.2rem;
+		width: 1.1rem;
+		height: 1.1rem;
 		accent-color: var(--color-sol);
+	}
+	legend {
+		margin-bottom: 0.35rem;
 	}
 	.claro,
 	select {
 		display: block;
 		width: 100%;
 		margin-top: 0.2rem;
-		padding: 0.6rem 0.7rem;
-		border-radius: 0.5rem;
+		padding: 0.55rem 0.6rem;
+		border-radius: 0.45rem;
 		background: var(--color-niebla);
 		color: var(--color-noche);
-		font-size: 1rem;
+		font-size: 0.95rem;
 	}
-	select {
-		display: inline-block;
-		width: auto;
-		margin: 0 0 0 0.3rem;
+	.nota {
+		font-size: 0.78rem;
+		opacity: 0.75;
+	}
+	.error {
+		border-left: 3px solid var(--color-sol);
+		padding-left: 0.6rem;
+		font-weight: 600;
+	}
+
+	@media (min-width: 56rem) {
+		.dia {
+			grid-template-columns: minmax(0, 1fr) 19rem;
+			align-items: start;
+		}
+		.formulario {
+			position: sticky;
+			top: 1.5rem;
+		}
 	}
 </style>

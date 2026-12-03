@@ -9,6 +9,7 @@ import {
 	confirmarReserva,
 	crearDesdeAdmin,
 	crearReserva,
+	desconfirmarReserva,
 	marcarPagada,
 	reservasDeLaWeb,
 	type Complejo
@@ -280,6 +281,80 @@ describe('retención de las pendientes', () => {
 		await reservar(1, '14:00', '15:00');
 		vi.setSystemTime(new Date(LUNES_10AM.getTime() + 20 * 60_000));
 		expect(await reservar(1, '14:00', '15:00')).toEqual({ error: expect.stringContaining('ya está tomado') });
+	});
+});
+
+describe('deshacer una confirmación', () => {
+	const estadoDe = async (id: number) => {
+		const [r] = await db
+			.select({ estado: schema.reservas.estado, pagado: schema.reservas.pagado, boleta: schema.reservas.numeroBoleta })
+			.from(schema.reservas)
+			.where(eq(schema.reservas.id, id));
+		return r;
+	};
+
+	it('vuelve a esperar revisión sin soltar el horario', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		await confirmarReserva(db, complejo, id, '12345678');
+		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ ok: true });
+
+		expect((await estadoDe(id)).estado).toBe('por_verificar');
+		expect((await estadoDe(id)).pagado).toBe(0);
+		// El bloque sigue siendo suyo: nadie más puede tomar esa cancha a esa hora.
+		expect(await reservar(1, '14:00', '15:00')).toEqual({ error: expect.any(String) });
+	});
+
+	it('al volver a confirmarla conserva su boleta', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		await confirmarReserva(db, complejo, id, '12345678');
+		const boleta = (await estadoDe(id)).boleta;
+		await desconfirmarReserva(db, complejo, id);
+		expect(await confirmarReserva(db, complejo, id, '')).toEqual({ ok: true });
+
+		expect((await estadoDe(id)).boleta).toBe(boleta);
+		const [c] = await db.select({ n: schema.complejos.siguienteBoleta }).from(schema.complejos);
+		expect(c.n).toBe(2);
+	});
+
+	it('solo se deshace una confirmada', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ error: expect.any(String) });
+		expect(await desconfirmarReserva(db, complejo, 99999)).toEqual({ error: expect.any(String) });
+	});
+
+	// Las de la cancha nacen confirmadas y cobradas en efectivo: pasarlas a "por verificar" las
+	// dejaría vencer y les soltaría el horario. Para esas está cancelar.
+	it('no se deshace una que anotó la cancha a mano', async () => {
+		await crearDesdeAdmin(db, complejo, {
+			tipo: 'manual',
+			canchaIds: [1],
+			esGrande: false,
+			inicio: a('14:00'),
+			fin: a('15:00'),
+			nombre: 'Equipo del barrio',
+			telefono: '',
+			pagado: 2000,
+			nota: ''
+		});
+		const id = await laUnica();
+		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ error: expect.any(String) });
+		expect((await estadoDe(id)).estado).toBe('confirmada');
+		expect((await estadoDe(id)).pagado).toBe(2000);
+	});
+
+	// Confirmar exige que el partido no haya terminado, así que deshacer una vieja la dejaría
+	// atascada sin vuelta y con la boleta perdida.
+	it('no se deshace una que ya se jugó', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		await confirmarReserva(db, complejo, id, '12345678');
+		vi.setSystemTime(new Date('2026-03-16T21:00:00Z')); // 16:00 en Lima, ya terminó
+
+		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ error: expect.any(String) });
+		expect((await estadoDe(id)).estado).toBe('confirmada');
 	});
 });
 

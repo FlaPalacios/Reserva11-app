@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crearSesion, DIAS_SESION, leerSesion, verificarPassword } from './sesion';
+import { crearSesion, DIAS_SESION, hashPassword, leerSesion, verificarPassword } from './sesion';
 
 const secreto = 'secreto-de-prueba-con-mas-de-32-caracteres';
 
@@ -33,5 +33,18 @@ describe('contraseña', () => {
 		expect(await verificarPassword('clave-correcta', guardado)).toBe(true);
 		expect(await verificarPassword('clave-incorrecta', guardado)).toBe(false);
 		expect(await verificarPassword('clave-correcta', 'formato-roto')).toBe(false);
+	});
+});
+
+describe('hash de contraseña', () => {
+	it('el hash que genera el panel lo acepta el login', async () => {
+		const guardado = await hashPassword('clave-del-dueno');
+		expect(guardado.startsWith('pbkdf2$100000$')).toBe(true);
+		expect(await verificarPassword('clave-del-dueno', guardado)).toBe(true);
+		expect(await verificarPassword('otra-clave', guardado)).toBe(false);
+	});
+
+	it('la misma clave dos veces da hashes distintos, porque la sal cambia', async () => {
+		expect(await hashPassword('clave-del-dueno')).not.toBe(await hashPassword('clave-del-dueno'));
 	});
 });

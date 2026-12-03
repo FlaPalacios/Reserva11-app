@@ -73,6 +73,14 @@
 		<a class="boton-sol" href="/admin">Revisar el pago en Pagos</a>
 	{/if}
 
+	{#if data.puedeDesconfirmar}
+		<form method="POST" action="?/desconfirmar" use:enhance>
+			<button class="w-full p-2 text-sm underline" onclick={preguntar('¿Quitarla de confirmadas? El horario sigue siendo suyo y vuelve a Pagos para que la revises.')}>
+				Me equivoqué, quitarla de confirmadas
+			</button>
+		</form>
+	{/if}
+
 	{#if r.estado === 'confirmada' || esBloqueo}
 		<form method="POST" action="?/cancelar">
 			<button class="w-full p-2 text-sm underline" onclick={preguntar(esBloqueo ? '¿Quitar este bloqueo?' : '¿Cancelar esta reserva? El horario queda libre.')}>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import BarraPanel from '#lib/BarraPanel.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -16,37 +17,21 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<header class="fondo-cafe px-4 pt-4">
-	<div class="mx-auto max-w-xl">
-		<div class="flex items-center justify-between gap-3">
-			<p class="marcador text-2xl">{data.complejo.nombre}</p>
-			<div class="flex items-baseline gap-3 text-sm">
-				{#if data.esSuper}<a class="underline" href="/admin/canchas">Todas las canchas</a>{/if}
-				<form method="POST" action="/admin?/salir"><button class="underline">Salir</button></form>
-			</div>
-		</div>
-		<nav class="mt-3 flex gap-1" aria-label="Secciones del panel">
-			{#each secciones as s (s.href)}
-				<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>{s.texto}</a>
-			{/each}
-			<a href="/{data.complejo.slug}" class="ml-auto">Ver web</a>
-		</nav>
-	</div>
-</header>
+<BarraPanel
+	titulo={data.complejo.nombre}
+	quien={data.esSuper ? 'Entraste como Reserva11' : data.admin}
+>
+	{#snippet nav()}
+		{#each secciones as s (s.href)}
+			<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>{s.texto}</a>
+		{/each}
+	{/snippet}
 
-<main class="mx-auto max-w-xl px-4 py-5">
+	{#snippet pie()}
+		<a href="/{data.complejo.slug}">Ver la web de la cancha</a>
+		{#if data.esSuper}<a href="/admin/canchas">Todas las canchas</a>{/if}
+		<form method="POST" action="/admin?/salir"><button>Salir</button></form>
+	{/snippet}
+
 	{@render children()}
-</main>
-
-<style>
-	nav a {
-		padding: 0.55rem 0.8rem;
-		border-radius: 0.5rem 0.5rem 0 0;
-		font-size: 0.9rem;
-		font-weight: 600;
-	}
-	nav a[aria-current] {
-		background: var(--color-niebla);
-		color: var(--color-noche);
-	}
-</style>
+</BarraPanel>

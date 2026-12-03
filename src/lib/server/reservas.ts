@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, like, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { DB } from './db';
-import { canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
+import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, precioReserva } from '../dominio/precio';
 import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
@@ -353,6 +353,7 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 			id: reservas.id,
 			codigo: reservas.codigo,
 			estado: reservas.estado,
+			origen: reservas.origen,
 			esGrande: reservas.esGrande,
 			nombre: reservas.clienteNombre,
 			telefono: reservas.clienteTelefono,
@@ -426,6 +427,14 @@ export async function resumenSaas(db: DB, mes: string) {
 		.groupBy(complejos.id, complejos.slug, complejos.nombre)
 		.orderBy(complejos.nombre);
 }
+
+// Los correos que entran al panel de cada cancha. Nunca sale de aquí el hash de la contraseña.
+export const duenosPorCancha = (db: DB) =>
+	db
+		.select({ id: admins.id, complejoId: admins.complejoId, email: admins.email })
+		.from(admins)
+		.where(eq(admins.rol, 'duenio'))
+		.orderBy(admins.email);
 
 // Pendientes, expiradas recuperables y confirmadas que aún no terminan.
 export const reservasParaAdmin = (db: DB, c: Complejo) =>
@@ -532,7 +541,7 @@ export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOp
 			await expirarVencidas(tx, c);
 			// Traba la fila hasta terminar: dos confirmaciones a la vez no pueden tomar dos boletas.
 			const [fila] = await tx
-				.select({ id: reservas.id })
+				.select({ id: reservas.id, numeroBoleta: reservas.numeroBoleta })
 				.from(reservas)
 				.where(confirmable(c, id))
 				.for('update');
@@ -545,7 +554,8 @@ export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOp
 				.set({
 					estado: 'confirmada',
 					pagado: sql`${reservas.adelanto}`,
-					numeroBoleta: await tomarBoleta(tx, c),
+					// Si ya tuvo boleta (se confirmó y el dueño deshizo), conserva la suya.
+					numeroBoleta: fila.numeroBoleta ?? (await tomarBoleta(tx, c)),
 					numeroOperacion: numeroOperacion || sql`${reservas.numeroOperacion}`,
 					confirmadaEn: ahoraLima()
 				})
@@ -557,6 +567,35 @@ export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOp
 		throw e;
 	}
 	return confirmada ? { ok: true } : { error: 'Esta reserva ya no se puede confirmar.' };
+}
+
+// Deshace una confirmación hecha por error: la reserva vuelve a esperar la revisión del dueño sin
+// soltar su horario, y la boleta se conserva para no saltear números. Solo las de la web, porque
+// las que anota el dueño nacen confirmadas y en efectivo: si volvieran a `por_verificar` el plazo
+// de verificación las vencería y les apagaría los bloques. Para esas está "cancelar".
+// Tampoco las ya jugadas: `confirmable` exige que el partido no haya terminado, así que
+// desconfirmar una vieja la dejaría atascada sin vuelta.
+// shortcut: `creadaEn` se pisa para reiniciar el plazo y se pierde la fecha real de creación;
+// separar un campo `verificadaEn` cuando haga falta auditar.
+export const desconfirmable = (r: { estado: Estado; origen: Origen; fin: string }) =>
+	r.estado === 'confirmada' && r.origen === 'web' && r.fin >= ahoraLima();
+
+export async function desconfirmarReserva(db: DB, c: Complejo, id: number): Resultado<{ ok: true }> {
+	if (!idValido(id)) return { error: 'Esta reserva ya no admite esa acción.' };
+	const filas = await db
+		.update(reservas)
+		.set({ estado: 'por_verificar', pagado: 0, confirmadaEn: null, creadaEn: ahoraLima() })
+		.where(
+			and(
+				eq(reservas.id, id),
+				eq(reservas.complejoId, c.id),
+				eq(reservas.estado, 'confirmada'),
+				eq(reservas.origen, 'web'),
+				gte(reservas.fin, ahoraLima())
+			)
+		)
+		.returning({ id: reservas.id });
+	return filas.length ? { ok: true } : { error: 'Esta reserva ya no admite esa acción.' };
 }
 
 // Cierres: desde qué estados se permite cada uno y a cuál lleva. Todos liberan los bloques.

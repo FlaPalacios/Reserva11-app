@@ -1,6 +1,14 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { contexto } from '#lib/server/admin.ts';
-import { cerrarReserva, extenderReserva, limiteNoLlego, reservaAdmin, type Cierre } from '#lib/server/reservas.ts';
+import {
+	cerrarReserva,
+	desconfirmable,
+	desconfirmarReserva,
+	extenderReserva,
+	limiteNoLlego,
+	reservaAdmin,
+	type Cierre
+} from '#lib/server/reservas.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -9,7 +17,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!reserva) error(404, 'No encontramos esta reserva.');
 	return {
 		reserva,
-		puedeNoLlego: reserva.estado === 'confirmada' && reserva.inicio <= limiteNoLlego(complejo)
+		puedeNoLlego: reserva.estado === 'confirmada' && reserva.inicio <= limiteNoLlego(complejo),
+		puedeDesconfirmar: desconfirmable(reserva)
 	};
 };
 
@@ -27,6 +36,11 @@ export const actions: Actions = {
 		const { db, complejo } = await contexto(locals);
 		const minutos = Number((await request.formData()).get('minutos'));
 		const r = await extenderReserva(db, complejo, Number(params.id), minutos);
+		return 'error' in r ? fail(400, r) : r;
+	},
+	desconfirmar: async ({ locals, params }) => {
+		const { db, complejo } = await contexto(locals);
+		const r = await desconfirmarReserva(db, complejo, Number(params.id));
 		return 'error' in r ? fail(400, r) : r;
 	},
 	cancelar: cierre('cancelar'),
