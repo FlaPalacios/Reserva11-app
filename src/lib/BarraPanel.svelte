@@ -50,10 +50,19 @@
 	}
 	/* Los enlaces los pone cada pantalla, así que el estilo tiene que salir del componente. */
 	nav :global(a) {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
 		padding: 0.5rem 0.75rem;
 		border-radius: 0.45rem;
 		font-size: 0.9rem;
 		font-weight: 600;
+		transition:
+			background 0.16s ease,
+			color 0.16s ease;
+	}
+	nav :global(a:hover) {
+		background: color-mix(in srgb, var(--color-niebla) 16%, transparent);
 	}
 	nav :global(a[aria-current]) {
 		background: var(--color-niebla);
@@ -67,7 +76,16 @@
 	}
 	.pie :global(a),
 	.pie :global(button) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: opacity 0.16s ease;
+	}
+	.pie :global(a:hover),
+	.pie :global(button:hover) {
+		opacity: 0.75;
 	}
 	main {
 		padding: 1.25rem 1rem;

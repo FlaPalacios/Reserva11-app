@@ -70,7 +70,7 @@
 			</form>
 		{/if}
 	{:else if r.estado === 'pendiente' || r.estado === 'por_verificar' || r.estado === 'expirada'}
-		<a class="boton-sol" href="/admin">Revisar el pago en Pagos</a>
+		<a class="boton-sol" href="/admin/pagos">Revisar el pago en Pagos</a>
 	{/if}
 
 	{#if data.puedeDesconfirmar}

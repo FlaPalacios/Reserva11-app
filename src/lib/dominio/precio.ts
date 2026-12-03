@@ -70,3 +70,20 @@ export function desdePorTamano(
 		return desde === undefined ? [] : [{ tamano, desde }];
 	});
 }
+
+// Horas de atención que ninguna franja cubre. Un bloque sin franja no tiene precio y la reserva se
+// cae, así que el dueño tiene que verlo antes de que un jugador se tope con el error.
+export function horasSinPrecio(
+	franjas: { horaInicio: string; horaFin: string }[],
+	apertura: string,
+	cierre: string
+): { inicio: string; fin: string }[] {
+	const faltan: { inicio: string; fin: string }[] = [];
+	let cursor = apertura;
+	for (const f of [...franjas].sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))) {
+		if (f.horaInicio > cursor) faltan.push({ inicio: cursor, fin: f.horaInicio });
+		if (f.horaFin > cursor) cursor = f.horaFin;
+	}
+	if (cursor < cierre) faltan.push({ inicio: cursor, fin: cierre });
+	return faltan;
+}

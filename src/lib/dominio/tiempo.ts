@@ -14,6 +14,9 @@ export const sumarDias = (fecha: string, dias: number) => sumarMinutos(`${fecha}
 // Fecha 'YYYY-MM-DD' real (rechaza 2026-02-31).
 export const esFecha = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && sumarDias(s, 0) === s;
 
+// Hora 'HH:MM' en la grilla de media hora, que es la única que la cuadrícula sabe dibujar.
+export const esHora = (s: string) => /^([01]\d|2[0-3]):(00|30)$/.test(s);
+
 // Lanza error si el rango no cae en la grilla de 30 minutos: fuera de ella el índice único no protege.
 export function bloquesEntre(inicio: string, fin: string): string[] {
 	const enGrilla = (s: string) => /T\d\d:(00|30)$/.test(s);

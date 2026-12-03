@@ -14,23 +14,23 @@
 </script>
 
 <svelte:head>
-	<title>Canchas - Reserva11</title>
+	<title>Complejos - Reserva11</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <BarraPanel titulo="Reserva11" quien="Cuenta de administración">
 	{#snippet nav()}
-		<a href="/admin/canchas" aria-current="page">Canchas</a>
+		<a href="/admin/complejos" aria-current="page">Complejos</a>
 	{/snippet}
 
 	{#snippet pie()}
 		<form method="POST" action="?/salir"><button>Salir</button></form>
 	{/snippet}
 
-	<h1 class="marcador text-3xl">Canchas</h1>
+	<h1 class="marcador text-3xl">Complejos</h1>
 	<p class="resumen mt-3">
 		En {mes} la web trajo <strong class="marcador">{total}</strong>
-		{total === 1 ? 'reserva cobrable' : 'reservas cobrables'} entre todas las canchas.
+		{total === 1 ? 'reserva cobrable' : 'reservas cobrables'} entre todos los complejos.
 	</p>
 
 	{#if form && 'error' in form}<p class="aviso error mt-3" role="alert">{form.error}</p>{/if}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adelantoDe, desdePorTamano, precioReserva, soles, type Tarifa } from './precio';
+import { adelantoDe, desdePorTamano, horasSinPrecio, precioReserva, soles, type Tarifa } from './precio';
 import { bloquesEntre, fechaCorta, minutosEntre, sumarMinutos, tipoDia } from './tiempo';
 
 // Tarifas de Toto Gol según su boleta (céntimos).
@@ -98,5 +98,26 @@ describe('desde cuánto sale cada tamaño', () => {
 
 	it('sin tarifas cargadas no promete ningún precio', () => {
 		expect(desdePorTamano([], [...canchasTotoGol], '2026-11-17')).toEqual([]);
+	});
+});
+
+describe('horas sin precio', () => {
+	const franja = (horaInicio: string, horaFin: string) => ({ horaInicio, horaFin });
+
+	it('no reclama nada cuando las franjas cubren todo el horario', () => {
+		expect(horasSinPrecio([franja('08:00', '17:00'), franja('17:00', '23:00')], '08:00', '23:00')).toEqual(
+			[]
+		);
+	});
+
+	it('marca el hueco del medio y la cola sin cubrir', () => {
+		expect(horasSinPrecio([franja('08:00', '12:00'), franja('14:00', '20:00')], '08:00', '23:00')).toEqual([
+			{ inicio: '12:00', fin: '14:00' },
+			{ inicio: '20:00', fin: '23:00' }
+		]);
+	});
+
+	it('sin franjas el día entero queda sin precio', () => {
+		expect(horasSinPrecio([], '08:00', '23:00')).toEqual([{ inicio: '08:00', fin: '23:00' }]);
 	});
 });

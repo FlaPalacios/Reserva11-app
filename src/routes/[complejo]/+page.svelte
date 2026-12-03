@@ -3,6 +3,7 @@
 	import Icono from '#lib/Icono.svelte';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
+	import logo from '#lib/assets/logo.webp';
 	import { DIBUJO } from '#lib/dibujos.ts';
 	import { adelantoDe, desdePorTamano, precioReserva, soles } from '#lib/dominio/precio.ts';
 	import {
@@ -468,8 +469,41 @@
 			WhatsApp de la cancha
 		</a>.
 	</p>
-	<p class="mt-4 pb-8 text-xs" style:color="var(--tenue)">Reservas en línea con Reserva11</p>
 </main>
+
+<footer class="pie-r11 fondo-cafe">
+	<div class="pie-dentro">
+		<div>
+			<a class="pie-marca" href="/">
+				<img src={logo} alt="Reserva11" width="480" height="138" />
+			</a>
+			<p class="pie-texto">
+				Esta cancha reserva en línea con Reserva11. ¿Tienes una cancha y quieres tu página?
+			</p>
+		</div>
+
+		<nav aria-label="Reserva11">
+			<a href="/como-reservar">Cómo reservar paso a paso</a>
+			<a href="/">Reserva11 para tu cancha</a>
+		</nav>
+
+		<ul class="pie-redes">
+			<li>
+				<a href="https://wa.me/51960651744" target="_blank" rel="noopener">
+					<Icono cual="whatsapp" /><span>960 651 744</span>
+				</a>
+			</li>
+			<li>
+				<a href="mailto:hola@reserva11.com"><Icono cual="correo" /><span>hola@reserva11.com</span></a>
+			</li>
+			<li>
+				<a href="https://www.tiktok.com/@reserva11.pe" target="_blank" rel="noopener">
+					<Icono cual="tiktok" /><span>@reserva11.pe</span>
+				</a>
+			</li>
+		</ul>
+	</div>
+</footer>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && !visor?.open && cel && (cel = null)} />
 
@@ -603,6 +637,70 @@
 {/if}
 
 <style>
+	/* Pie de Reserva11: discreto, para que el jugador sepa dónde está y el dueño de otra cancha
+	   encuentre de dónde salió la página. */
+	.pie-r11 {
+		margin-top: 2.5rem;
+		padding: 2rem 1rem calc(2rem + env(safe-area-inset-bottom));
+	}
+	.pie-dentro {
+		display: grid;
+		gap: 1.5rem;
+		max-width: 64rem;
+		margin-inline: auto;
+	}
+	@media (min-width: 46rem) {
+		.pie-dentro {
+			grid-template-columns: 1.3fr 1fr 1fr;
+			gap: 2rem;
+		}
+	}
+	.pie-marca {
+		display: inline-block;
+		line-height: 0;
+		transition: transform 0.2s ease;
+	}
+	.pie-marca:hover {
+		transform: scale(1.04);
+	}
+	.pie-marca img {
+		width: 8rem;
+		height: auto;
+	}
+	.pie-texto {
+		margin-top: 0.7rem;
+		max-width: 34ch;
+		font-size: 0.85rem;
+		opacity: 0.85;
+	}
+	.pie-r11 nav {
+		display: grid;
+		align-content: start;
+		gap: 0.5rem;
+		font-size: 0.9rem;
+	}
+	.pie-r11 nav a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: opacity 0.16s ease;
+	}
+	.pie-redes {
+		display: grid;
+		align-content: start;
+		gap: 0.5rem;
+		font-size: 0.9rem;
+	}
+	.pie-redes a {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		transition: opacity 0.16s ease;
+	}
+	.pie-r11 nav a:hover,
+	.pie-redes a:hover {
+		opacity: 0.75;
+	}
+
 	/* Cabecera tipo perfil: portada, foto redonda encima y los datos debajo. */
 	.perfil {
 		background: var(--color-blanco);
@@ -1031,6 +1129,22 @@
 		overflow-y: auto;
 		padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
 		border-radius: 1rem 1rem 0 0;
+		box-shadow: 0 -10px 30px color-mix(in srgb, var(--color-noche) 30%, transparent);
+		/* Sube desde el borde de abajo, que es de donde el dedo la llamó. */
+		animation: subir-hoja 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+	@keyframes subir-hoja {
+		from {
+			transform: translateY(100%);
+		}
+		to {
+			transform: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.panel {
+			animation: none;
+		}
 	}
 	.cerrar {
 		font-size: 0.85rem;

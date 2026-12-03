@@ -25,7 +25,7 @@ export async function soloSuper(locals: App.Locals) {
 export async function contexto(locals: App.Locals) {
 	const { db, admin, elegido } = await sesion(locals);
 	const id = admin.rol === 'super' ? elegido : admin.complejoId;
-	if (!id) redirect(303, '/admin/canchas');
+	if (!id) redirect(303, '/admin/complejos');
 	const [complejo] = await db.select().from(complejos).where(eq(complejos.id, id));
 	if (!complejo) error(404, 'Complejo no encontrado.');
 	return { db, complejo, admin };

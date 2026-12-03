@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import Icono from '#lib/Icono.svelte';
+	import Balon from '#lib/landing/Balon.svelte';
+	import DiaWhatsapp from '#lib/landing/DiaWhatsapp.svelte';
+	import FlujoReserva from '#lib/landing/FlujoReserva.svelte';
+	import { alVerse, revelar } from '#lib/revelar.ts';
 	import logo from '#lib/assets/logo.webp';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
 	import canchaNoche from '#lib/assets/cancha-noche.webp';
@@ -11,21 +14,7 @@
 
 	// El intercambio de mensajes arranca cuando entra en pantalla, no al cargar la página:
 	// si no, para cuando alguien baja hasta aquí ya terminó y nunca lo ve.
-	let chat: HTMLDivElement | undefined;
 	let chatVisible = $state(false);
-	onMount(() => {
-		if (!chat) return;
-		const mirón = new IntersectionObserver(
-			([e]) => {
-				if (!e.isIntersecting) return;
-				chatVisible = true;
-				mirón.disconnect();
-			},
-			{ threshold: 0.4 }
-		);
-		mirón.observe(chat);
-		return () => mirón.disconnect();
-	});
 
 	const WHATSAPP = '51960651744';
 	const escribir = (texto: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
@@ -124,7 +113,9 @@
 
 <header class="cabecera">
 	<div class="ancho barra">
-		<img src={logo} alt="Reserva11" width="480" height="138" />
+		<a class="marca" href="/" aria-label="Reserva11, volver al inicio">
+			<img src={logo} alt="Reserva11" width="480" height="138" />
+		</a>
 		<nav>
 			<a href="/admin">Entrar</a>
 			<a class="boton-sol compacto" href={QUIERO} target="_blank" rel="noopener">Escríbeme</a>
@@ -136,12 +127,14 @@
 	<section class="golpe" style:--foto="url({atardecer})">
 		<div class="ancho golpe-grid">
 			<div class="golpe-texto">
-				<h1 class="marcador">Tu cancha contesta sola</h1>
-				<p class="bajada">
+				<h1 class="marcador asoma">Tu cancha contesta sola</h1>
+				<p class="bajada asoma" style:--turno="0.12s">
 					Tus jugadores entran a tu enlace, ven qué horarios quedan libres, separan el suyo y te
 					mandan el Yape. Tú solo confirmas desde el celular.
 				</p>
-				<a class="boton-sol" href={QUIERO} target="_blank" rel="noopener">Quiero mi página</a>
+				<a class="boton-sol asoma" style:--turno="0.24s" href={QUIERO} target="_blank" rel="noopener">
+					Quiero mi página
+				</a>
 			</div>
 
 			<!-- La cuadrícula es la pantalla que compra el dueño: aquí se llena sola para que la vea. -->
@@ -173,26 +166,33 @@
 	</section>
 
 	<section id="un-dia" class="ancho bloque">
-		<h2 class="marcador">Un día cualquiera</h2>
-		<ul class="dia">
-			{#each dia as d (d.hora)}
-				<li>
-					<span class="hora">{d.hora}</span>
-					<span>{d.que}</span>
-				</li>
-			{/each}
-		</ul>
-		<p class="remate">
-			Las tres se arreglan con un enlace que tus jugadores puedan abrir a cualquier hora.
-		</p>
+		<div class="dia-grid">
+			<div class="dia-celular" use:revelar>
+				<DiaWhatsapp />
+			</div>
+			<div use:revelar={120}>
+				<h2 class="marcador">Un día cualquiera</h2>
+				<ul class="dia">
+					{#each dia as d (d.hora)}
+						<li>
+							<span class="hora">{d.hora}</span>
+							<span>{d.que}</span>
+						</li>
+					{/each}
+				</ul>
+				<p class="remate">
+					Las tres se arreglan con un enlace que tus jugadores puedan abrir a cualquier hora.
+				</p>
+			</div>
+		</div>
 	</section>
 
 	<section id="como-funciona" class="franja-oscura con-noche" style:--foto="url({canchaNoche})">
 		<div class="ancho bloque">
-			<h2 class="marcador">Cómo funciona</h2>
+			<h2 class="marcador" use:revelar>Cómo funciona</h2>
 			<ol class="pasos">
 				{#each pasos as paso, i (paso.titulo)}
-					<li>
+					<li use:revelar={i * 90}>
 						<span class="numero marcador">{i + 1}</span>
 						<div>
 							<h3>{paso.titulo}</h3>
@@ -206,7 +206,7 @@
 				<img class="jugador" src={jugador} alt="" width="620" height="930" loading="lazy" />
 				<div>
 					<!-- El segundo momento con movimiento: el mensaje que antes nadie contestaba. -->
-					<div class="chat" class:visible={chatVisible} bind:this={chat} aria-hidden="true">
+					<div class="chat" class:visible={chatVisible} use:alVerse={() => (chatVisible = true)} aria-hidden="true">
 						<p class="burbuja entra">¿Hay cancha mañana a las 8?</p>
 						<p class="burbuja sale">
 							Mira los horarios libres y separa el tuyo:<br /><span class="enlace"
@@ -220,11 +220,20 @@
 		</div>
 	</section>
 
+	<section id="como-reserva" class="ancho bloque">
+		<div class="adorno" aria-hidden="true"><Balon gira /></div>
+		<h2 class="marcador" use:revelar>Así reserva tu jugador</h2>
+		<p class="entrada" use:revelar={80}>
+			De los dos lados a la vez: lo que toca él en su celular y lo que te aparece a ti en el panel.
+		</p>
+		<FlujoReserva />
+	</section>
+
 	<section id="que-incluye" class="ancho bloque">
-		<h2 class="marcador">Qué incluye</h2>
+		<h2 class="marcador" use:revelar>Qué incluye</h2>
 		<div class="incluye">
-			{#each incluye as item (item.titulo)}
-				<article>
+			{#each incluye as item, i (item.titulo)}
+				<article use:revelar={i * 70}>
 					<h3>{item.titulo}</h3>
 					<p>{item.texto}</p>
 				</article>
@@ -233,7 +242,7 @@
 	</section>
 
 	<section id="tamanos" class="ancho bloque mitades">
-		<div>
+		<div use:revelar>
 			<h2 class="marcador">Sea cual sea tu cancha</h2>
 			<p class="entrada">Cargas cada una con su tamaño y el jugador elige sabiendo cuál pisa.</p>
 			<ul class="tamanos">
@@ -245,7 +254,7 @@
 				{/each}
 			</ul>
 		</div>
-		<div>
+		<div use:revelar={120}>
 			<h2 class="marcador">En la compu y en el celular</h2>
 			<p class="entrada">
 				Es una página web, no una aplicación. Tus jugadores abren el enlace y reservan desde donde
@@ -258,15 +267,15 @@
 
 	<section id="precios" class="franja-oscura">
 		<div class="ancho bloque">
-			<h2 class="marcador">Cuánto cuesta</h2>
+			<h2 class="marcador" use:revelar>Cuánto cuesta</h2>
 			<div class="planes">
-				<article class="plan destacado">
+				<article class="plan destacado" use:revelar>
 					<h3>Monto fijo</h3>
 					<p class="precio marcador">S/ 70 <span>al mes</span></p>
 					<p>Todas las reservas que entren por la web, sin comisión por ninguna.</p>
 					<p class="nota">Conviene desde unas quince reservas al mes.</p>
 				</article>
-				<article class="plan">
+				<article class="plan" use:revelar={110}>
 					<h3>Comisión</h3>
 					<p class="precio marcador">10% <span>por reserva</span></p>
 					<p>Solo sobre las reservas de la web que llegaron a jugarse. Las que anotas tú no se cobran.</p>
@@ -292,7 +301,8 @@
 	</section>
 
 	<section id="contacto" class="cierre">
-		<div class="ancho bloque">
+		<div class="adorno adorno-cierre" aria-hidden="true"><Balon /></div>
+		<div class="ancho bloque" use:revelar>
 			<h2 class="marcador">Hablemos de tu cancha</h2>
 			<p class="bajada">
 				Escríbeme, me cuentas cómo alquilas hoy y te armo tu página con tus horarios y tus precios.
@@ -338,6 +348,7 @@
 				<li><a href="#tamanos">Tamaños de cancha</a></li>
 				<li><a href="#precios">Cuánto cuesta</a></li>
 				<li><a href="/totogol">Cancha de ejemplo</a></li>
+				<li><a href="/como-reservar">Cómo reserva un jugador</a></li>
 				<li><a href="/admin">Entrar al panel</a></li>
 			</ul>
 		</nav>
@@ -377,7 +388,13 @@
 		padding-inline: 1rem;
 	}
 	.bloque {
-		padding-block: 3.5rem;
+		padding-block: 4.5rem;
+	}
+	/* En pantalla grande las secciones necesitan más aire para no leerse como una sola. */
+	@media (min-width: 48rem) {
+		.bloque {
+			padding-block: 7rem;
+		}
 	}
 	h2.marcador {
 		font-size: clamp(1.75rem, 6vw, 2.5rem);
@@ -401,9 +418,22 @@
 		gap: 1rem;
 		padding-block: 0.6rem;
 	}
+	.marca {
+		display: block;
+		line-height: 0;
+		transition: transform 0.2s ease;
+	}
+	.marca:hover {
+		transform: scale(1.04);
+	}
 	.barra img {
-		width: 7rem;
+		width: 7.5rem;
 		height: auto;
+	}
+	@media (min-width: 30rem) {
+		.barra img {
+			width: 9.5rem;
+		}
 	}
 	.cabecera nav {
 		display: flex;
@@ -546,7 +576,26 @@
 		}
 	}
 
-	/* Un día cualquiera */
+	/* Entrada del primer golpe, al cargar la página */
+	.asoma {
+		animation: revelar 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--turno, 0s) backwards;
+	}
+
+	/* Un día cualquiera: el celular al costado de la lista */
+	.dia-grid {
+		display: grid;
+		gap: 2.5rem;
+		align-items: center;
+	}
+	@media (min-width: 48rem) {
+		.dia-grid {
+			grid-template-columns: 17rem minmax(0, 1fr);
+			gap: 3.5rem;
+		}
+	}
+	.dia-celular {
+		justify-self: center;
+	}
 	.dia {
 		margin-top: 1.5rem;
 		border-top: 1px solid var(--linea);
@@ -568,6 +617,33 @@
 		font-size: 1.1rem;
 		font-weight: 600;
 		max-width: 40ch;
+	}
+
+	/* Balones de adorno: lejos del texto y sin tapar nada que se lea. */
+	#como-reserva,
+	.cierre {
+		position: relative;
+		overflow: hidden;
+	}
+	.adorno {
+		position: absolute;
+		top: 2rem;
+		right: -3rem;
+		width: 11rem;
+		height: 11rem;
+		color: var(--color-cafe);
+		opacity: 0.07;
+		pointer-events: none;
+	}
+	.adorno-cierre {
+		top: auto;
+		bottom: -3.5rem;
+		right: auto;
+		left: -3rem;
+		width: 14rem;
+		height: 14rem;
+		color: var(--color-noche);
+		opacity: 0.12;
 	}
 
 	/* Cómo funciona */
@@ -685,7 +761,23 @@
 	.incluye {
 		margin-top: 1.75rem;
 		display: grid;
-		gap: 1.5rem;
+		gap: 1rem;
+	}
+	.incluye article {
+		padding: 1.1rem 1.2rem;
+		border-radius: 0.8rem;
+		border: 1px solid transparent;
+		border-left: 3px solid var(--linea);
+		background: var(--color-blanco);
+		transition:
+			border-left-color 0.2s ease,
+			transform 0.2s ease,
+			box-shadow 0.2s ease;
+	}
+	.incluye article:hover {
+		border-left-color: var(--color-sol);
+		transform: translateY(-3px);
+		box-shadow: 0 8px 22px color-mix(in srgb, var(--color-cafe) 12%, transparent);
 	}
 	.incluye p {
 		margin-top: 0.3rem;
@@ -725,6 +817,10 @@
 		width: 4.25rem;
 		height: auto;
 		flex: none;
+		transition: transform 0.25s ease;
+	}
+	.tamanos li:hover img {
+		transform: scale(1.08) rotate(-2deg);
 	}
 	.tamanos strong {
 		display: block;
@@ -745,6 +841,13 @@
 		padding: 1.25rem;
 		border-radius: 0.9rem;
 		border: 1px solid color-mix(in srgb, var(--color-niebla) 22%, transparent);
+		transition:
+			transform 0.2s ease,
+			border-color 0.2s ease;
+	}
+	.plan:hover {
+		transform: translateY(-3px);
+		border-color: var(--color-sol);
 	}
 	.plan.destacado {
 		border-color: var(--color-sol);
@@ -775,9 +878,15 @@
 		border-bottom: 1px solid var(--linea);
 	}
 	.preguntas summary {
-		padding: 0.9rem 0;
+		padding: 0.9rem 0.6rem;
 		font-weight: 700;
 		cursor: pointer;
+		border-radius: 0.4rem;
+		transition: background 0.18s ease;
+	}
+	.preguntas summary:hover,
+	.preguntas summary:focus-visible {
+		background: var(--linea);
 	}
 	.preguntas p {
 		padding-bottom: 1rem;
@@ -894,6 +1003,7 @@
 		.tomado,
 		.porConfirmar,
 		.demo-pie,
+		.asoma,
 		.chat.visible .burbuja {
 			animation: none;
 		}

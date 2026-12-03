@@ -94,11 +94,11 @@
 		margin-top: 0.3rem;
 	}
 
-	/* En la computadora hay sitio de sobra: filas más altas para que el nombre de quien reservó se
-	   lea completo de un vistazo. */
+	/* En la computadora hay sitio de sobra. Las columnas no pasan de 7rem y las filas suben: un
+	   bloque estirado a lo ancho de la pantalla se lee peor que uno casi cuadrado. */
 	@media (min-width: 56rem) {
 		.grilla {
-			grid-template-columns: 3.25rem repeat(var(--columnas), minmax(0, 1fr));
+			grid-template-columns: 3.25rem repeat(var(--columnas), minmax(0, 7rem));
 			gap: 4px;
 		}
 		.cabecera {
@@ -109,10 +109,10 @@
 			font-size: 0.82rem;
 		}
 		.celda {
-			height: 3.1rem;
-			padding: 0 0.6rem;
-			font-size: 0.85rem;
-			line-height: 2.9rem;
+			height: 3.9rem;
+			padding: 0 0.55rem;
+			font-size: 0.82rem;
+			line-height: 3.7rem;
 		}
 	}
 </style>

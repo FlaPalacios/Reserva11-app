@@ -1,181 +1,260 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import { page } from '$app/state';
+	import Icono from '#lib/Icono.svelte';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 
-	const porConfirmar = $derived(data.reservas.filter((r) => r.estado !== 'confirmada'));
-	const confirmadas = $derived(data.reservas.filter((r) => r.estado === 'confirmada'));
-
-	type Reserva = (typeof data.reservas)[number];
-	const cancha = (r: Reserva) => (r.esGrande ? `Grande (${r.canchas.join(' y ')})` : `Cancha ${r.canchas[0]}`);
-	const boleta = (n: number | null) => String(n ?? 0).padStart(6, '0');
-	const enlaceBoleta = (r: Reserva) => `${page.url.origin}/${data.complejo.slug}/reserva/${r.codigo}`;
-	const whatsapp = (r: Reserva, texto: string) =>
-		`https://wa.me/51${r.telefono}?text=${encodeURIComponent(texto)}`;
+	const ESPERA: Record<string, string> = {
+		pendiente: 'Falta que pague',
+		por_verificar: 'Yape por revisar',
+		expirada: 'Se le venció el plazo'
+	};
+	const totalHuecos = (dia: (typeof data.dias)[number]) =>
+		dia.canchas.reduce((n, c) => n + c.huecos.length, 0);
 </script>
 
 <svelte:head>
-	<title>Pagos - {data.complejo.nombre}</title>
+	<title>Resumen - {data.complejo.nombre}</title>
 </svelte:head>
 
-<div>
-	{#if form && 'error' in form}<p class="error" role="alert">{form.error}</p>{/if}
+<div class="columna">
+	<header>
+		<h1 class="marcador text-3xl">Hoy es {fechaCorta(data.ahora)}</h1>
+		<p class="cifras">
+			<span><strong class="marcador">{data.cuantosPorAtender}</strong> por atender</span>
+			<span><strong class="marcador">{data.confirmadasHoy}</strong> confirmadas hoy</span>
+			<span><strong class="marcador">{data.delaWeb}</strong> de la web este mes</span>
+		</p>
+	</header>
 
-	<p class="resumen">
-		Este mes la web te trajo <strong class="marcador">{data.delaWeb}</strong>
-		{data.delaWeb === 1 ? 'reserva' : 'reservas'}.
-	</p>
+	<section class="caja">
+		<div class="techo">
+			<h2 class="marcador text-xl">Lo que tienes que atender</h2>
+			{#if data.cuantosPorAtender}
+				<a class="todas" href="/admin/pagos">Ver las {data.cuantosPorAtender}</a>
+			{/if}
+		</div>
 
-	<h2 class="marcador mt-5 text-2xl">Por confirmar ({porConfirmar.length})</h2>
-	{#if !porConfirmar.length}
-		<p class="vacio">No hay pagos por revisar. Las reservas nuevas aparecen aquí.</p>
-	{/if}
+		{#if !data.porAtender.length}
+			<p class="vacio">Nada pendiente. Cuando entre una reserva por la web, aparece aquí.</p>
+		{:else}
+			<ul class="pendientes">
+				{#each data.porAtender as r (r.id)}
+					<li>
+						<a href="/admin/reserva/{r.id}">
+							<span class="quien">
+								<strong>{r.nombre}</strong>
+								<small>{fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</small>
+							</span>
+							<span class="plata">
+								<strong class="marcador">{soles(r.adelanto)}</strong>
+								<small>{ESPERA[r.estado] ?? 'Por revisar'}</small>
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
 
-	{#each porConfirmar as r (r.id)}
-		<article class="tarjeta">
-			<div class="flex items-baseline justify-between gap-3">
-				<h3 class="text-lg font-bold">{r.nombre}</h3>
-				<span class="marcador text-2xl whitespace-nowrap">{soles(r.adelanto)}</span>
-			</div>
-			<p>{cancha(r)}, {fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</p>
-			<p class="detalle">
-				Código {r.codigo}. Total {soles(r.total)}.
-				<a class="underline" href={whatsapp(r, `Hola ${r.nombre}, te escribimos de ${data.complejo.nombre} por tu reserva ${r.codigo}.`)} target="_blank" rel="noopener">
-					WhatsApp {r.telefono}
-				</a>
-			</p>
-			<p class="plazo" class:vencida={r.estado === 'expirada'}>
-				{#if r.estado === 'expirada'}
-					Venció a las {horaDe(r.venceEn)}. Si ya pagó y el horario sigue libre, puedes confirmarla.
-				{:else if r.estado === 'por_verificar'}
-					Puso el código de Yape {r.numeroOperacion}. Búscalo en tu aplicación. El horario se le
-					guarda hasta las {horaDe(r.venceEn)}.
-				{:else}
-					El horario se libera a las {horaDe(r.venceEn)} si no la confirmas.
-				{/if}
-			</p>
+	<section class="caja">
+		<div class="techo">
+			<h2 class="marcador text-xl">Qué te queda libre</h2>
+			<a class="todas" href="/admin/dia">Ver el día completo</a>
+		</div>
 
-			<form method="POST" use:enhance class="acciones">
-				<input type="hidden" name="id" value={r.id} />
-				<input name="operacion" inputmode="numeric" maxlength="30" placeholder="N.º de operación Yape (opcional)" aria-label="Número de operación Yape" value={r.numeroOperacion ?? ''} />
-				<button formaction="?/confirmar" class="boton-sol">Confirmar pago de {soles(r.adelanto)}</button>
-				{#if r.estado === 'pendiente' || r.estado === 'por_verificar'}
-					<button
-						formaction="?/rechazar"
-						class="rechazar"
-						onclick={(e) => confirm(`¿Rechazar la reserva de ${r.nombre}? El horario quedará libre.`) || e.preventDefault()}
-					>
-						Rechazar
-					</button>
-				{/if}
-			</form>
-		</article>
-	{/each}
-
-	<h2 class="marcador mt-8 text-2xl">Confirmadas ({confirmadas.length})</h2>
-	{#if !confirmadas.length}
-		<p class="vacio">Todavía no hay reservas confirmadas para los próximos días.</p>
-	{/if}
-
-	<ul>
-		{#each confirmadas as r (r.id)}
-			<li class="fila">
-				<a class="grow" href="/admin/reserva/{r.id}">
-					<p class="font-bold">{fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</p>
-					<p>{cancha(r)}. {r.nombre}</p>
-					<p class="detalle">Boleta {boleta(r.numeroBoleta)}. Saldo al llegar {soles(r.total - r.pagado)}.</p>
-				</a>
-				{#if r.telefono}<a
-					class="enviar"
-					href={whatsapp(r, `Hola ${r.nombre}, tu reserva en ${data.complejo.nombre} está confirmada. Tu boleta: ${enlaceBoleta(r)}`)}
-					target="_blank"
-					rel="noopener"
-				>
-					Enviar boleta
-				</a>{/if}
-			</li>
-		{/each}
-	</ul>
+		<div class="dias">
+			{#each data.dias as d (d.fecha)}
+				<article class="dia">
+					<h3>
+						{d.titulo}
+						<small>{fechaCorta(d.fecha)}</small>
+					</h3>
+					{#if !totalHuecos(d)}
+						<p class="vacio">
+							{d.titulo === 'Hoy' ? 'Ya no queda nada libre hoy.' : 'Todo tomado.'}
+						</p>
+					{:else}
+						<ul class="canchas">
+							{#each d.canchas as c (c.nombre)}
+								<li>
+									<span class="nombre"><Icono cual="cancha" />{c.nombre}</span>
+									{#if c.huecos.length}
+										<span class="horas">
+											{#each c.huecos as h (h.inicio)}
+												<a class="hueco" href="/admin/dia?fecha={d.fecha}">
+													{horaDe(h.inicio)} a {horaDe(h.fin)}
+												</a>
+											{/each}
+										</span>
+									{:else}
+										<span class="lleno">Sin huecos</span>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</article>
+			{/each}
+		</div>
+	</section>
 </div>
 
 <style>
-	.resumen {
-		padding: 0.7rem 0.9rem;
-		border-radius: 0.6rem;
-		background: var(--color-noche);
-		color: var(--color-niebla);
-		font-size: 0.9rem;
+	/* Pensado para computadora: una columna con ancho de lectura, no toda la pantalla. */
+	.columna {
+		display: grid;
+		gap: 1.5rem;
+		max-width: 54rem;
 	}
-	.resumen strong {
-		font-size: 1.4rem;
-		vertical-align: -0.1rem;
+	.cifras {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.75rem;
+		margin-top: 0.6rem;
+		color: var(--tenue);
+		font-size: 0.95rem;
 	}
-	.tarjeta {
-		margin-top: 0.75rem;
-		padding: 1rem;
-		border: 1px solid var(--color-cafe);
-		border-radius: 0.75rem;
+	.cifras strong {
+		font-size: 1.35rem;
+		color: var(--color-noche);
+		margin-right: 0.3rem;
 	}
-	.detalle,
-	.vacio {
+
+	.caja {
+		padding: 1.1rem 1.25rem 1.25rem;
+		border: 1px solid var(--linea);
+		border-radius: 0.8rem;
+		background: var(--color-blanco);
+	}
+	.techo {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+	}
+	.todas {
 		font-size: 0.85rem;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.todas:hover {
 		color: var(--tenue);
 	}
 	.vacio {
-		margin-top: 0.5rem;
+		margin-top: 0.7rem;
+		color: var(--tenue);
+		font-size: 0.95rem;
 	}
-	.plazo {
-		margin-top: 0.5rem;
-		font-size: 0.85rem;
-		font-weight: 600;
-	}
-	.plazo.vencida {
-		padding-left: 0.6rem;
-		border-left: 3px solid var(--color-cafe);
-	}
-	.acciones {
+
+	.pendientes {
+		margin-top: 0.8rem;
 		display: grid;
-		gap: 0.5rem;
-		margin-top: 0.75rem;
+		gap: 0.4rem;
 	}
-	.acciones input[name='operacion'] {
-		padding: 0.65rem 0.7rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.5rem;
-		font-size: 1rem;
-	}
-	.rechazar {
-		padding: 0.6rem;
-		font-size: 0.9rem;
-		text-decoration: underline;
-	}
-	.fila {
+	.pendientes a {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.8rem 0;
-		border-top: 1px solid var(--linea);
+		gap: 1rem;
+		padding: 0.65rem 0.8rem;
+		border-radius: 0.55rem;
+		border-left: 3px solid var(--color-sol);
+		background: var(--color-niebla);
+		transition:
+			transform 0.16s ease,
+			background 0.16s ease;
 	}
-	.fila:first-child {
-		margin-top: 0.5rem;
+	.pendientes a:hover,
+	.pendientes a:focus-visible {
+		transform: translateX(3px);
+		background: var(--linea);
 	}
-	.enviar {
-		flex: none;
-		padding: 0.55rem 0.8rem;
-		border: 1px solid var(--color-cafe);
-		border-radius: 0.5rem;
+	.quien,
+	.plata {
+		display: grid;
+		gap: 0.1rem;
+	}
+	.plata {
+		justify-items: end;
+		text-align: right;
+	}
+	.pendientes small {
+		font-size: 0.78rem;
+		color: var(--tenue);
+	}
+	.plata strong {
+		font-size: 1.15rem;
+	}
+
+	.dias {
+		margin-top: 0.9rem;
+		display: grid;
+		gap: 1.1rem;
+	}
+	@media (min-width: 52rem) {
+		.dias {
+			grid-template-columns: 1fr 1fr;
+			gap: 1.5rem;
+		}
+	}
+	.dia h3 {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		padding-bottom: 0.4rem;
+		border-bottom: 1px solid var(--linea);
+		font-weight: 700;
+	}
+	.dia h3 small {
+		font-weight: 400;
+		font-size: 0.82rem;
+		color: var(--tenue);
+	}
+	.canchas {
+		display: grid;
+		gap: 0.6rem;
+		margin-top: 0.7rem;
+	}
+	.canchas li {
+		display: grid;
+		gap: 0.3rem;
+	}
+	.nombre {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
 		font-size: 0.85rem;
 		font-weight: 600;
+		color: var(--tenue);
 	}
-	.error {
-		margin-bottom: 1rem;
-		padding: 0.6rem 0.8rem;
-		border-left: 3px solid var(--color-cafe);
+	.horas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+	.hueco {
+		padding: 0.3rem 0.55rem;
+		border-radius: 0.4rem;
+		border: 1px solid var(--borde-celda);
+		background: var(--bloque-libre);
+		font-size: 0.8rem;
 		font-weight: 600;
+		transition:
+			background 0.16s ease,
+			border-color 0.16s ease;
+	}
+	.hueco:hover,
+	.hueco:focus-visible {
+		background: var(--color-sol);
+		border-color: var(--color-noche);
+	}
+	.lleno {
+		font-size: 0.8rem;
+		color: var(--tenue);
 	}
 </style>

@@ -44,6 +44,28 @@ body {
 	color: var(--color-niebla);
 }
 
+/* Entrada de un elemento al llegar a la pantalla. La clase la pone la acción `revelar` desde el
+   navegador: sin JavaScript nada se esconde y la página se lee igual. */
+.porRevelar {
+	opacity: 0;
+	transform: translateY(1.25rem);
+}
+/* `backwards` y no `both`: con `forwards` el `transform: none` del final de la animación le gana
+   a cualquier `:hover` y las tarjetas reveladas dejaban de moverse al pasar el mouse. */
+.revelado {
+	animation: revelar 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--retraso, 0ms) backwards;
+}
+@keyframes revelar {
+	from {
+		opacity: 0;
+		transform: translateY(1.25rem);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
 /* Para el lector de pantalla pero fuera de la vista. */
 .solo-lectores {
 	position: absolute;
@@ -71,6 +93,18 @@ body {
 	color: var(--color-noche);
 	font-weight: 700;
 	text-align: center;
+	transition:
+		transform 0.18s ease,
+		box-shadow 0.18s ease,
+		background 0.18s ease;
+}
+.boton-sol:hover:not(:disabled) {
+	transform: translateY(-2px);
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--color-noche) 28%, transparent);
+}
+.boton-sol:active:not(:disabled) {
+	transform: translateY(0);
+	box-shadow: none;
 }
 .boton-sol:disabled {
 	opacity: 0.5;
@@ -143,6 +177,21 @@ body {
 	font-size: 0.9rem;
 	font-weight: 600;
 	text-align: center;
+	transition:
+		background 0.18s ease,
+		color 0.18s ease,
+		transform 0.18s ease;
+}
+.boton-linea:hover,
+.boton-linea:focus-visible {
+	background: var(--color-cafe);
+	color: var(--color-niebla);
+	transform: translateY(-2px);
+}
+.fondo-cafe .boton-linea:hover,
+.fondo-cafe .boton-linea:focus-visible {
+	background: var(--color-niebla);
+	color: var(--color-noche);
 }
 /* Sobre el degradé oscuro el borde café no se ve. */
 .fondo-cafe .boton-linea {

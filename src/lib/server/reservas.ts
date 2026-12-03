@@ -28,7 +28,7 @@ export function diasReservables(): string[] {
 
 // Un id que no sea entero positivo llega a Postgres como NaN y revienta la consulta en vez de
 // devolver cero filas. Se filtra aquí, que es por donde pasan todas las rutas.
-const idValido = (id: number) => Number.isSafeInteger(id) && id > 0;
+export const idValido = (id: number) => Number.isSafeInteger(id) && id > 0;
 
 // Postgres rechaza el byte cero dentro de un texto. Un navegador no lo manda; un script sí.
 const sinNulos = (texto: string) => texto.replace(/\u0000/g, '');

@@ -33,6 +33,6 @@ export const actions: Actions = {
 			complejoId: admin.complejoId ?? 0
 		});
 		cookies.set('sesion', sesion, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: DIAS_SESION * 86400 });
-		redirect(303, admin.rol === 'super' ? '/admin/canchas' : '/admin');
+		redirect(303, admin.rol === 'super' ? '/admin/complejos' : '/admin');
 	}
 };
