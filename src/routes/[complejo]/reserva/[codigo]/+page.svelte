@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import DondeElCodigo from '#lib/DondeElCodigo.svelte';
+	import pistaOperacion from '#lib/assets/pista-operacion.webp';
 	import { ALTO, ANCHO, svgConstancia } from '#lib/dominio/constancia.ts';
 	import { aCuenta, soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
@@ -184,7 +184,14 @@
 					oninput={(e) => (operacion = e.currentTarget.value.replace(/\D/g, ''))}
 				/>
 				<p class="ayuda">Es el <strong>número de operación</strong> de tu constancia de Yape, la última línea. No es el código de seguridad de tres dígitos.</p>
-				<DondeElCodigo />
+				<img
+					class="pista"
+					src={pistaOperacion}
+					alt="Ejemplo de constancia de Yape: el número de operación es la línea de abajo, la que señala la lupa."
+					width="520"
+					height="340"
+					loading="lazy"
+				/>
 				{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 				<button class="boton-sol mt-3" disabled={verificando || operacion.length !== 8}>
 					{verificando ? 'Enviando el código...' : accion}
@@ -297,6 +304,13 @@
 		margin-top: 0.4rem;
 		font-size: 0.8rem;
 		opacity: 0.8;
+	}
+	.pista {
+		display: block;
+		width: 100%;
+		max-width: 17rem;
+		height: auto;
+		margin-top: 0.5rem;
 	}
 	.error {
 		margin-top: 0.6rem;
