@@ -1,5 +1,12 @@
-import { BLOQUE_MIN, bloquesEntre, horaDe, tipoDia } from './tiempo';
+import { MINUTOS_MAX } from './reserva';
 import { TAMANOS, type Tamano } from './tamano';
+import { BLOQUE_MIN, bloquesEntre, horaDe, tipoDia } from './tiempo';
+
+// Un sol de piso y mil de techo la hora, en céntimos: fuera de ahí es un dedo que se resbaló al
+// teclear. Una reserva entera llega hasta esa tarifa por las horas que dura como máximo.
+export const MIN_PRECIO = 100;
+export const MAX_PRECIO = 100_000;
+export const MAX_TOTAL = (MAX_PRECIO * MINUTOS_MAX) / 60;
 
 export type Tarifa = {
 	tipoDia: 'semana' | 'finde';

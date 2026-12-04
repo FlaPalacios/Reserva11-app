@@ -24,6 +24,11 @@
 		`Hola ${r.nombre}, tu reserva en ${data.complejo.nombre} está confirmada. Tu boleta: ${page.url.origin}/${data.complejo.slug}/reserva/${r.codigo}`
 	);
 	const preguntar = (texto: string) => (e: Event) => confirm(texto) || e.preventDefault();
+	// Cobrar distinto solo mientras la reserva sigue viva y su hora no pasó: es la misma regla que
+	// aplica `cambiarTotal` en el servidor.
+	const puedeCobrar = $derived(
+		['confirmada', 'pendiente', 'por_verificar'].includes(r.estado) && r.fin >= data.ahora
+	);
 </script>
 
 <svelte:head>
@@ -48,6 +53,25 @@
 	</dl>
 {/if}
 
+{#if puedeCobrar}
+	<form method="POST" action="?/cobrar" use:enhance class="cobro mt-4">
+		<label>
+			Cobrar distinto en esta reserva
+			<input
+				class="claro"
+				name="total"
+				type="number"
+				min={r.pagado / 100}
+				step="0.01"
+				value={(r.total / 100).toFixed(2)}
+			/>
+		</label>
+		<button class="boton-linea">Guardar el monto</button>
+	</form>
+	<p class="nota">La tarifa de la cancha no cambia: esto es lo que paga esta reserva.</p>
+{/if}
+
+{#if form && 'cobrado' in form}<p class="mt-4 font-semibold" role="status">Listo, ese es el monto de esta reserva.</p>{/if}
 {#if form && 'error' in form}<p class="mt-4 font-semibold" role="alert">{form.error}</p>{/if}
 
 <div class="mt-5 grid gap-3">
@@ -109,5 +133,38 @@
 	}
 	.datos dd {
 		font-weight: 600;
+	}
+
+	.cobro {
+		display: flex;
+		align-items: end;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	.cobro label {
+		display: grid;
+		flex: 1 1 12rem;
+		gap: 0.2rem;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--tenue);
+	}
+	.cobro .claro {
+		padding: 0.5rem 0.6rem;
+		border: 1px solid var(--linea);
+		border-radius: 0.45rem;
+		background: var(--color-blanco);
+		color: var(--color-noche);
+		font-size: 0.95rem;
+		font-weight: 400;
+	}
+	.cobro .boton-linea {
+		width: auto;
+		padding-inline: 1.2rem;
+	}
+	.nota {
+		margin-top: 0.4rem;
+		font-size: 0.8rem;
+		color: var(--tenue);
 	}
 </style>

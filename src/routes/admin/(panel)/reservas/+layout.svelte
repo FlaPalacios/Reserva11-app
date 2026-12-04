@@ -24,8 +24,9 @@
 </div>
 
 <style>
+	/* Cada vista pone su propio ancho de lectura: el día necesita todo el que haya. */
 	.vistas {
-		max-width: 60rem;
+		max-width: 72rem;
 		margin-inline: auto;
 	}
 	.pestanas {

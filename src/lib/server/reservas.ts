@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, like, lt, lte, ne, notInArray, or, sql } from 'd
 import type { DB } from './db';
 import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
-import { adelantoDe, precioReserva } from '../dominio/precio';
+import { adelantoDe, MAX_TOTAL, precioReserva, soles } from '../dominio/precio';
 import { canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
 import {
 	ahoraLima,
@@ -485,8 +485,15 @@ export type DesdeAdmin = {
 	nombre: string;
 	telefono: string;
 	pagado: number; // céntimos
+	// Cobrar distinto en esta reserva. Sin esto manda la tarifa de la cancha.
+	total?: number; // céntimos
 	nota: string;
 };
+
+// Lo que el dueño escribe a mano para cobrar distinto. Cero vale: a veces la casa invita. Lo que
+// sale de la tarifa no pasa por aquí, que ya lo validaron las franjas de la cancha.
+const totalValido = (total: number) => Number.isInteger(total) && total >= 0 && total <= MAX_TOTAL;
+const TOTAL_FUERA = { error: `Lo que cobras por una reserva va entre S/ 0.00 y ${soles(MAX_TOTAL)}.` };
 
 // Reserva manual (nace confirmada, con boleta) o bloqueo de horario. El admin puede registrar horas ya iniciadas.
 export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resultado<{ codigo: string }> {
@@ -518,8 +525,11 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 	if (r.telefono && !/^9\d{8}$/.test(r.telefono)) return { error: 'El celular debe tener 9 dígitos y empezar con 9.' };
 	const cancha = delComplejo.find((x) => x.id === elegidas[0])!;
 	if (r.esGrande && !cancha.grupoGrande) return { error: 'Esa cancha no se alquila como grande.' };
-	const total = await precioDe(db, c, r.inicio, r.fin, r.esGrande);
-	if (total === null) return HORARIO_INVALIDO;
+	const tarifa = await precioDe(db, c, r.inicio, r.fin, r.esGrande);
+	if (tarifa === null) return HORARIO_INVALIDO;
+	// La tarifa de la cancha es lo normal; el dueño puede cobrar otra cosa en esta reserva.
+	const total = r.total ?? tarifa;
+	if (r.total !== undefined && !totalValido(total)) return TOTAL_FUERA;
 	if (!Number.isInteger(r.pagado) || r.pagado < 0 || r.pagado > total)
 		return { error: 'El monto a cuenta debe estar entre 0 y el total.' };
 
@@ -639,6 +649,61 @@ export async function cerrarReserva(db: DB, c: Complejo, id: number, cierre: Cie
 		cerrada = filas.length > 0;
 	});
 	return cerrada ? { ok: true } : { error: 'Esta reserva ya no admite esa acción.' };
+}
+
+// Quita bloqueos del calendario, varios de una. Solo bloqueos: una reserva de verdad se cierra
+// desde su ficha, donde el dueño ve de quién es antes de tocarla.
+export async function quitarBloqueos(db: DB, c: Complejo, ids: number[]): Resultado<{ quitados: number }> {
+	const limpios = [...new Set(ids)].filter(idValido);
+	if (!limpios.length) return { error: 'No hay ningún bloqueo marcado.' };
+
+	let quitados = 0;
+	await db.transaction(async (tx) => {
+		const filas = await tx
+			.update(reservas)
+			.set({ estado: 'cancelada' })
+			.where(
+				and(
+					eq(reservas.complejoId, c.id),
+					inArray(reservas.id, limpios),
+					eq(reservas.estado, 'bloqueo')
+				)
+			)
+			.returning({ id: reservas.id });
+		await apagarBloquesDe(tx, filas);
+		quitados = filas.length;
+	});
+	return quitados ? { quitados } : { error: 'Esos bloqueos ya no están.' };
+}
+
+// Cobrar distinto en una reserva que ya existe: cambia lo que paga esta, no la tarifa de la
+// cancha. Lo que ya está a cuenta no se puede desaparecer bajando el total.
+// shortcut: una vez jugada la hora, el monto ya no se corrige; se arregla a mano en la base. Abrirlo
+// pide decidir qué pasa con la caja del día, y eso recién se ve en la pantalla de análisis.
+export async function cambiarTotal(db: DB, c: Complejo, id: number, total: number): Resultado<{ ok: true }> {
+	const r = await reservaAdmin(db, c, id);
+	// Una vencida perdió sus bloques y una pasada ya se jugó: en las dos, mover la plata es
+	// reescribir algo cerrado.
+	if (!r || !['confirmada', 'pendiente', 'por_verificar'].includes(r.estado) || r.fin < ahoraLima())
+		return { error: 'Esta reserva ya no admite esa acción.' };
+	if (!totalValido(total)) return TOTAL_FUERA;
+	if (total < r.pagado) return { error: `Ya tiene ${soles(r.pagado)} a cuenta: no puedes cobrar menos.` };
+
+	// El adelanto va con el total: si no, al confirmar una de la web se cobraría el adelanto viejo
+	// y el saldo saldría en negativo. Si algo cambió entre la lectura y el update, no se toca nada.
+	const filas = await db
+		.update(reservas)
+		.set({ total, adelanto: adelantoDe(total, c.porcentajeAdelanto) })
+		.where(
+			and(
+				eq(reservas.id, id),
+				eq(reservas.complejoId, c.id),
+				eq(reservas.total, r.total),
+				eq(reservas.pagado, r.pagado)
+			)
+		)
+		.returning({ id: reservas.id });
+	return filas.length ? { ok: true } : { error: 'Esta reserva ya no admite esa acción.' };
 }
 
 // Alarga una confirmada. El saldo crece con el precio de los bloques nuevos.

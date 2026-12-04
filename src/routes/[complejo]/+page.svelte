@@ -1071,8 +1071,9 @@
 	.calendario .celda {
 		position: relative;
 		aspect-ratio: 1.8 / 1;
-		min-height: 2.6rem;
-		max-height: 4.25rem;
+		/* Compacto como en el panel, con el mismo piso: 2.6rem es lo que necesita el dedo. */
+		min-height: max(var(--alto-celda), 2.6rem);
+		max-height: max(var(--alto-celda), 2.6rem);
 	}
 	.en-punto {
 		margin-top: 0.35rem;

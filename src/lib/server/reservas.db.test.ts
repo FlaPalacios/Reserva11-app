@@ -5,12 +5,14 @@ import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from './db/schema.ts';
 import {
+	cambiarTotal,
 	cerrarReserva,
 	confirmarReserva,
 	crearDesdeAdmin,
 	crearReserva,
 	desconfirmarReserva,
 	marcarPagada,
+	quitarBloqueos,
 	reservasDeLaWeb,
 	type Complejo
 } from './reservas.ts';
@@ -454,3 +456,139 @@ describe('lo que se le cobra a la cancha', () => {
 		expect(await reservasDeLaWeb(db, complejo, '2026-02')).toBe(0);
 	});
 });
+
+describe('cobrar distinto', () => {
+	// La tarifa de prueba son S/ 50 la hora, así que una hora sale 5000 céntimos.
+	const anotar = (extra: Partial<Parameters<typeof crearDesdeAdmin>[2]> = {}) =>
+		crearDesdeAdmin(db, complejo, {
+			tipo: 'manual',
+			canchaIds: [1],
+			esGrande: false,
+			inicio: a('14:00'),
+			fin: a('15:00'),
+			nombre: 'Equipo del barrio',
+			telefono: '',
+			pagado: 0,
+			nota: '',
+			...extra
+		});
+
+	it('sin monto propio cobra la tarifa de la cancha', async () => {
+		await anotar();
+		const [r] = await db.select({ total: schema.reservas.total }).from(schema.reservas);
+		expect(r.total).toBe(5000);
+	});
+
+	it('con monto propio cobra ese y no el de la tarifa', async () => {
+		await anotar({ total: 3000, pagado: 1500 });
+		const [r] = await db.select({ total: schema.reservas.total }).from(schema.reservas);
+		expect(r.total).toBe(3000);
+	});
+
+	it('el adelanto no puede pasarse del monto propio', async () => {
+		expect(await anotar({ total: 3000, pagado: 4000 })).toEqual({ error: expect.any(String) });
+	});
+
+	it('no acepta un monto imposible', async () => {
+		expect(await anotar({ total: -100 })).toEqual({ error: expect.any(String) });
+		expect(await anotar({ total: 400_001 })).toEqual({ error: expect.any(String) });
+	});
+
+	// El tope es por reserva entera, no por hora: cuatro horas caras no pueden quedar fuera.
+	it('una reserva larga a tarifa alta sigue entrando', async () => {
+		await db.update(schema.tarifas).set({ precioMedia: 30000 });
+		expect(await anotar({ fin: a('18:00') })).toEqual({ codigo: expect.any(String) });
+	});
+
+	it('cambia lo que cobra una reserva que ya existe', async () => {
+		await anotar({ pagado: 2000 });
+		const id = await laUnica();
+		expect(await cambiarTotal(db, complejo, id, 6000)).toEqual({ ok: true });
+		const [r] = await db.select({ total: schema.reservas.total }).from(schema.reservas);
+		expect(r.total).toBe(6000);
+	});
+
+	// El adelanto está guardado: si no acompaña al total, confirmar una de la web cobra el adelanto
+	// viejo y la boleta muestra un saldo negativo.
+	it('el adelanto acompaña al monto nuevo', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		expect(await cambiarTotal(db, complejo, id, 3000)).toEqual({ ok: true });
+		const [r] = await db
+			.select({ total: schema.reservas.total, adelanto: schema.reservas.adelanto })
+			.from(schema.reservas);
+		expect(r).toEqual({ total: 3000, adelanto: 1500 });
+	});
+
+	it('una hora que ya se jugó no cambia de monto', async () => {
+		await anotar({ inicio: a('09:00'), fin: a('09:30') });
+		expect(await cambiarTotal(db, complejo, await laUnica(), 3000)).toEqual({
+			error: expect.any(String)
+		});
+	});
+
+	it('no deja cobrar menos de lo que ya está a cuenta', async () => {
+		await anotar({ pagado: 2000 });
+		const id = await laUnica();
+		expect(await cambiarTotal(db, complejo, id, 1000)).toEqual({ error: expect.any(String) });
+	});
+
+	it('una cancelada ya no cambia de monto', async () => {
+		await anotar();
+		const id = await laUnica();
+		await cerrarReserva(db, complejo, id, 'cancelar');
+		expect(await cambiarTotal(db, complejo, id, 6000)).toEqual({ error: expect.any(String) });
+	});
+});
+
+describe('quitar bloqueos', () => {
+	const bloquear = (canchaIds: number[]) =>
+		crearDesdeAdmin(db, complejo, {
+			tipo: 'bloqueo',
+			canchaIds,
+			esGrande: false,
+			inicio: a('14:00'),
+			fin: a('15:00'),
+			nombre: '',
+			telefono: '',
+			pagado: 0,
+			nota: 'Mantenimiento'
+		});
+
+	it('libera el horario que tenía tomado', async () => {
+		await bloquear([1, 2]);
+		const id = await laUnica();
+		expect(await quitarBloqueos(db, complejo, [id])).toEqual({ quitados: 1 });
+		const activos = await db
+			.select()
+			.from(schema.reservaBloques)
+			.where(eq(schema.reservaBloques.activa, true));
+		expect(activos).toHaveLength(0);
+		// Y el horario vuelve a alquilarse.
+		expect(await reservar(1, '14:00', '15:00')).toEqual({ codigo: expect.any(String) });
+	});
+
+	// Una reserva de verdad se cierra desde su ficha, donde el dueño ve de quién es.
+	it('no toca una reserva que no es bloqueo', async () => {
+		await reservar(1, '14:00', '15:00');
+		const id = await laUnica();
+		expect(await quitarBloqueos(db, complejo, [id])).toEqual({ error: expect.any(String) });
+		expect((await estadoAhora(id)).estado).toBe('pendiente');
+	});
+
+	it('ignora ids que no son de este complejo', async () => {
+		await bloquear([1]);
+		expect(await quitarBloqueos(db, { ...complejo, id: 2 }, [await laUnica()])).toEqual({
+			error: expect.any(String)
+		});
+	});
+});
+
+// Igual que el `estadoDe` de más arriba, pero disponible para estos dos bloques.
+const estadoAhora = async (id: number) => {
+	const [r] = await db
+		.select({ estado: schema.reservas.estado })
+		.from(schema.reservas)
+		.where(eq(schema.reservas.id, id));
+	return r;
+};

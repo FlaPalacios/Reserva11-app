@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { DB } from './db';
 import { canchas, reservaBloques, tarifas } from './db/schema';
 import { idValido, type Complejo } from './reservas';
+import { MAX_PRECIO, MIN_PRECIO } from '../dominio/precio';
 import { TAMANOS, type Tamano } from '../dominio/tamano';
 import { esHora } from '../dominio/tiempo';
 
@@ -11,9 +12,6 @@ type Resultado<T> = Promise<T | { error: string }>;
 // el panel se banca sin volverse un formulario de oficina.
 const MAX_CANCHAS = 12;
 const MAX_FRANJAS = 8;
-// Un sol la hora de piso y mil de techo: fuera de ahí es un dedo que se resbaló al teclear.
-const MIN_PRECIO = 100;
-const MAX_PRECIO = 100_000;
 
 export const listarCanchas = (db: DB, c: Complejo) =>
 	db.select().from(canchas).where(eq(canchas.complejoId, c.id)).orderBy(canchas.orden);

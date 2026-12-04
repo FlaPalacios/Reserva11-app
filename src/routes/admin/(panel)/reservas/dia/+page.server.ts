@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { contexto } from '#lib/server/admin.ts';
 import { canchas, tarifas } from '#lib/server/db/schema.ts';
-import { agenda, crearDesdeAdmin } from '#lib/server/reservas.ts';
+import { agenda, crearDesdeAdmin, quitarBloqueos } from '#lib/server/reservas.ts';
 import { ahoraLima, esFecha } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals }) => {
+	crear: async ({ request, locals }) => {
 		const { db, complejo } = await contexto(locals);
 		const f = await request.formData();
 		const texto = (campo: string) => String(f.get(campo) ?? '').trim();
@@ -35,8 +35,17 @@ export const actions: Actions = {
 			nombre: texto('nombre'),
 			telefono: texto('telefono').replace(/\D/g, ''),
 			pagado: Math.round(Number(texto('pagado') || 0) * 100),
+			// Vacío quiere decir "lo que dice la tarifa"; con monto, se cobra eso en esta reserva.
+			total: texto('total') === '' ? undefined : Math.round(Number(texto('total')) * 100),
 			nota: texto('nota')
 		});
+		return 'error' in r ? fail(400, r) : { ok: true };
+	},
+
+	desbloquear: async ({ request, locals }) => {
+		const { db, complejo } = await contexto(locals);
+		const ids = (await request.formData()).getAll('id').map(Number);
+		const r = await quitarBloqueos(db, complejo, ids);
 		return 'error' in r ? fail(400, r) : { ok: true };
 	}
 };

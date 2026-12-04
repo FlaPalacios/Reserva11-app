@@ -22,6 +22,9 @@
 	   el mouse por encima. */
 	--bloque-libre: #ededed;
 	--bloque-hover: #d1d1d1;
+	/* Alto de media hora en los calendarios. Compacto es lo que viene puesto; la pantalla de
+	   configuración lo cambia a mediano o grande sin tocar ningún otro número. */
+	--alto-celda: 2.1rem;
 }
 
 body {
