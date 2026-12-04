@@ -57,7 +57,7 @@
 			<Celular hora="8:12">
 				<div class="app">
 					<header class="techo">
-						<span class="marca">Toto Gol</span>
+						<span class="marca">Arena 11</span>
 						<span class="dia">sáb 5 dic</span>
 					</header>
 
@@ -86,7 +86,7 @@
 
 					{#if visto(3) && !visto(5)}
 						<div class="yape">
-							<p class="yape-de">Yape a Toto Gol</p>
+							<p class="yape-de">Yape a Arena 11</p>
 							<p class="yape-monto marcador">S/ 30.00</p>
 							<p class="yape-op">Operación 04821993</p>
 						</div>

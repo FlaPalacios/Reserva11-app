@@ -1,31 +1,46 @@
 <script lang="ts">
-	// El celular del dueño un día cualquiera: los mensajes caen uno tras otro y nadie los contesta.
-	// Arranca recién cuando la escena se ve, para que no termine antes de que alguien baje hasta aquí.
-	import { onMount } from 'svelte';
+	// El celular del dueño un día cualquiera: los mensajes caen uno tras otro, nadie los contesta y
+	// la escena vuelve a empezar. Arranca recién cuando se ve, para que no termine antes de que
+	// alguien baje hasta aquí.
+	import { onDestroy, onMount } from 'svelte';
 	import Celular from './Celular.svelte';
 	import { alVerse } from '#lib/revelar.ts';
 
-	let vivo = $state(false);
 	// Los chats se esconden solo si hay navegador que los vaya a animar: sin JavaScript la
 	// escena se ve completa y quieta, no vacía.
 	let conJs = $state(false);
+	let visibles = $state(0);
+	let giroX = $state(0);
+	let giroY = $state(0);
+	let reloj: ReturnType<typeof setTimeout> | undefined;
+
 	onMount(() => (conJs = true));
+	onDestroy(() => clearTimeout(reloj));
+
+	const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	const CHATS = [
 		{
-			de: 'Carlos Quispe',
-			iniciales: 'CQ',
+			de: 'David Cruz',
+			iniciales: 'DC',
 			texto: 'Hermano, ¿hay cancha mañana a las 8?',
 			hora: '11:40 p.m.',
 			sinLeer: 1
 		},
 		{
-			de: 'Jorge Mamani',
-			iniciales: 'JM',
+			de: 'Jorgito',
+			iniciales: 'JO',
 			texto: '3 llamadas perdidas',
 			hora: '7:15 a.m.',
 			sinLeer: 3,
 			llamada: true
+		},
+		{
+			de: 'Tío Balta',
+			iniciales: 'TB',
+			texto: '¿Me guardas la cancha 2 el domingo temprano?',
+			hora: '8:02 a.m.',
+			sinLeer: 5
 		},
 		{
 			de: 'Los Pumas FC',
@@ -42,52 +57,107 @@
 			sinLeer: 4
 		}
 	];
+
+	// Uno cada 0.9 s; con los cinco adentro el celular se queda 7 s así y la noche vuelve a empezar.
+	// shortcut: el ciclo sigue corriendo cuando la escena queda fuera de pantalla; pausarlo con otro
+	// observador si llega a pesar en celulares viejos.
+	function seguir(espera: number) {
+		reloj = setTimeout(() => {
+			// Con la pestaña escondida la vuelta no se gasta: la escena espera a que vuelvan.
+			if (document.hidden) return seguir(espera);
+			visibles = visibles >= CHATS.length ? 0 : visibles + 1;
+			seguir(visibles >= CHATS.length ? 7000 : 900);
+		}, espera);
+	}
+
+	function arrancar() {
+		if (reloj) return;
+		if (quieto()) {
+			visibles = CHATS.length;
+			return;
+		}
+		seguir(400);
+	}
+
+	// El celular se inclina hacia donde está el mouse. Con dedo no: el toque ya mueve la página.
+	function inclinar(e: PointerEvent) {
+		if (e.pointerType !== 'mouse' || quieto()) return;
+		const caja = e.currentTarget as HTMLElement;
+		const { top, left, width, height } = caja.getBoundingClientRect();
+		giroX = ((e.clientY - top) / height - 0.5) * -7;
+		giroY = ((e.clientX - left) / width - 0.5) * 7;
+	}
+
+	function enderezar() {
+		giroX = 0;
+		giroY = 0;
+	}
 </script>
 
-<div class="escenario" use:alVerse={() => (vivo = true)}>
-	<Celular hora="11:41">
-		<div class="app" class:conJs class:vivo>
-			<header class="techo">
-				<p class="titulo">Mensajes</p>
-				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-					<circle cx="10.5" cy="10.5" r="6.2" />
-					<path d="M15.2 15.2 20 20" />
-				</svg>
-			</header>
+<!-- La escena entera es decoración: el marco del celular ya va con aria-hidden, y la inclinación
+	 no agrega nada que un teclado tenga que alcanzar. -->
+<div
+	class="escenario"
+	role="presentation"
+	onpointermove={inclinar}
+	onpointerleave={enderezar}
+	use:alVerse={arrancar}
+>
+	<div
+		class="inclina"
+		style:transform={giroX || giroY
+			? `perspective(900px) rotateX(${giroX}deg) rotateY(${giroY}deg)`
+			: undefined}
+	>
+		<Celular hora="11:41">
+			<div class="app" class:conJs>
+				<header class="techo">
+					<p class="titulo">Mensajes</p>
+					<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+						<circle cx="10.5" cy="10.5" r="6.2" />
+						<path d="M15.2 15.2 20 20" />
+					</svg>
+				</header>
 
-			<ul class="chats">
-				{#each CHATS as c, i (c.de)}
-					<li style:--turno="{0.35 + i * 0.75}s">
-						<span class="foto" aria-hidden="true">{c.iniciales}</span>
-						<span class="texto">
-							<span class="de">{c.de}</span>
-							<span class="ultimo" class:llamada={c.llamada}>
-								{#if c.llamada}
-									<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-										<path d="M6.5 4.2 9 7.4l-1.9 2a12 12 0 0 0 5.5 5.5l2-1.9 3.2 2.5-1.4 2.4a2 2 0 0 1-2.2.9C9.6 17.4 5 12.8 3.4 7.3a2 2 0 0 1 .9-2.2z" />
-										<path d="m15.5 4.5 4.5 4.5M20 4.5 15.5 9" />
-									</svg>
-								{/if}
-								<span class="recorte">{c.texto}</span>
+				<ul class="chats">
+					{#each CHATS as c, i (c.de)}
+						<li class:puesto={i < visibles}>
+							<span class="foto" aria-hidden="true">{c.iniciales}</span>
+							<span class="texto">
+								<span class="de">{c.de}</span>
+								<span class="ultimo" class:llamada={c.llamada}>
+									{#if c.llamada}
+										<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+											<path d="M6.5 4.2 9 7.4l-1.9 2a12 12 0 0 0 5.5 5.5l2-1.9 3.2 2.5-1.4 2.4a2 2 0 0 1-2.2.9C9.6 17.4 5 12.8 3.4 7.3a2 2 0 0 1 .9-2.2z" />
+											<path d="m15.5 4.5 4.5 4.5M20 4.5 15.5 9" />
+										</svg>
+									{/if}
+									<span class="recorte">{c.texto}</span>
+								</span>
 							</span>
-						</span>
-						<span class="costado">
-							<span class="hora">{c.hora}</span>
-							<span class="sinLeer">{c.sinLeer}</span>
-						</span>
-					</li>
-				{/each}
-			</ul>
+							<span class="costado">
+								<span class="hora">{c.hora}</span>
+								<span class="sinLeer">{c.sinLeer}</span>
+							</span>
+						</li>
+					{/each}
+				</ul>
 
-			<p class="nadie">Sin responder</p>
-		</div>
-	</Celular>
+				<p class="nadie" class:puesto={visibles >= CHATS.length}>Sin responder</p>
+			</div>
+		</Celular>
+	</div>
 </div>
 
 <style>
 	.escenario {
 		display: flex;
 		justify-content: center;
+		/* Margen para que la inclinación no roce el texto de al lado. */
+		padding: 0.75rem;
+	}
+	.inclina {
+		transition: transform 0.25s ease-out;
 	}
 	.app {
 		display: grid;
@@ -125,9 +195,10 @@
 	.conJs .chats li {
 		opacity: 0;
 	}
-	.vivo .chats li {
+	/* Al quitar y volver a poner la clase, la animación vuelve a correr: eso es el ciclo. */
+	.conJs .chats li.puesto {
 		opacity: 1;
-		animation: llegar 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) var(--turno) backwards;
+		animation: llegar 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 	}
 	@keyframes llegar {
 		from {
@@ -215,9 +286,9 @@
 	.conJs .nadie {
 		opacity: 0;
 	}
-	.vivo .nadie {
+	.conJs .nadie.puesto {
 		opacity: 1;
-		animation: asomar 0.6s ease-out 3.6s backwards;
+		animation: asomar 0.6s ease-out backwards;
 	}
 	@keyframes asomar {
 		from {
@@ -229,12 +300,12 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.inclina {
+			transition: none;
+		}
 		.conJs .chats li,
 		.conJs .nadie {
 			opacity: 1;
-		}
-		.vivo .chats li,
-		.vivo .nadie {
 			animation: none;
 		}
 	}

@@ -43,7 +43,8 @@
 		background: linear-gradient(150deg, var(--color-cafe), var(--color-noche) 60%);
 		box-shadow:
 			0 0 0 1px color-mix(in srgb, var(--color-niebla) 22%, transparent),
-			0 18px 40px color-mix(in srgb, var(--color-noche) 45%, transparent);
+			0 10px 20px color-mix(in srgb, var(--color-noche) 20%, transparent),
+			0 28px 60px color-mix(in srgb, var(--color-noche) 42%, transparent);
 	}
 	.isla {
 		position: absolute;

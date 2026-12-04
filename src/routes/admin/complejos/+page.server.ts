@@ -10,9 +10,14 @@ import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const { db } = await soloSuper(locals);
+	const { db, admin } = await soloSuper(locals);
 	const mes = ahoraLima().slice(0, 7);
-	return { mes, canchas: await resumenSaas(db, mes), duenos: await duenosPorCancha(db) };
+	return {
+		mes,
+		correo: admin.email,
+		canchas: await resumenSaas(db, mes),
+		duenos: await duenosPorCancha(db)
+	};
 };
 
 const existe = async (db: DB, id: number) => {

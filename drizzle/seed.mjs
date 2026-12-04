@@ -56,7 +56,7 @@ const reservas = [
 const ahora = ahoraLima;
 const sql = [
 	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
-   VALUES (1, 'totogol', 'Toto Gol Soccer Club', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
+   VALUES (1, 'totogol', 'Arena 11', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
    'Tres canchas de grass sintetico con techo e iluminacion, vestuarios y estacionamiento. Abierto todos los dias de 9 de la manana a 11 de la noche.',
    'https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8', '-13.524206,-71.944457',
    'techo,luz,vestuarios,estacionamiento,balon,chalecos',

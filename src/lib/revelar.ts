@@ -32,3 +32,26 @@ export function alVerse(nodo: HTMLElement, alEntrar: () => void) {
 	mirón.observe(nodo);
 	return { destroy: () => mirón.disconnect() };
 }
+
+// Línea de avance del encabezado: qué parte de la página quedó arriba. Se vuelve a medir en cada
+// scroll en vez de sumar, así baja sola cuando el visitante sube.
+export function progreso(nodo: HTMLElement) {
+	// El alto se guarda aparte: leerlo en cada scroll obliga al navegador a recalcular la página.
+	let total = 0;
+	const pintar = () => {
+		nodo.style.setProperty('--avance', String(total > 0 ? Math.min(1, scrollY / total) : 0));
+	};
+	const medir = () => {
+		total = document.documentElement.scrollHeight - innerHeight;
+		pintar();
+	};
+	medir();
+	addEventListener('scroll', pintar, { passive: true });
+	addEventListener('resize', medir);
+	return {
+		destroy: () => {
+			removeEventListener('scroll', pintar);
+			removeEventListener('resize', medir);
+		}
+	};
+}

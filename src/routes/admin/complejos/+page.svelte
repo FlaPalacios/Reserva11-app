@@ -18,7 +18,11 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<BarraPanel titulo="Reserva11" quien="Cuenta de administración">
+<BarraPanel
+	titulo="Reserva11"
+	chip="Super Admin"
+	cuenta={{ nombre: data.correo, rol: 'Cuenta de Reserva11' }}
+>
 	{#snippet nav()}
 		<a href="/admin/complejos" aria-current="page">Complejos</a>
 	{/snippet}

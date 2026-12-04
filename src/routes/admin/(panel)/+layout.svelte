@@ -22,7 +22,8 @@
 
 <BarraPanel
 	titulo={data.complejo.nombre}
-	quien={data.esSuper ? 'Entraste como Reserva11' : data.admin}
+	chip={data.esSuper ? 'Super Admin' : undefined}
+	cuenta={{ nombre: data.admin, rol: data.esSuper ? 'Cuenta de Reserva11' : 'Dueño de la cancha' }}
 >
 	{#snippet nav()}
 		{#each secciones as s (s.href)}

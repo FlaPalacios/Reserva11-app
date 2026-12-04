@@ -6,21 +6,46 @@
 
 	let {
 		titulo,
-		quien,
+		chip,
+		cuenta,
 		nav,
 		pie,
 		children
-	}: { titulo: string; quien: string; nav: Snippet; pie: Snippet; children: Snippet } = $props();
+	}: {
+		titulo: string;
+		chip?: string;
+		cuenta: { nombre: string; rol: string };
+		nav: Snippet;
+		pie: Snippet;
+		children: Snippet;
+	} = $props();
+
+	// Dos letras para el redondo. Mientras la cuenta sea un correo, el nombre es lo que va antes
+	// de la arroba: "flavio.palacios" da FP y "admin" da AD.
+	function dosLetras(nombre: string) {
+		const local = nombre.split('@')[0];
+		const partes = local.split(/[.\s_-]+/).filter(Boolean);
+		const letras = partes.length > 1 ? partes[0][0] + partes[1][0] : local.slice(0, 2);
+		return letras.toUpperCase() || '?';
+	}
 </script>
 
 <div class="panel">
 	<header class="fondo-cafe barra">
-		<div>
+		<div class="techo">
 			<p class="marcador text-xl">{titulo}</p>
-			<p class="quien">{quien}</p>
+			{#if chip}<span class="chip">{chip}</span>{/if}
 		</div>
 
 		<nav aria-label="Secciones">{@render nav()}</nav>
+
+		<div class="cuenta">
+			<span class="avatar marcador" aria-hidden="true">{dosLetras(cuenta.nombre)}</span>
+			<span class="quien">
+				<strong>{cuenta.nombre}</strong>
+				<small>{cuenta.rol}</small>
+			</span>
+		</div>
 
 		<div class="pie">{@render pie()}</div>
 	</header>
@@ -37,11 +62,56 @@
 		gap: 0.9rem;
 		padding: 0.9rem 1rem;
 	}
+	.techo {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.chip {
+		padding: 0.15rem 0.5rem;
+		border-radius: 1rem;
+		background: var(--color-sol);
+		color: var(--color-noche);
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	/* Quién está adentro, pegado a sus enlaces: el correo largo se corta, no empuja la barra. */
+	.cuenta {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+		padding-top: 0.9rem;
+		border-top: 1px solid color-mix(in srgb, var(--color-niebla) 18%, transparent);
+	}
+	.avatar {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 2.3rem;
+		height: 2.3rem;
+		border-radius: 50%;
+		background: var(--color-sol);
+		color: var(--color-noche);
+		font-size: 0.85rem;
+	}
 	.quien {
-		margin-top: 0.15rem;
-		font-size: 0.78rem;
+		display: grid;
+		min-width: 0;
+	}
+	.quien strong {
+		font-size: 0.85rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.quien small {
+		font-size: 0.72rem;
 		opacity: 0.75;
-		overflow-wrap: anywhere;
 	}
 	nav {
 		display: flex;
@@ -98,11 +168,13 @@
 			display: grid;
 			grid-template-columns: 14rem minmax(0, 1fr);
 		}
+		/* Columna en vez de cuadrícula: así la cuenta y sus enlaces caen al pie de la barra. */
 		.barra {
 			position: sticky;
 			top: 0;
+			display: flex;
+			flex-direction: column;
 			align-self: start;
-			align-content: start;
 			height: 100dvh;
 			padding: 1.4rem 1rem;
 		}
@@ -110,9 +182,12 @@
 			flex-direction: column;
 			gap: 0.15rem;
 		}
+		.cuenta {
+			margin-top: auto;
+		}
 		.pie {
 			flex-direction: column;
-			margin-top: auto;
+			margin-top: 0;
 			gap: 0.5rem;
 		}
 		.pie :global(form button) {

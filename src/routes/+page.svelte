@@ -1,13 +1,13 @@
 <script lang="ts">
 	import Icono from '#lib/Icono.svelte';
-	import Balon from '#lib/landing/Balon.svelte';
 	import DiaWhatsapp from '#lib/landing/DiaWhatsapp.svelte';
 	import FlujoReserva from '#lib/landing/FlujoReserva.svelte';
-	import { alVerse, revelar } from '#lib/revelar.ts';
+	import { alVerse, progreso, revelar } from '#lib/revelar.ts';
 	import logo from '#lib/assets/logo.webp';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
 	import canchaNoche from '#lib/assets/cancha-noche.webp';
 	import jugador from '#lib/assets/jugador.webp';
+	import toko from '#lib/assets/toko-contacto.webp';
 	import pantallas from '#lib/assets/pantallas.webp';
 	import { DIBUJO } from '#lib/dibujos.ts';
 	import { TAMANO, TAMANOS } from '#lib/dominio/tamano.ts';
@@ -121,6 +121,7 @@
 			<a class="boton-sol compacto" href={QUIERO} target="_blank" rel="noopener">Escríbeme</a>
 		</nav>
 	</div>
+	<div class="avance" use:progreso aria-hidden="true"></div>
 </header>
 
 <main>
@@ -141,7 +142,7 @@
 			<div class="demo" aria-hidden="true">
 				<div class="demo-techo">
 					<span>Hoy</span>
-					<span>Toto Gol</span>
+					<span>Arena 11</span>
 				</div>
 				<div class="rejilla">
 					{#each Array(24) as _, i (i)}
@@ -210,7 +211,7 @@
 						<p class="burbuja entra">¿Hay cancha mañana a las 8?</p>
 						<p class="burbuja sale">
 							Mira los horarios libres y separa el tuyo:<br /><span class="enlace"
-								>reserva11.com/totogol</span
+								>reserva11.com/arena11</span
 							>
 						</p>
 					</div>
@@ -221,7 +222,6 @@
 	</section>
 
 	<section id="como-reserva" class="ancho bloque">
-		<div class="adorno" aria-hidden="true"><Balon gira /></div>
 		<h2 class="marcador" use:revelar>Así reserva tu jugador</h2>
 		<p class="entrada" use:revelar={80}>
 			De los dos lados a la vez: lo que toca él en su celular y lo que te aparece a ti en el panel.
@@ -301,14 +301,16 @@
 	</section>
 
 	<section id="contacto" class="cierre">
-		<div class="adorno adorno-cierre" aria-hidden="true"><Balon /></div>
-		<div class="ancho bloque" use:revelar>
-			<h2 class="marcador">Hablemos de tu cancha</h2>
-			<p class="bajada">
-				Escríbeme, me cuentas cómo alquilas hoy y te armo tu página con tus horarios y tus precios.
-				Si no te sirve, no pagas nada.
-			</p>
-			<a class="boton-sol" href={QUIERO} target="_blank" rel="noopener">Escribir por WhatsApp</a>
+		<div class="ancho bloque cierre-grid" use:revelar>
+			<div>
+				<h2 class="marcador">Hablemos de tu cancha</h2>
+				<p class="bajada">
+					Escríbeme, me cuentas cómo alquilas hoy y te armo tu página con tus horarios y tus
+					precios. Si no te sirve, no pagas nada.
+				</p>
+				<a class="boton-sol" href={QUIERO} target="_blank" rel="noopener">Escribir por WhatsApp</a>
+			</div>
+			<img class="toko" src={toko} alt="" width="640" height="800" loading="lazy" />
 		</div>
 	</section>
 </main>
@@ -397,9 +399,10 @@
 		}
 	}
 	h2.marcador {
-		font-size: clamp(1.75rem, 6vw, 2.5rem);
+		font-size: clamp(1.9rem, 6.4vw, 2.75rem);
 	}
 	h3 {
+		font-size: 1.08rem;
 		font-weight: 700;
 	}
 
@@ -417,6 +420,13 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding-block: 0.6rem;
+	}
+	/* Cuánto de la página queda arriba. La acción `progreso` escribe --avance en cada scroll. */
+	.avance {
+		height: 3px;
+		background: var(--color-sol);
+		transform: scaleX(var(--avance, 0));
+		transform-origin: left;
 	}
 	.marca {
 		display: block;
@@ -473,8 +483,8 @@
 	.bajada {
 		margin-top: 1rem;
 		max-width: 46ch;
-		font-size: 1.05rem;
-		line-height: 1.5;
+		font-size: 1.15rem;
+		line-height: 1.55;
 	}
 	.golpe .boton-sol {
 		margin-top: 1.5rem;
@@ -483,7 +493,7 @@
 	/* 0.85 es lo mínimo que pasa 4.5 de contraste sobre la parte clara del cielo. Medido. */
 	.letra-chica {
 		margin-top: 0.75rem;
-		font-size: 0.85rem;
+		font-size: 0.92rem;
 		opacity: 0.85;
 	}
 
@@ -619,33 +629,6 @@
 		max-width: 40ch;
 	}
 
-	/* Balones de adorno: lejos del texto y sin tapar nada que se lea. */
-	#como-reserva,
-	.cierre {
-		position: relative;
-		overflow: hidden;
-	}
-	.adorno {
-		position: absolute;
-		top: 2rem;
-		right: -3rem;
-		width: 11rem;
-		height: 11rem;
-		color: var(--color-cafe);
-		opacity: 0.07;
-		pointer-events: none;
-	}
-	.adorno-cierre {
-		top: auto;
-		bottom: -3.5rem;
-		right: auto;
-		left: -3rem;
-		width: 14rem;
-		height: 14rem;
-		color: var(--color-noche);
-		opacity: 0.12;
-	}
-
 	/* Cómo funciona */
 	.franja-oscura {
 		background: linear-gradient(170deg, var(--color-cafe), var(--color-noche));
@@ -669,6 +652,7 @@
 	}
 	.pasos p {
 		margin-top: 0.25rem;
+		font-size: 1.05rem;
 		opacity: 0.85;
 	}
 
@@ -691,13 +675,13 @@
 	}
 	@media (min-width: 42rem) {
 		.escena {
-			grid-template-columns: 11rem 1fr;
-			gap: 2rem;
+			grid-template-columns: 15rem 1fr;
+			gap: 2.25rem;
 		}
 	}
 	.jugador {
 		width: 100%;
-		max-width: 10.5rem;
+		max-width: 15rem;
 		height: auto;
 	}
 	.pantallas {
@@ -781,6 +765,7 @@
 	}
 	.incluye p {
 		margin-top: 0.3rem;
+		font-size: 1.02rem;
 		color: var(--tenue);
 	}
 
@@ -788,6 +773,7 @@
 	.entrada {
 		margin-top: 0.75rem;
 		max-width: 48ch;
+		font-size: 1.08rem;
 		color: var(--tenue);
 	}
 	/* En el celular, el dibujo al costado del nombre: tres canchas apiladas a tamaño grande
@@ -878,7 +864,8 @@
 		border-bottom: 1px solid var(--linea);
 	}
 	.preguntas summary {
-		padding: 0.9rem 0.6rem;
+		padding: 0.95rem 0.6rem;
+		font-size: 1.05rem;
 		font-weight: 700;
 		cursor: pointer;
 		border-radius: 0.4rem;
@@ -891,16 +878,43 @@
 	.preguntas p {
 		padding-bottom: 1rem;
 		max-width: 60ch;
+		font-size: 1.02rem;
 		color: var(--tenue);
 	}
 
 	/* Cierre */
 	.cierre {
+		overflow: hidden;
 		background: var(--color-sol);
 		color: var(--color-noche);
 	}
 	.cierre .bajada {
 		opacity: 0.85;
+	}
+	.cierre-grid {
+		display: grid;
+		gap: 1.5rem;
+		align-items: center;
+	}
+	@media (min-width: 48rem) {
+		.cierre-grid {
+			grid-template-columns: minmax(0, 1fr) 19rem;
+			gap: 2.5rem;
+		}
+	}
+	/* Toko entra desde abajo del bloque amarillo, como si se asomara al borde de la cancha. La
+	   sombra detrás lo despega del fondo: su camiseta es del mismo amarillo. */
+	.toko {
+		width: 100%;
+		max-width: 17rem;
+		height: auto;
+		justify-self: center;
+		margin-bottom: -4.5rem;
+		background: radial-gradient(
+			closest-side,
+			color-mix(in srgb, var(--color-cafe) 16%, transparent),
+			transparent 85%
+		);
 	}
 	.cierre .boton-sol {
 		margin-top: 1.5rem;
