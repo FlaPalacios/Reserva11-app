@@ -108,7 +108,7 @@
 		padding: 1.1rem 1.25rem 1.25rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.8rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 
 	.campos {
@@ -125,18 +125,6 @@
 		font-size: 0.8rem;
 		font-weight: 600;
 		color: var(--tenue);
-	}
-	.claro {
-		padding: 0.5rem 0.6rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.45rem;
-		background: var(--color-blanco);
-		color: var(--color-noche);
-		font-size: 0.95rem;
-		font-weight: 400;
-	}
-	.claro:hover {
-		border-color: var(--borde-celda);
 	}
 	.campos .boton-linea {
 		width: auto;
@@ -178,6 +166,6 @@
 	}
 	.aviso.error {
 		margin-top: 0;
-		border-left-color: var(--color-cafe);
+		border-left-color: var(--borde-celda);
 	}
 </style>

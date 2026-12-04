@@ -72,6 +72,8 @@
 <style>
 	.panel {
 		min-height: 100dvh;
+		background: var(--papel);
+		color: var(--tinta);
 	}
 	.barra {
 		display: grid;

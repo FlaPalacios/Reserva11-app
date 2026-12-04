@@ -179,7 +179,7 @@
 		padding: 0.65rem 0.7rem;
 		border: 1px solid var(--borde-celda);
 		border-radius: 0.5rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 		font-size: 1rem;
 		font-weight: 400;
 	}
@@ -258,12 +258,12 @@
 			transform 0.18s ease;
 	}
 	.subir:hover .caja-subir {
-		border-color: var(--color-noche);
+		border-color: var(--tinta);
 		background: var(--linea);
 		transform: translateY(-2px);
 	}
 	.subir input:focus-visible + .caja-subir {
-		outline: 3px solid var(--color-noche);
+		outline: 3px solid var(--tinta);
 		outline-offset: 2px;
 	}
 	.subir.lleno .caja-subir {
@@ -301,11 +301,11 @@
 		font-weight: 600;
 	}
 	.aviso.error {
-		border-left: 3px solid var(--color-cafe);
-		background: var(--color-blanco);
+		border-left: 3px solid var(--borde-celda);
+		background: var(--superficie);
 	}
 	.aviso.bien {
 		border-left: 3px solid var(--color-sol);
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 </style>

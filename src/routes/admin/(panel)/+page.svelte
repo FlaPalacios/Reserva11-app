@@ -120,7 +120,7 @@
 	}
 	.cifras strong {
 		font-size: 1.35rem;
-		color: var(--color-noche);
+		color: var(--tinta);
 		margin-right: 0.3rem;
 	}
 
@@ -128,7 +128,7 @@
 		padding: 1.1rem 1.25rem 1.25rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.8rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 	.techo {
 		display: flex;
@@ -165,15 +165,12 @@
 		padding: 0.65rem 0.8rem;
 		border-radius: 0.55rem;
 		border-left: 3px solid var(--color-sol);
-		background: var(--color-niebla);
-		transition:
-			transform 0.16s ease,
-			background 0.16s ease;
+		background: var(--linea);
+		transition: transform 0.16s ease;
 	}
 	.pendientes a:hover,
 	.pendientes a:focus-visible {
 		transform: translateX(3px);
-		background: var(--linea);
 	}
 	.quien,
 	.plata {
@@ -242,7 +239,7 @@
 		padding: 0.3rem 0.55rem;
 		border-radius: 0.4rem;
 		border: 1px solid var(--borde-celda);
-		background: var(--bloque-libre);
+		background: var(--bloque-fondo);
 		font-size: 0.8rem;
 		font-weight: 600;
 		transition:
@@ -252,6 +249,7 @@
 	.hueco:hover,
 	.hueco:focus-visible {
 		background: var(--color-sol);
+		color: var(--color-noche);
 		border-color: var(--color-noche);
 	}
 	.lleno {

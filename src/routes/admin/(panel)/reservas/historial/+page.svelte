@@ -194,18 +194,18 @@
 			border-color 0.16s ease;
 	}
 	.filtros a:hover {
-		border-color: var(--color-cafe);
+		border-color: var(--borde-celda);
 	}
 	.filtros a[aria-current] {
-		background: var(--color-noche);
-		border-color: var(--color-noche);
-		color: var(--color-niebla);
+		background: var(--tinta);
+		border-color: var(--tinta);
+		color: var(--papel);
 	}
 	.cuantas {
 		padding: 0 0.35rem;
 		border-radius: 1rem;
 		background: var(--linea);
-		color: var(--color-noche);
+		color: var(--tinta);
 		font-size: 0.75rem;
 	}
 
@@ -226,7 +226,7 @@
 		padding: 0.45rem 0.55rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.45rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 		font-size: 0.95rem;
 	}
 	.rango .boton-linea {
@@ -236,7 +236,7 @@
 
 	.aviso {
 		padding: 0.7rem 0.9rem;
-		border-left: 3px solid var(--color-cafe);
+		border-left: 3px solid var(--borde-celda);
 		border-radius: 0.5rem;
 		background: var(--linea);
 		font-weight: 600;
@@ -249,11 +249,11 @@
 		padding: 1rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.75rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 	/* Lo que espera plata lleva el borde marcado: es lo que el dueño vino a resolver. */
 	.tarjeta.atender {
-		border-color: var(--color-cafe);
+		border-color: var(--borde-celda);
 	}
 	.cabeza {
 		display: flex;
@@ -291,6 +291,7 @@
 	}
 	.atender .chip {
 		background: var(--color-sol);
+		color: var(--color-noche);
 	}
 
 	.plata {
@@ -342,7 +343,7 @@
 		display: inline-block;
 		margin-top: 0.75rem;
 		padding: 0.55rem 0.8rem;
-		border: 1px solid var(--color-cafe);
+		border: 1px solid var(--borde-celda);
 		border-radius: 0.5rem;
 		font-size: 0.85rem;
 		font-weight: 600;
@@ -352,7 +353,7 @@
 	}
 	.enviar:hover,
 	.enviar:focus-visible {
-		background: var(--color-cafe);
-		color: var(--color-niebla);
+		background: var(--tinta);
+		color: var(--papel);
 	}
 </style>

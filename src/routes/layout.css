@@ -14,10 +14,16 @@
 }
 
 :root {
-	--linea: color-mix(in srgb, var(--color-cafe) 14%, var(--color-niebla));
-	--borde-celda: color-mix(in srgb, var(--color-cafe) 45%, var(--color-niebla));
+	/* El papel y la tinta de la pantalla. Todo lo gris sale de mezclarlos, y el panel en oscuro
+	   solo los cambia de lugar: ningún color nuevo. */
+	--papel: var(--color-niebla);
+	--tinta: var(--color-noche);
+	--superficie: var(--color-blanco);
+	--campo: var(--color-blanco);
+	--linea: color-mix(in srgb, var(--tinta) 14%, var(--papel));
+	--borde-celda: color-mix(in srgb, var(--tinta) 45%, var(--papel));
 	/* 70% deja 5.3:1 sobre el fondo; con 62% el texto chico no llegaba a 4.5:1. */
-	--tenue: color-mix(in srgb, var(--color-cafe) 70%, var(--color-niebla));
+	--tenue: color-mix(in srgb, var(--tinta) 70%, var(--papel));
 	/* Bloques del calendario del jugador, elegidos por Flavio: casi blanco, y gris claro al pasar
 	   el mouse por encima. */
 	--bloque-libre: #ededed;
@@ -26,8 +32,9 @@
 	   configuración lo cambia a mediano o grande sin tocar ningún otro número. */
 	--alto-celda: 2.8rem;
 	/* Franja de dos horas: lo justo para seguir la fila con la vista y no para verse como color. */
-	--franja: color-mix(in srgb, var(--color-cafe) 4%, transparent);
-	--franja-libre: color-mix(in srgb, var(--color-cafe) 4%, var(--color-blanco));
+	--franja: color-mix(in srgb, var(--tinta) 4%, transparent);
+	--franja-libre: color-mix(in srgb, var(--tinta) 4%, var(--color-blanco));
+	--bloque-fondo: var(--color-blanco);
 }
 
 body {
@@ -126,7 +133,7 @@ body {
 :is(.celda, .mitad).libre {
 	/* El fondo del bloque libre lo pone quien lo usa: blanco en el panel, casi blanco en el
 	   calendario del jugador, y un punto más oscuro dentro de una franja. */
-	background: var(--bloque-fondo, var(--color-blanco));
+	background: var(--bloque-fondo);
 	border-color: var(--borde-celda);
 }
 :is(.celda, .mitad).ocupado {
@@ -135,13 +142,13 @@ body {
 	color: var(--color-blanco);
 }
 :is(.celda, .mitad).confirmada {
-	background: var(--color-cafe);
-	border-color: var(--color-cafe);
-	color: var(--color-niebla);
+	background: var(--tinta);
+	border-color: var(--tinta);
+	color: var(--papel);
 }
 :is(.celda, .mitad).pendiente {
-	background: repeating-linear-gradient(135deg, var(--color-cafe) 0 2px, transparent 2px 7px);
-	border-color: var(--color-cafe);
+	background: repeating-linear-gradient(135deg, var(--tinta) 0 2px, transparent 2px 7px);
+	border-color: var(--tinta);
 }
 /* El jugador ya declaró su Yape: el dueño todavía tiene que revisarlo. */
 :is(.celda, .mitad).por_verificar {
@@ -152,7 +159,7 @@ body {
 :is(.celda, .mitad).bloqueo {
 	background: var(--tenue);
 	border-color: var(--tenue);
-	color: var(--color-niebla);
+	color: var(--papel);
 }
 :is(.celda, .mitad).pasado {
 	border-style: dashed;
@@ -161,6 +168,7 @@ body {
 :is(.celda, .mitad).elegido {
 	background: var(--color-sol);
 	border-color: var(--color-noche);
+	color: var(--color-noche);
 }
 
 /* Un bloque es una hora entera. Cuando la reserva entra o sale a y media, el cuadrado se parte en
@@ -185,7 +193,9 @@ body {
 .celda.partida > .abajo {
 	clip-path: polygon(0 0, 100% 100%, 0 100%);
 }
-/* La diagonal misma, para que las dos medias horas se lean como un corte y no como una sombra. */
+/* La diagonal misma, para que las dos medias horas se lean como un corte y no como una sombra.
+   El gris va escrito aquí y no en `--borde-celda`: con alto contraste ese borde se vuelve tinta y
+   la raya desaparecía encima de una reserva, que también es tinta. */
 .celda.partida::after {
 	content: '';
 	position: absolute;
@@ -193,7 +203,7 @@ body {
 	background: linear-gradient(
 		to bottom left,
 		transparent calc(50% - 0.5px),
-		var(--borde-celda) calc(50% - 0.5px) calc(50% + 0.5px),
+		color-mix(in srgb, var(--tinta) 45%, var(--papel)) calc(50% - 0.5px) calc(50% + 0.5px),
 		transparent calc(50% + 0.5px)
 	);
 }
@@ -211,7 +221,10 @@ body {
 }
 .celda.partida.texto-confirmada .rotulo,
 .celda.partida.texto-bloqueo .rotulo {
-	color: var(--color-niebla);
+	color: var(--papel);
+}
+.celda.partida.texto-por_verificar .rotulo {
+	color: var(--color-noche);
 }
 .celda.partida.texto-ocupado .rotulo {
 	color: var(--color-blanco);
@@ -266,4 +279,98 @@ body {
 /* Sobre el degradé oscuro el borde café no se ve. */
 .fondo-cafe .boton-linea {
 	border-color: color-mix(in srgb, var(--color-niebla) 45%, transparent);
+}
+
+/* Los campos del panel, iguales en todas sus pantallas; cada formulario solo decide si van en
+   bloque o en línea. Están aquí para que el tema oscuro los cambie en un solo sitio. */
+.claro,
+select {
+	padding: 0.5rem 0.6rem;
+	border: 1px solid var(--linea);
+	border-radius: 0.45rem;
+	background: var(--campo);
+	color: var(--tinta);
+	font-size: 0.95rem;
+	font-weight: 400;
+}
+.claro:hover,
+select:hover {
+	border-color: var(--borde-celda);
+}
+
+/* ---- Preferencias del panel ----
+   El hook las cuelga del <html> y solo en /admin, así que nada de esto llega a la web del
+   jugador. Vienen del servidor para que la pantalla salga ya como la dejó el dueño. */
+
+/* La letra se mide desde la raíz: así crecen a la vez todos los rem del panel. */
+html[data-texto='grande'] {
+	font-size: 106.25%;
+}
+html[data-texto='enorme'] {
+	font-size: 112.5%;
+}
+
+/* Lo que mide una hora en los calendarios. Sin `html` adelante, que la pantalla de
+   configuración los usa en su muestra para enseñar cómo queda antes de guardar. */
+[data-bloques='mediano'] {
+	--alto-celda: 3.5rem;
+}
+[data-bloques='grande'] {
+	--alto-celda: 4.4rem;
+}
+
+/* El panel en oscuro: el papel pasa a ser el negro de la marca y la tinta la niebla. Lo que va
+   sobre el amarillo sigue en negro, que para eso no se toca la paleta. Los grises van escritos
+   uno por uno porque un token que sale de otro se resuelve donde se declara, no donde se usa. */
+[data-tema='oscuro'] {
+	--papel: var(--color-noche);
+	--tinta: var(--color-niebla);
+	--superficie: var(--color-cafe);
+	--campo: color-mix(in srgb, var(--color-niebla) 10%, var(--color-noche));
+	--linea: color-mix(in srgb, var(--color-niebla) 18%, var(--color-cafe));
+	--borde-celda: color-mix(in srgb, var(--color-niebla) 45%, var(--color-cafe));
+	--tenue: color-mix(in srgb, var(--color-niebla) 70%, var(--color-cafe));
+	--bloque-fondo: color-mix(in srgb, var(--color-niebla) 8%, var(--color-cafe));
+	--bloque-hover: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
+	--franja: color-mix(in srgb, var(--color-niebla) 5%, transparent);
+	--franja-libre: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
+}
+/* La misma lista cuando el dueño lo deja a lo que diga su teléfono. CSS no deja reusar un bloque
+   dentro de una media query, y el servidor no sabe en qué está el teléfono.
+   shortcut: la lista oscura va dos veces, unificar si alguna vez se puede leer el tema del
+   sistema en el servidor o si se suma un tercer tema. */
+@media (prefers-color-scheme: dark) {
+	[data-tema='sistema'] {
+		--papel: var(--color-noche);
+		--tinta: var(--color-niebla);
+		--superficie: var(--color-cafe);
+		--campo: color-mix(in srgb, var(--color-niebla) 10%, var(--color-noche));
+		--linea: color-mix(in srgb, var(--color-niebla) 18%, var(--color-cafe));
+		--borde-celda: color-mix(in srgb, var(--color-niebla) 45%, var(--color-cafe));
+		--tenue: color-mix(in srgb, var(--color-niebla) 70%, var(--color-cafe));
+		--bloque-fondo: color-mix(in srgb, var(--color-niebla) 8%, var(--color-cafe));
+		--bloque-hover: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
+		--franja: color-mix(in srgb, var(--color-niebla) 5%, transparent);
+		--franja-libre: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
+	}
+}
+
+/* Alto contraste: los bordes dejan de insinuarse y los grises se acercan a la tinta. */
+[data-contraste='alto'] {
+	--linea: color-mix(in srgb, var(--tinta) 45%, var(--papel));
+	--borde-celda: var(--tinta);
+	--tenue: color-mix(in srgb, var(--tinta) 88%, var(--papel));
+}
+[data-contraste='alto'] :is(.boton-linea, .claro, select, .celda) {
+	border-width: 2px;
+}
+
+/* Menos movimiento, para quien lo pidió en el panel sin pedirlo en todo el teléfono. */
+html[data-animaciones='no'] *,
+html[data-animaciones='no'] *::before,
+html[data-animaciones='no'] *::after {
+	animation-duration: 0.01ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.01ms !important;
+	scroll-behavior: auto !important;
 }

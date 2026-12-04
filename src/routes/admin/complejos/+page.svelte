@@ -116,7 +116,7 @@
 		font-weight: 600;
 	}
 	.aviso.error {
-		border-left-color: var(--color-cafe);
+		border-left-color: var(--borde-celda);
 	}
 	.lista {
 		display: grid;
@@ -126,7 +126,7 @@
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.7rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 	.tarjeta h2 {
 		font-size: 1.05rem;
@@ -153,11 +153,6 @@
 		display: block;
 		width: 100%;
 		margin-top: 0.2rem;
-		padding: 0.55rem 0.6rem;
-		border-radius: 0.45rem;
-		background: var(--color-niebla);
-		color: var(--color-noche);
-		font-size: 0.95rem;
 	}
 	.boton-linea,
 	.boton-sol {

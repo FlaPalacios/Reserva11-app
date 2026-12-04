@@ -15,7 +15,8 @@
 		{ href: '/admin/reservas/dia', texto: 'Reservas', icono: 'dia', base: '/admin/reserva' },
 		{ href: '/admin/canchas', texto: 'Canchas', icono: 'cancha' },
 		{ href: '/admin/mi-pagina', texto: 'Mi página', icono: 'pagina' },
-		{ href: '/admin/perfil', texto: 'Perfil', icono: 'perfil' }
+		{ href: '/admin/perfil', texto: 'Perfil', icono: 'perfil' },
+		{ href: '/admin/configuracion', texto: 'Configuración', icono: 'ajustes' }
 	] as const;
 
 	const activa = (s: (typeof secciones)[number]) =>

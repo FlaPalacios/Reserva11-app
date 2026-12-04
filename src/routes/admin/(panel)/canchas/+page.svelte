@@ -167,7 +167,7 @@
 		padding: 1.1rem 1.25rem 1.25rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.8rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 	}
 	.aviso {
 		padding: 0.7rem 0.9rem;
@@ -178,7 +178,7 @@
 		font-weight: 600;
 	}
 	.aviso.error {
-		border-left-color: var(--color-cafe);
+		border-left-color: var(--tenue);
 	}
 
 	.lista {
@@ -221,18 +221,6 @@
 		font-weight: 600;
 		color: var(--tenue);
 	}
-	.claro {
-		padding: 0.45rem 0.55rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.45rem;
-		background: var(--color-blanco);
-		color: var(--color-noche);
-		font-size: 0.95rem;
-		font-weight: 400;
-	}
-	.claro:hover {
-		border-color: var(--borde-celda);
-	}
 	input[type='number'],
 	input[type='time'] {
 		width: 6.5rem;
@@ -249,12 +237,12 @@
 			color 0.16s ease;
 	}
 	.guardar {
-		border: 1px solid var(--color-cafe);
+		border: 1px solid var(--borde-celda);
 	}
 	.guardar:hover,
 	.guardar:focus-visible {
-		background: var(--color-cafe);
-		color: var(--color-niebla);
+		background: var(--tinta);
+		color: var(--papel);
 	}
 	.quitar {
 		color: var(--tenue);
@@ -262,7 +250,7 @@
 		text-underline-offset: 3px;
 	}
 	.quitar:hover {
-		color: var(--color-noche);
+		color: var(--tinta);
 	}
 
 	.alta {

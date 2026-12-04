@@ -149,15 +149,6 @@
 		font-weight: 600;
 		color: var(--tenue);
 	}
-	.cobro .claro {
-		padding: 0.5rem 0.6rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.45rem;
-		background: var(--color-blanco);
-		color: var(--color-noche);
-		font-size: 0.95rem;
-		font-weight: 400;
-	}
 	.cobro .boton-linea {
 		width: auto;
 		padding-inline: 1.2rem;

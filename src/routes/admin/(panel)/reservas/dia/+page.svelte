@@ -394,11 +394,6 @@
 		display: block;
 		width: 100%;
 		margin-top: 0.2rem;
-		padding: 0.55rem 0.6rem;
-		border-radius: 0.45rem;
-		background: var(--color-niebla);
-		color: var(--color-noche);
-		font-size: 0.95rem;
 	}
 	.nota {
 		font-size: 0.78rem;

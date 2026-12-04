@@ -227,7 +227,7 @@
 		padding: 0 0.5rem 0.6rem;
 		border: 1px solid var(--linea);
 		border-radius: 0.9rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 		/* `clip` y no `hidden`: recorta las esquinas sin volverse el marco del encabezado pegado. */
 		overflow: clip;
 	}
@@ -244,7 +244,7 @@
 		top: 0;
 		z-index: 2;
 		padding-block: 0.5rem;
-		background: var(--color-blanco);
+		background: var(--superficie);
 		font-size: 0.78rem;
 		font-weight: 700;
 		text-align: center;
@@ -289,7 +289,7 @@
 		background: var(--bloque-hover);
 	}
 	.marcada {
-		outline: 2px solid var(--color-noche);
+		outline: 2px solid var(--tinta);
 		outline-offset: -2px;
 	}
 
