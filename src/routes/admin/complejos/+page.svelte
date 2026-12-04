@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BarraPanel from '#lib/BarraPanel.svelte';
+	import { ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -21,7 +22,7 @@
 <BarraPanel
 	titulo="Reserva11"
 	chip="Super Admin"
-	cuenta={{ nombre: data.correo, rol: 'Cuenta de Reserva11' }}
+	cuenta={{ nombre: data.quien, rol: ROL_TEXTO.super }}
 >
 	{#snippet nav()}
 		<a href="/admin/complejos" aria-current="page">Complejos</a>

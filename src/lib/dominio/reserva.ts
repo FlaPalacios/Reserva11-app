@@ -1,5 +1,13 @@
 // Reglas de una reserva compartidas por la cuadrícula y el servidor.
 export const MINUTOS_MIN = 60;
+
+// Los tres estados en los que el dueño todavía espera la plata.
+export const ESPERAN_PAGO = ['pendiente', 'por_verificar', 'expirada'] as const;
+
+// Una vez jugado el horario ya no se confirma nada: es la misma condición que `confirmable` pone
+// en la consulta, y aquí sirve para no ofrecer un botón que siempre va a fallar.
+export const seConfirma = (r: { estado: string; fin: string }, ahora: string) =>
+	(ESPERAN_PAGO as readonly string[]).includes(r.estado) && r.fin >= ahora;
 export const MINUTOS_MAX = 240;
 
 // Canchas que ocupa una reserva: la elegida, o todo su grupo si es cancha grande.

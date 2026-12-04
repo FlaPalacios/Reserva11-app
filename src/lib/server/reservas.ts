@@ -3,7 +3,7 @@ import type { DB } from './db';
 import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, precioReserva } from '../dominio/precio';
-import { canchasDeReserva, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
+import { canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
 import {
 	ahoraLima,
 	bloquesEntre,
@@ -460,6 +460,19 @@ export const agenda = (db: DB, c: Complejo, desde: string, hasta: string) =>
 		)
 	);
 
+// El historial del panel: todo lo que cayó entre dos fechas, sin los bloqueos, que no son de nadie
+// ni se cobran. Quien llama decide por qué estado filtrar.
+export const reservasEnRango = (db: DB, c: Complejo, desde: string, hasta: string) =>
+	filasAdmin(
+		db,
+		c,
+		and(
+			gte(reservas.inicio, `${desde}T00:00`),
+			lt(reservas.inicio, `${sumarDias(hasta, 1)}T00:00`),
+			ne(reservas.estado, 'bloqueo')
+		)
+	);
+
 export const reservaAdmin = async (db: DB, c: Complejo, id: number) =>
 	idValido(id) ? ((await filasAdmin(db, c, eq(reservas.id, id)))[0] ?? null) : null;
 
@@ -527,7 +540,7 @@ const confirmable = (c: Complejo, id: number) =>
 	and(
 		eq(reservas.id, id),
 		eq(reservas.complejoId, c.id),
-		inArray(reservas.estado, ['pendiente', 'por_verificar', 'expirada']),
+		inArray(reservas.estado, [...ESPERAN_PAGO]),
 		gte(reservas.fin, ahoraLima())
 	);
 

@@ -142,6 +142,9 @@ export const admins = pgTable(
 		id: serial('id').primaryKey(),
 		// Nulo solo para el super. La restricción de abajo no deja ninguna otra combinación.
 		complejoId: integer('complejo_id').references(() => complejos.id),
+		// Cómo se llama quien entra, para saludarlo y para el redondo de la barra. Nulo en las
+		// cuentas creadas antes de que existiera el campo: ahí se muestra el correo.
+		nombre: text('nombre'),
 		email: text('email').notNull().unique(),
 		passwordHash: text('password_hash').notNull(),
 		rol: text('rol', { enum: ROLES }).notNull().default('duenio')

@@ -33,7 +33,7 @@
 		<div class="techo">
 			<h2 class="marcador text-xl">Lo que tienes que atender</h2>
 			{#if data.cuantosPorAtender}
-				<a class="todas" href="/admin/pagos">Ver las {data.cuantosPorAtender}</a>
+				<a class="todas" href="/admin/reservas/historial">Ver las {data.cuantosPorAtender}</a>
 			{/if}
 		</div>
 
@@ -62,7 +62,7 @@
 	<section class="caja">
 		<div class="techo">
 			<h2 class="marcador text-xl">Qué te queda libre</h2>
-			<a class="todas" href="/admin/dia">Ver el día completo</a>
+			<a class="todas" href="/admin/reservas/dia">Ver el día completo</a>
 		</div>
 
 		<div class="dias">
@@ -84,7 +84,7 @@
 									{#if c.huecos.length}
 										<span class="horas">
 											{#each c.huecos as h (h.inicio)}
-												<a class="hueco" href="/admin/dia?fecha={d.fecha}">
+												<a class="hueco" href="/admin/reservas/dia?fecha={d.fecha}">
 													{horaDe(h.inicio)} a {horaDe(h.fin)}
 												</a>
 											{/each}
@@ -108,6 +108,7 @@
 		display: grid;
 		gap: 1.5rem;
 		max-width: 54rem;
+		margin-inline: auto;
 	}
 	.cifras {
 		display: flex;

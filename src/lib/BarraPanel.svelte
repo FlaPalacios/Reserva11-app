@@ -1,8 +1,11 @@
 <script lang="ts">
-	// Armazón de las pantallas de administración: barra al costado en la computadora, tira
-	// horizontal arriba en el celular. La usan el panel de una cancha y la lista de canchas de
-	// Reserva11, que tienen el mismo marco y distinto contenido.
+	// Armazón de las pantallas de administración: barra al costado en la computadora, y en el
+	// celular una tira con el nombre de la cancha y un menú que se despliega. La usan el panel de
+	// una cancha y la lista de complejos de Reserva11, que tienen el mismo marco y distinto
+	// contenido.
+	import { afterNavigate } from '$app/navigation';
 	import type { Snippet } from 'svelte';
+	import Icono from '#lib/Icono.svelte';
 
 	let {
 		titulo,
@@ -19,6 +22,13 @@
 		pie: Snippet;
 		children: Snippet;
 	} = $props();
+
+	// En el celular el menú tapa la pantalla: al entrar a una sección se cierra solo. En la
+	// computadora el `open` no cambia nada porque ahí el menú no es una caja.
+	let menu = $state<HTMLDetailsElement>();
+	afterNavigate(() => {
+		if (menu) menu.open = false;
+	});
 
 	// Dos letras para el redondo. Mientras la cuenta sea un correo, el nombre es lo que va antes
 	// de la arroba: "flavio.palacios" da FP y "admin" da AD.
@@ -37,17 +47,23 @@
 			{#if chip}<span class="chip">{chip}</span>{/if}
 		</div>
 
-		<nav aria-label="Secciones">{@render nav()}</nav>
+		<!-- En la computadora el `details` es `display: contents`, así que no se cierra nunca y las
+			 secciones quedan a la vista; en el celular se abre y se cierra. -->
+		<details class="menu" bind:this={menu}>
+			<summary><Icono cual="menu" />Secciones</summary>
 
-		<div class="cuenta">
-			<span class="avatar marcador" aria-hidden="true">{dosLetras(cuenta.nombre)}</span>
-			<span class="quien">
-				<strong>{cuenta.nombre}</strong>
-				<small>{cuenta.rol}</small>
-			</span>
-		</div>
+			<nav aria-label="Secciones">{@render nav()}</nav>
 
-		<div class="pie">{@render pie()}</div>
+			<div class="cuenta">
+				<span class="avatar marcador" aria-hidden="true">{dosLetras(cuenta.nombre)}</span>
+				<span class="quien">
+					<strong>{cuenta.nombre}</strong>
+					<small>{cuenta.rol}</small>
+				</span>
+			</div>
+
+			<div class="pie">{@render pie()}</div>
+		</details>
 	</header>
 
 	<main>{@render children()}</main>
@@ -113,6 +129,23 @@
 		font-size: 0.72rem;
 		opacity: 0.75;
 	}
+	.menu > * + * {
+		margin-top: 0.9rem;
+	}
+	.menu summary {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--color-niebla) 28%, transparent);
+		border-radius: 0.5rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.menu[open] summary {
+		background: color-mix(in srgb, var(--color-niebla) 12%, transparent);
+	}
 	nav {
 		display: flex;
 		flex-wrap: wrap;
@@ -157,7 +190,11 @@
 	.pie :global(button:hover) {
 		opacity: 0.75;
 	}
+	/* El contenido no se pega al menú: se queda en una columna centrada con aire a los costados. */
 	main {
+		width: 100%;
+		max-width: 72rem;
+		margin-inline: auto;
 		padding: 1.25rem 1rem;
 	}
 
@@ -177,6 +214,27 @@
 			align-self: start;
 			height: 100dvh;
 			padding: 1.4rem 1rem;
+		}
+		/* Sin caja propia, el menú deja de abrirse y cerrarse: sus hijos son la barra. Chrome
+		   esconde lo que hay dentro de un `details` cerrado aunque el `details` sea `contents`,
+		   así que hay que destapar también `::details-content`. Donde ese pseudo-elemento no
+		   exista mandan las dos líneas de arriba, que es como se comportaban los navegadores
+		   antes de que lo agregaran. */
+		.menu {
+			display: contents;
+		}
+		.menu::details-content {
+			display: contents;
+			content-visibility: visible;
+		}
+		.menu summary {
+			display: none;
+		}
+		.menu > * + * {
+			margin-top: 0;
+		}
+		nav {
+			margin-top: 0.9rem;
 		}
 		nav {
 			flex-direction: column;

@@ -249,7 +249,10 @@
 
 	@media (min-width: 56rem) {
 		.dia {
-			grid-template-columns: minmax(0, 1fr) 19rem;
+			/* La cuadrícula mide lo que miden sus canchas: con 1fr el hueco entre ella y el
+			   formulario crecía con la pantalla. */
+			grid-template-columns: max-content 19rem;
+			justify-content: center;
 			align-items: start;
 		}
 		.formulario {

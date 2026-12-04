@@ -6,6 +6,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	return {
 		complejo: { nombre: complejo.nombre, slug: complejo.slug },
 		esSuper: admin.rol === 'super',
-		admin: admin.email
+		// El nombre recién existe desde la pantalla de cuenta; antes de eso la barra muestra el correo.
+		admin: { nombre: admin.nombre || admin.email, rol: admin.rol }
 	};
 };

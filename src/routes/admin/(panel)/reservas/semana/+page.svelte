@@ -23,7 +23,7 @@
 	{@const filas = delDia(dia)}
 	<section class="mt-5">
 		<h2 class="flex items-baseline justify-between border-b pb-1" style:border-color="var(--color-cafe)">
-			<a class="font-bold" href="/admin/dia?fecha={dia}">{fechaCorta(dia)}</a>
+			<a class="font-bold" href="/admin/reservas/dia?fecha={dia}">{fechaCorta(dia)}</a>
 			<span class="text-sm" style:color="var(--tenue)">
 				{filas.length ? `${filas.length} en agenda` : 'Sin reservas'}
 			</span>

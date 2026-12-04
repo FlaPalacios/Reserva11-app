@@ -155,6 +155,7 @@
 		display: grid;
 		gap: 1.5rem;
 		max-width: 54rem;
+		margin-inline: auto;
 	}
 	.entrada {
 		margin-top: 0.5rem;

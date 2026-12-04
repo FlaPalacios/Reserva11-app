@@ -71,9 +71,9 @@ const sql = [
    (1, 'semana', '09:00', '14:00', 3000, 6000), (1, 'semana', '14:00', '17:00', 4000, 8000),
    (1, 'semana', '17:00', '23:00', 5000, 10000), (1, 'finde', '09:00', '17:00', 4000, 8000),
    (1, 'finde', '17:00', '23:00', 5000, 10000);`,
-	`INSERT INTO admins (complejo_id, email, password_hash, rol) VALUES
-   (1, ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))}, 'duenio'),
-   (NULL, ${q(SUPER_EMAIL)}, ${q(await hashPassword(SUPER_PASSWORD))}, 'super');`
+	`INSERT INTO admins (complejo_id, nombre, email, password_hash, rol) VALUES
+   (1, 'Beto Alvarez', ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))}, 'duenio'),
+   (NULL, 'Flavio Palacios', ${q(SUPER_EMAIL)}, ${q(await hashPassword(SUPER_PASSWORD))}, 'super');`
 ];
 
 for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {

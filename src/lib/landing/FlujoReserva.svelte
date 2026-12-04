@@ -113,7 +113,7 @@
 					</div>
 					<div class="panel">
 						<div class="panel-techo">
-							<span>Pagos por revisar</span>
+							<span>Reservas por revisar</span>
 							<span class="globo" class:lleno={visto(4) && !visto(5)}>{visto(4) && !visto(5) ? '1' : '0'}</span>
 						</div>
 

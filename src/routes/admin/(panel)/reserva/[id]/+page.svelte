@@ -30,7 +30,7 @@
 	<title>{r.nombre ?? 'Bloqueo'} - {data.complejo.nombre}</title>
 </svelte:head>
 
-<a class="text-sm underline" href="/admin/dia?fecha={r.inicio.slice(0, 10)}">Volver al día</a>
+<a class="text-sm underline" href="/admin/reservas/dia?fecha={r.inicio.slice(0, 10)}">Volver al día</a>
 
 <p class="mt-3 text-sm font-semibold">{estados[r.estado]}</p>
 <h1 class="marcador text-4xl">{r.nombre ?? r.nota ?? 'Bloqueo'}</h1>
@@ -70,12 +70,16 @@
 			</form>
 		{/if}
 	{:else if r.estado === 'pendiente' || r.estado === 'por_verificar' || r.estado === 'expirada'}
-		<a class="boton-sol" href="/admin/pagos">Revisar el pago en Pagos</a>
+		<!-- Con las fechas de esta reserva: el historial abre en los últimos 30 días y una vieja no saldría. -->
+		{@const dia = r.inicio.slice(0, 10)}
+		<a class="boton-sol" href="/admin/reservas/historial?desde={dia}&hasta={dia}">
+			Revisar el pago en Reservas
+		</a>
 	{/if}
 
 	{#if data.puedeDesconfirmar}
 		<form method="POST" action="?/desconfirmar" use:enhance>
-			<button class="w-full p-2 text-sm underline" onclick={preguntar('¿Quitarla de confirmadas? El horario sigue siendo suyo y vuelve a Pagos para que la revises.')}>
+			<button class="w-full p-2 text-sm underline" onclick={preguntar('¿Quitarla de confirmadas? El horario sigue siendo suyo y vuelve al historial para que la revises.')}>
 				Me equivoqué, quitarla de confirmadas
 			</button>
 		</form>

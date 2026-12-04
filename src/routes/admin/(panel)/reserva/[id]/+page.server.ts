@@ -28,7 +28,7 @@ const cierre = (tipo: Cierre) =>
 		const antes = await reservaAdmin(db, complejo, Number(params.id));
 		const r = await cerrarReserva(db, complejo, Number(params.id), tipo);
 		if ('error' in r) return fail(400, r);
-		redirect(303, `/admin/dia?fecha=${antes?.inicio.slice(0, 10) ?? ''}`);
+		redirect(303, `/admin/reservas/dia?fecha=${antes?.inicio.slice(0, 10) ?? ''}`);
 	}) satisfies Actions[string];
 
 export const actions: Actions = {

@@ -2,18 +2,26 @@
 	import { page } from '$app/state';
 	import BarraPanel from '#lib/BarraPanel.svelte';
 	import Icono from '#lib/Icono.svelte';
+	import { ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
+	// `base` es la parte de la ruta que marca la sección: Reservas sigue encendida en sus tres
+	// pestañas y en la ficha de una reserva, que es /admin/reserva en singular. Resumen va exacto
+	// porque /admin es el comienzo de todas las demás.
 	const secciones = [
-		{ href: '/admin', texto: 'Resumen', icono: 'resumen' },
-		{ href: '/admin/pagos', texto: 'Pagos', icono: 'pagos' },
-		{ href: '/admin/dia', texto: 'Día', icono: 'dia' },
-		{ href: '/admin/semana', texto: 'Semana', icono: 'semana' },
+		{ href: '/admin', texto: 'Resumen', icono: 'resumen', exacto: true },
+		{ href: '/admin/reservas/dia', texto: 'Reservas', icono: 'dia', base: '/admin/reserva' },
 		{ href: '/admin/canchas', texto: 'Canchas', icono: 'cancha' },
+		{ href: '/admin/mi-pagina', texto: 'Mi página', icono: 'pagina' },
 		{ href: '/admin/perfil', texto: 'Perfil', icono: 'perfil' }
 	] as const;
+
+	const activa = (s: (typeof secciones)[number]) =>
+		'exacto' in s
+			? page.url.pathname === s.href
+			: page.url.pathname.startsWith('base' in s ? s.base : s.href);
 </script>
 
 <svelte:head>
@@ -23,11 +31,11 @@
 <BarraPanel
 	titulo={data.complejo.nombre}
 	chip={data.esSuper ? 'Super Admin' : undefined}
-	cuenta={{ nombre: data.admin, rol: data.esSuper ? 'Cuenta de Reserva11' : 'Dueño de la cancha' }}
+	cuenta={{ nombre: data.admin.nombre, rol: ROL_TEXTO[data.admin.rol] ?? data.admin.rol }}
 >
 	{#snippet nav()}
 		{#each secciones as s (s.href)}
-			<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>
+			<a href={s.href} aria-current={activa(s) ? 'page' : undefined}>
 				<Icono cual={s.icono} />{s.texto}
 			</a>
 		{/each}

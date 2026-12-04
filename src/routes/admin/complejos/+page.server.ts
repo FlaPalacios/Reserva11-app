@@ -14,7 +14,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const mes = ahoraLima().slice(0, 7);
 	return {
 		mes,
-		correo: admin.email,
+		// Igual que en el panel: el nombre recién existe desde Mi cuenta, antes de eso va el correo.
+		quien: admin.nombre || admin.email,
 		canchas: await resumenSaas(db, mes),
 		duenos: await duenosPorCancha(db)
 	};
