@@ -13,7 +13,7 @@
 		MINUTOS_MIN
 	} from '#lib/dominio/reserva.ts';
 	import { TAMANO, TAMANOS, type Tamano } from '#lib/dominio/tamano.ts';
-	import { bloquesEntre, fechaCorta, horaDe, sumarMinutos, tipoDia } from '#lib/dominio/tiempo.ts';
+	import { BLOQUE_MIN, bloquesEntre, fechaCorta, horaDe, porHoras, sumarMinutos, tipoDia } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -123,17 +123,24 @@
 
 	type Estado = 'libre' | 'ocupado' | 'pasado';
 	const rejilla = $derived.by(() => {
-		const m = new Map<string, { estado: Estado; resumen: string }>();
+		const m = new Map<string, { estado: Estado; pinta: Estado; resumen: string }>();
 		for (const dia of visibles)
 			for (const hora of filas) {
 				const inicio = `${dia}T${hora}`;
 				if (inicio < data.ahora) {
-					m.set(inicio, { estado: 'pasado', resumen: '' });
+					m.set(inicio, { estado: 'pasado', pinta: 'pasado', resumen: '' });
 					continue;
 				}
 				const nombres = [...new Set(opcionesDe(inicio).map((o) => TAMANO[o.tamano].nombre))];
+				// `estado` dice si se puede empezar una reserva ahí y `pinta` qué se ve: la media hora
+				// anterior a una reserva, y la última del día, están libres aunque ya no entre una hora.
 				m.set(inicio, {
 					estado: nombres.length ? 'libre' : 'ocupado',
+					pinta:
+						data.canchas.every((c) => tomado.has(`${c.id}|${inicio}`)) ||
+						data.canchas.every((c) => precio(c.id, inicio, BLOQUE_MIN, false) === null)
+							? 'ocupado'
+							: 'libre',
 					resumen: nombres.length ? `Libre: ${nombres.join(', ')}` : ''
 				});
 			}
@@ -205,6 +212,32 @@
 	// Se marca en cuanto se toca, aunque todavía no haya elegido tamaño: así ve cuál abrió.
 	const elegida = (inicio: string) =>
 		!!cel && cel.dia === inicio.slice(0, 10) && inicio >= cel.inicio && inicio < fin;
+
+	// Una fila es una hora: junta dos medias horas y las pinta en diagonal cuando no coinciden.
+	const horas = $derived(porHoras(filas));
+
+	function bloque(dia: string, par: string[]) {
+		const medias = par.map((h) => {
+			const inicio = `${dia}T${h}`;
+			const d = rejilla.get(inicio) ?? { estado: 'ocupado' as Estado, pinta: 'ocupado' as Estado, resumen: '' };
+			return { inicio, libre: d.estado === 'libre', resumen: d.resumen, estado: elegida(inicio) ? 'elegido' : d.pinta };
+		});
+		// Se entra por la primera media hora que se pueda tomar: si la reserva de al lado termina a
+		// y media, el toque arranca ahí y no en la hora en punto, que ya no está.
+		// shortcut: con la hora entera libre siempre se empieza en punto. Para ofrecer las y media
+		// con la cancha vacía habría que elegir el inicio dentro de la hoja de reserva.
+		const util = medias.find((m) => m.libre) ?? medias[0];
+		const unida = medias.every((m) => m.estado === medias[0].estado);
+		return {
+			medias,
+			unida,
+			libre: medias.some((m) => m.libre),
+			elegido: medias.some((m) => m.estado === 'elegido'),
+			destino: util.inicio,
+			resumen: util.resumen,
+			etiqueta: `${nombreDia(dia)} ${horaDe(util.inicio)}, ${util.resumen || (medias[0].estado === 'pasado' ? 'ya pasó' : 'sin cupo a esa hora')}`
+		};
+	}
 
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const tarifasDelDia = $derived(data.tarifas.filter((t) => t.tipoDia === tipoDia(data.fecha)));
@@ -365,35 +398,40 @@
 			{/each}
 		</nav>
 
-		<div class="calendario" style:--columnas={columnas} bind:this={caja}>
-			<div class="techo"></div>
-			{#each visibles as dia (dia)}
-				<div class="techo" class:elegido={dia === data.fecha}>
-					<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
-					<strong>{Number(dia.slice(8))}</strong>
-				</div>
-			{/each}
-
-			{#each filas as hora (hora)}
-				{@const enPunto = hora.endsWith(':00')}
-				<div class="hora" class:en-punto={enPunto} data-ancla={hora === ancla ? '' : undefined}>
-					{enPunto ? hora : ''}
-				</div>
+		<div class="calendario" bind:this={caja}>
+			<div class="techo">
+				<div class="hora"></div>
 				{#each visibles as dia (dia)}
-					{@const inicio = `${dia}T${hora}`}
-					{@const d = rejilla.get(inicio) ?? { estado: 'ocupado' as Estado, resumen: '' }}
-					{@const estado = elegida(inicio) ? 'elegido' : d.estado}
-					<button
-						type="button"
-						class="celda {estado}"
-						class:en-punto={enPunto}
-						disabled={d.estado !== 'libre'}
-						aria-pressed={estado === 'elegido'}
-						aria-label="{nombreDia(dia)} {hora}, {d.resumen || estado}"
-						data-libre={d.resumen}
-						onclick={() => tocar(inicio)}
-					></button>
+					<div class="dia" class:elegido={dia === data.fecha}>
+						<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
+						<strong>{Number(dia.slice(8))}</strong>
+					</div>
 				{/each}
+			</div>
+
+			{#each horas as par, j (par[0])}
+				<div class="fila" class:franja={j % 4 >= 2} data-ancla={par.includes(ancla ?? '') ? '' : undefined}>
+					<div class="hora">{par[0]}</div>
+					{#each visibles as dia (dia)}
+						{@const d = bloque(dia, par)}
+						<button
+							type="button"
+							class="celda {d.unida ? d.medias[0].estado : 'partida'}"
+							class:libre={d.libre}
+							disabled={!d.libre}
+							aria-pressed={d.elegido}
+							aria-label={d.etiqueta}
+							data-libre={d.resumen}
+							onclick={() => tocar(d.destino)}
+						>
+							{#if !d.unida}
+								{#each d.medias as m, k (m.inicio)}
+									<i class="mitad {m.estado} {k ? 'abajo' : 'arriba'}"></i>
+								{/each}
+							{/if}
+						</button>
+					{/each}
+				</div>
 			{/each}
 		</div>
 
@@ -857,6 +895,9 @@
 
 	/* El bloque de horarios: oscuro, levantado del fondo y con su propia sombra. */
 	.widget {
+		--bloque-fondo: var(--bloque-libre);
+		--franja-libre: color-mix(in srgb, var(--color-cafe) 5%, var(--bloque-libre));
+		--franja: color-mix(in srgb, var(--color-niebla) 8%, transparent);
 		margin-top: 1.1rem;
 		padding: 1rem 0.85rem 1.2rem;
 		border-radius: 1.1rem;
@@ -884,7 +925,6 @@
 		vertical-align: -0.08rem;
 	}
 	.widget .celda.libre {
-		background: var(--bloque-libre);
 		border-color: color-mix(in srgb, var(--color-niebla) 50%, transparent);
 	}
 	/* El rojo puro sobre el degrade oscuro queda en 2.3:1 y el bloque ocupado se pierde; aclarado
@@ -896,13 +936,10 @@
 	.widget .hora {
 		color: color-mix(in srgb, var(--color-niebla) 72%, var(--color-cafe));
 	}
-	.widget .techo {
+	.widget .dia {
 		border-radius: 0.3rem;
+		background: var(--color-niebla);
 		color: var(--color-noche);
-	}
-	/* La esquina sobre la columna de horas no lleva nada: sin fondo no parece un bloque más. */
-	.calendario > .techo:first-child {
-		background: none;
 	}
 
 	.tarjeta-local {
@@ -1037,46 +1074,56 @@
 		border-color: var(--color-niebla);
 	}
 
+	/* Una fila por hora dentro del bloque oscuro; la franja cada dos horas ayuda a no perder la
+	   fila de vista al cruzar la pantalla. */
 	.calendario {
-		display: grid;
-		grid-template-columns: 2.75rem repeat(var(--columnas), minmax(0, 1fr));
-		gap: 4px;
 		margin-top: 0.75rem;
+	}
+	.techo,
+	.fila {
+		display: flex;
+		gap: 4px;
+		margin-inline: -0.85rem;
+		padding-inline: 0.85rem;
 	}
 	.techo {
 		position: sticky;
 		top: 0;
 		z-index: 2;
+		padding-block: 0.4rem;
+	}
+	.fila {
+		margin-top: 4px;
+		align-items: center;
+	}
+	.dia {
 		display: grid;
+		flex: 1 1 0;
+		min-width: 0;
 		justify-items: center;
-		padding: 0.35rem 0;
-		background: var(--color-niebla);
 		font-size: 0.7rem;
 		line-height: 1.25;
 	}
-	.techo strong {
+	.dia strong {
 		font-size: 1.1rem;
 	}
-	.techo.elegido {
+	.dia.elegido {
 		border-bottom: 3px solid var(--color-sol);
 	}
 	.hora {
+		flex: 0 0 2.6rem;
 		font-size: 0.7rem;
 		color: var(--tenue);
-		transform: translateY(-0.4rem);
 	}
 	[data-ancla] {
 		scroll-margin-top: 4rem;
 	}
 	.calendario .celda {
 		position: relative;
-		aspect-ratio: 1.8 / 1;
-		/* Compacto como en el panel, con el mismo piso: 2.6rem es lo que necesita el dedo. */
-		min-height: max(var(--alto-celda), 2.6rem);
-		max-height: max(var(--alto-celda), 2.6rem);
-	}
-	.en-punto {
-		margin-top: 0.35rem;
+		flex: 1 1 0;
+		min-width: 0;
+		/* Compacto como en el panel, con el mismo piso: 2.9rem es lo que necesita el dedo. */
+		height: max(var(--alto-celda), 2.9rem);
 	}
 
 	/* En pantallas con mouse el bloque crece un poco y dice qué hay libre. */
@@ -1091,8 +1138,8 @@
 		.widget .celda.libre:hover {
 			background: var(--bloque-hover);
 		}
-		.calendario .celda.libre:hover::after,
-		.calendario .celda.libre:focus-visible::after {
+		.calendario .celda.libre:hover::before,
+		.calendario .celda.libre:focus-visible::before {
 			content: attr(data-libre);
 			position: absolute;
 			bottom: calc(100% + 6px);

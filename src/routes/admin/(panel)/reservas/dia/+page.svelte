@@ -81,7 +81,6 @@
 	// Lo marcado en la cuadrícula. La grilla dice cómo se marca; aquí se decide qué se puede
 	// hacer con ello.
 	let seleccion = $state(new SvelteSet<string>());
-	let menu = $state<{ x: number; y: number } | null>(null);
 	let formulario = $state<HTMLFormElement>();
 
 	const marcados = $derived([...seleccion]);
@@ -127,14 +126,7 @@
 
 	function soltar() {
 		seleccion.clear();
-		menu = null;
 	}
-
-	// Soltar con Escape deja el menú sin nada que mostrar; la próxima marca no debe salir donde se
-	// hizo el clic derecho anterior.
-	$effect(() => {
-		if (!seleccion.size) menu = null;
-	});
 
 	// Pasa lo marcado al formulario de siempre, que ya sabe de precios y adelantos.
 	function anotarMarcado() {
@@ -202,20 +194,12 @@
 				alTocar={tocar}
 				{ancla}
 				bind:seleccion
-				alMenu={(donde) => (menu = donde)}
 			/>
 		</div>
 	</section>
 
 	{#if marca}
-		<div
-			class="acciones fondo-cafe"
-			role="group"
-			aria-label="Acciones de lo marcado"
-			style:--x="{menu?.x ?? 0}px"
-			style:--y="{menu?.y ?? 0}px"
-			class:junto-al-puntero={!!menu}
-		>
+		<div class="acciones fondo-cafe" role="group" aria-label="Acciones de lo marcado" data-marcado>
 			<p class="marcador text-lg">{horaDe(marca.inicio)} a {horaDe(marca.fin)}</p>
 			<p class="donde">{nombresMarcados}</p>
 			<p class="cuantas">
@@ -278,6 +262,7 @@
 		method="POST"
 		action="?fecha={data.fecha}&/crear"
 		bind:this={formulario}
+		data-marcado
 		class="formulario fondo-cafe"
 		use:enhance={() =>
 			async ({ result, update }) => {
@@ -446,19 +431,15 @@
 		font-weight: 600;
 	}
 	.acciones form {
-		display: flex;
+		display: grid;
 		gap: 0.4rem;
 	}
 	.acciones form .claro {
-		flex: 1 1 7rem;
-		width: auto;
 		margin-top: 0;
 	}
 	.acciones .boton-linea,
 	.acciones .boton-sol {
-		flex: 0 0 auto;
-		width: auto;
-		padding-inline: 1rem;
+		width: 100%;
 		text-align: center;
 	}
 	.soltar {
@@ -475,15 +456,12 @@
 	}
 
 	@media (min-width: 56rem) {
+		/* Una ficha al pie y centrada: junto al puntero tapaba la cuadrícula y se salía del borde. */
 		.acciones {
 			right: auto;
-			width: 17rem;
-		}
-		/* Donde se hizo clic derecho, sin salirse de la pantalla. */
-		.junto-al-puntero {
-			top: min(var(--y), calc(100dvh - 24rem));
-			bottom: auto;
-			left: min(var(--x), calc(100vw - 18rem));
+			left: 50%;
+			width: 18rem;
+			translate: -50% 0;
 		}
 
 		.dia {

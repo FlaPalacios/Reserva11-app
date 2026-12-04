@@ -22,9 +22,12 @@
 	   el mouse por encima. */
 	--bloque-libre: #ededed;
 	--bloque-hover: #d1d1d1;
-	/* Alto de media hora en los calendarios. Compacto es lo que viene puesto; la pantalla de
+	/* Alto de una hora en los calendarios. Compacto es lo que viene puesto; la pantalla de
 	   configuración lo cambia a mediano o grande sin tocar ningún otro número. */
-	--alto-celda: 2.1rem;
+	--alto-celda: 2.8rem;
+	/* Franja de dos horas: lo justo para seguir la fila con la vista y no para verse como color. */
+	--franja: color-mix(in srgb, var(--color-cafe) 4%, transparent);
+	--franja-libre: color-mix(in srgb, var(--color-cafe) 4%, var(--color-blanco));
 }
 
 body {
@@ -113,47 +116,111 @@ body {
 	opacity: 0.5;
 }
 
-/* Estados de un bloque de la cuadrícula. Los usan la grilla y su leyenda. */
+/* Estados de un bloque de la cuadrícula. Los usan la grilla y su leyenda. Van en el bloque entero
+   o, cuando se parte en dos medias horas, en cada mitad, que no es una celda y no debe tomar el
+   tamaño ni la posición que cada calendario le da a las suyas. */
 .celda {
 	border-radius: 0.3rem;
 	border: 1px solid var(--linea);
 }
-.celda.libre {
-	background: var(--color-blanco);
+:is(.celda, .mitad).libre {
+	/* El fondo del bloque libre lo pone quien lo usa: blanco en el panel, casi blanco en el
+	   calendario del jugador, y un punto más oscuro dentro de una franja. */
+	background: var(--bloque-fondo, var(--color-blanco));
 	border-color: var(--borde-celda);
 }
-.celda.ocupado {
+:is(.celda, .mitad).ocupado {
 	background: var(--color-rojo);
 	border-color: var(--color-rojo);
 	color: var(--color-blanco);
 }
-.celda.confirmada {
+:is(.celda, .mitad).confirmada {
 	background: var(--color-cafe);
 	border-color: var(--color-cafe);
 	color: var(--color-niebla);
 }
-.celda.pendiente {
+:is(.celda, .mitad).pendiente {
 	background: repeating-linear-gradient(135deg, var(--color-cafe) 0 2px, transparent 2px 7px);
 	border-color: var(--color-cafe);
 }
 /* El jugador ya declaró su Yape: el dueño todavía tiene que revisarlo. */
-.celda.por_verificar {
+:is(.celda, .mitad).por_verificar {
 	background: var(--color-sol);
 	border-color: var(--color-cafe);
 	color: var(--color-noche);
 }
-.celda.bloqueo {
+:is(.celda, .mitad).bloqueo {
 	background: var(--tenue);
 	border-color: var(--tenue);
 	color: var(--color-niebla);
 }
-.celda.pasado {
+:is(.celda, .mitad).pasado {
 	border-style: dashed;
 	opacity: 0.45;
 }
-.celda.elegido {
+:is(.celda, .mitad).elegido {
 	background: var(--color-sol);
 	border-color: var(--color-noche);
+}
+
+/* Un bloque es una hora entera. Cuando la reserva entra o sale a y media, el cuadrado se parte en
+   diagonal: el triángulo de arriba es la primera media hora y el de abajo la segunda. */
+.celda.partida {
+	position: relative;
+	display: grid;
+	align-items: center;
+	background: none;
+	border-color: var(--borde-celda);
+}
+.celda.partida > .mitad {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	/* Sin recortar la celda entera: ahí cuelga el globo que dice qué hay libre. */
+	border-radius: inherit;
+}
+.celda.partida > .arriba {
+	clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.celda.partida > .abajo {
+	clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+/* La diagonal misma, para que las dos medias horas se lean como un corte y no como una sombra. */
+.celda.partida::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to bottom left,
+		transparent calc(50% - 0.5px),
+		var(--borde-celda) calc(50% - 0.5px) calc(50% + 0.5px),
+		transparent calc(50% + 0.5px)
+	);
+}
+/* El nombre se apoya en su propia media hora: arriba si la reserva termina a y media, abajo si
+   empieza ahí. De lado se queda a la izquierda, donde empieza a leerse. */
+.celda.partida .rotulo {
+	position: relative;
+	z-index: 1;
+	align-self: end;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.celda.partida .rotulo.arriba {
+	align-self: start;
+}
+.celda.partida.texto-confirmada .rotulo,
+.celda.partida.texto-bloqueo .rotulo {
+	color: var(--color-niebla);
+}
+.celda.partida.texto-ocupado .rotulo {
+	color: var(--color-blanco);
+}
+
+/* Banda muy tenue cada dos horas, en la fila y en sus bloques libres, que si no la taparían. */
+.franja {
+	background: var(--franja);
+	--bloque-fondo: var(--franja-libre);
 }
 
 .leyenda {

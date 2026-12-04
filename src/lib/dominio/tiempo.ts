@@ -26,6 +26,14 @@ export function bloquesEntre(inicio: string, fin: string): string[] {
 	return bloques;
 }
 
+// Los bloques de a dos, que es como se dibujan los calendarios: una fila por hora. Con una
+// apertura a y media las filas salen a y media, que es lo que de verdad se alquila.
+export function porHoras(bloques: string[]): string[][] {
+	const filas: string[][] = [];
+	for (let i = 0; i < bloques.length; i += 2) filas.push(bloques.slice(i, i + 2));
+	return filas;
+}
+
 export function horaDe(iso: string): string {
 	return iso.slice(11, 16);
 }
