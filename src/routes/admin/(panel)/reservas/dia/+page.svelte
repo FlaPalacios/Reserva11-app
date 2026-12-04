@@ -15,30 +15,36 @@
 
 	let tipo = $state<'manual' | 'bloqueo'>('manual');
 	let canchaId = $state(0);
-	let inicio = $state('');
-	let fin = $state('');
 	let grande = $state(false);
 	let nombre = $state('');
 	let telefono = $state('');
-	// Al abrir, y al cambiar de día o de cancha, lo elegido ya no existe: el formulario vuelve a su
-	// punto de partida.
-	$effect(() => {
-		if (!data.canchas.some((c) => c.id === canchaId)) canchaId = data.canchas[0]?.id ?? 0;
-		if (!bloques.includes(inicio)) reiniciar();
-	});
 
+	// Manda el día que se está mirando: lo tocado vale mientras exista en él. Guardarlo suelto
+	// dejaba la hora del día anterior contra el cierre del nuevo, y ese rango al revés rompía la
+	// pantalla al retroceder de fecha.
+	let tocado = $state('');
+	let hasta = $state('');
+	const inicio = $derived(bloques.includes(tocado) ? tocado : primero);
 	// Una hora es lo que se alquila casi siempre; si el cierre está más cerca, hasta el cierre.
 	const finTras = (b: string) => (sumarMinutos(b, 60) <= cierre ? sumarMinutos(b, 60) : cierre);
+	const finales = $derived([...bloquesEntre(inicio, cierre).slice(1), cierre]);
+	// La hora de fin acompaña a la de inicio: al mover el inicio hacia adelante, el fin que había
+	// queda antes y deja de ser una opción.
+	const fin = $derived(finales.includes(hasta) ? hasta : finTras(inicio));
 
-	// La hora de fin acompaña a la de inicio: si no, al mover el inicio hacia adelante el fin queda
-	// antes y el select de "Termina" se queda sin la opción que tenía marcada.
+	// Al cambiar de día una cancha puede no estar en la lista.
+	$effect(() => {
+		if (!data.canchas.some((c) => c.id === canchaId)) canchaId = data.canchas[0]?.id ?? 0;
+	});
+
 	function elegirInicio(b: string) {
-		inicio = b;
-		fin = finTras(b);
+		tocado = b;
+		hasta = finTras(b);
 	}
 
 	function reiniciar() {
-		elegirInicio(primero);
+		tocado = '';
+		hasta = '';
 		grande = false;
 		nombre = '';
 		telefono = '';
@@ -72,10 +78,9 @@
 	// Abre el día donde va la hora actual, salvo que no haya horas pasadas que saltar.
 	const ancla = $derived(primero === bloques[0] ? undefined : primero);
 
-	const finales = $derived(inicio ? [...bloquesEntre(inicio, cierre).slice(1), cierre] : []);
 	const cancha = $derived(data.canchas.find((c) => c.id === canchaId));
 	const total = $derived.by(() => {
-		if (tipo !== 'manual' || !inicio || !fin) return 0;
+		if (tipo !== 'manual') return 0;
 		try {
 			return precioReserva(data.tarifas, inicio, fin, grande);
 		} catch {
@@ -159,7 +164,7 @@
 			</label>
 			<label>
 				Termina
-				<select name="fin" bind:value={fin}>
+				<select name="fin" value={fin} onchange={(e) => (hasta = e.currentTarget.value)}>
 					{#each finales as f (f)}<option value={f}>{horaDe(f)}</option>{/each}
 				</select>
 			</label>

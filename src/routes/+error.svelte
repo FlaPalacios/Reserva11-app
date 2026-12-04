@@ -2,22 +2,50 @@
 	import { page } from '$app/state';
 	import balon from '#lib/assets/balon-cesped.webp';
 
-	// Un 404 trae un mensaje nuestro, escrito para quien lo lee. El 403 no: SvelteKit tiene los
-	// suyos propios y en inglés, así que esa pantalla lleva siempre el mismo texto.
+	// Dónde estaba el que se topó con esto, para devolverlo ahí y no a la página de una cancha.
+	// Dentro de una cancha (su reserva, su boleta) se vuelve a sus horarios; si lo que falló es la
+	// cancha misma, ese enlace sería el mismo 404, así que ahí manda la portada.
+	const dentroDeCancha = $derived(!!page.params.complejo && page.url.pathname.split('/').length > 2);
+	const salida = $derived(
+		dentroDeCancha
+			? { href: `/${page.params.complejo}`, texto: 'Ver horarios libres' }
+			: page.url.pathname.startsWith('/admin')
+				? { href: '/admin', texto: 'Volver al panel' }
+				: { href: '/', texto: 'Ir al inicio' }
+	);
+	const enPanel = $derived(page.url.pathname.startsWith('/admin'));
+
+	// Cuando el mensaje es nuestro vale más que cualquier texto general: lo escribimos para este
+	// caso. SvelteKit pone "Internal Error" y "Not Found" cuando nadie escribió uno.
+	const propio = $derived(
+		page.error?.message && !/^(internal error|not found)$/i.test(page.error.message)
+			? page.error.message
+			: ''
+	);
+	// Un titular no lleva punto final; el mensaje del servidor sí viene con uno.
 	const titulo = $derived(
 		page.status === 404
-			? // El mensaje del servidor viene con punto final; un titular no lo lleva.
-				(page.error?.message ?? 'No encontramos esta página').replace(/\.$/, '')
+			? (propio || 'No encontramos esta página').replace(/\.$/, '')
 			: page.status === 403
 				? 'Esta parte no es para tu cuenta'
-				: 'Algo falló de nuestro lado'
+				: page.status === 400 || page.status === 409
+					? (propio || 'Ese pedido no se puede atender').replace(/\.$/, '')
+					: enPanel
+						? 'Esta pantalla no se pudo abrir'
+						: 'Algo falló de nuestro lado'
 	);
 	const ayuda = $derived(
 		page.status === 404
-			? 'Revisa el enlace. Si te lo pasaron por WhatsApp, pide que te lo manden de nuevo.'
+			? enPanel
+				? 'Esa dirección del panel ya no existe. Entra de nuevo desde el menú.'
+				: 'Revisa el enlace. Si te lo pasaron por WhatsApp, pide que te lo manden de nuevo.'
 			: page.status === 403
 				? 'Si crees que deberías entrar aquí, escribe a Reserva11.'
-				: 'Vuelve a intentarlo en un momento.'
+				: page.status === 400 || page.status === 409
+					? 'Cambia lo que pediste y vuelve a intentarlo.'
+					: enPanel
+						? 'Tus reservas están a salvo. Vuelve a entrar; si sigue igual, avísale a Reserva11.'
+						: 'Vuelve a intentarlo en un momento.'
 	);
 </script>
 
@@ -30,8 +58,7 @@
 		<img class="balon" src={balon} alt="" width="280" height="266" />
 		<h1 class="marcador mt-2 text-3xl">{titulo}</h1>
 		<p class="mt-2 text-sm opacity-80">{ayuda}</p>
-		<!-- shortcut: un solo complejo en el piloto; al sumar el segundo, volver al que trajo al jugador -->
-		<a class="boton-sol mt-6" href="/totogol">Ver horarios libres</a>
+		<a class="boton-sol mt-6" href={salida.href}>{salida.texto}</a>
 	</div>
 </main>
 
