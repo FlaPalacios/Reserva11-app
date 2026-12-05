@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icono from '#lib/Icono.svelte';
-	import { MAX_DESCRIPCION, MAX_FOTOS, MAX_PESO_FOTO, SERVICIOS } from '#lib/dominio/perfil.ts';
+	import {
+		MAX_DESCRIPCION,
+		MAX_FOTOS,
+		MAX_MENSAJE_BOLETA,
+		MAX_PESO_FOTO,
+		MAX_REGLAS,
+		SERVICIOS
+	} from '#lib/dominio/perfil.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -80,6 +87,24 @@
 		Descripción
 		<textarea name="descripcion" rows="4" maxlength={MAX_DESCRIPCION}>{p.descripcion}</textarea>
 		<small>Cuenta cómo es el local en dos o tres líneas. Máximo {MAX_DESCRIPCION} caracteres.</small>
+	</label>
+
+	<label>
+		Reglas del local
+		<textarea name="reglas" rows="4" maxlength={MAX_REGLAS}>{p.reglas}</textarea>
+		<small>
+			Lo que el jugador tiene que saber antes de reservar: qué pasa si llueve, con qué zapatillas
+			se juega, hasta cuándo puede cancelar. Una regla por línea. Máximo {MAX_REGLAS} caracteres.
+		</small>
+	</label>
+
+	<label>
+		Mensaje en la boleta
+		<textarea name="mensajeBoleta" rows="2" maxlength={MAX_MENSAJE_BOLETA}>{p.mensajeBoleta}</textarea>
+		<small>
+			Una línea que sale en la boleta del jugador, debajo de su horario. Máximo
+			{MAX_MENSAJE_BOLETA} caracteres.
+		</small>
 	</label>
 
 	<fieldset>

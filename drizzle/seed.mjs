@@ -55,9 +55,13 @@ const reservas = [
 
 const ahora = ahoraLima;
 const sql = [
-	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
+	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, reglas, mensaje_boleta, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
    VALUES (1, 'totogol', 'Arena 11', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
    'Tres canchas de grass sintetico con techo e iluminacion, vestuarios y estacionamiento. Abierto todos los dias de 9 de la manana a 11 de la noche.',
+   'Si llueve se juega igual: la cancha es techada.
+Solo zapatillas de losa o de grass sintetico, sin tacos de aluminio.
+Para cancelar, avisa por WhatsApp al menos 12 horas antes.',
+   'Llega 10 minutos antes y pregunta por Beto en la entrada.',
    'https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8', '-13.524206,-71.944457',
    'techo,luz,vestuarios,estacionamiento,balon,chalecos',
    '09:00', '23:00', 886);`,

@@ -36,6 +36,8 @@ const complejo = {
 	whatsapp: '51900000000',
 	direccion: 'Cusco',
 	descripcion: null,
+	reglas: null,
+	mensajeBoleta: null,
 	mapaUrl: null,
 	coordenadas: null,
 	servicios: null,

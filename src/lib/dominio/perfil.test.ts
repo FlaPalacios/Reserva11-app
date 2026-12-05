@@ -7,6 +7,7 @@ import {
 	MAX_ENLACE,
 	serviciosAGuardar,
 	serviciosDe,
+	textoLibre,
 	tipoDeClave
 } from './perfil.ts';
 
@@ -96,5 +97,24 @@ describe('coordenadas del mapa', () => {
 	it('sin coordenadas o con un punto imposible no hay mapa', () => {
 		expect(coordenadasDe('https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8')).toBeNull();
 		expect(coordenadasDe('https://www.google.com/maps/@-913.52426,-71.944457,17z')).toBeNull();
+	});
+});
+
+describe('lo que escribe el dueño', () => {
+	it('los saltos del navegador cuentan como uno solo', () => {
+		// El textarea cuenta el tope con \n y al enviarlo manda \r\n: contados así, unas reglas que
+		// cabían en el navegador se pasaban del tope en el servidor.
+		expect(textoLibre('Primera\r\nSegunda')).toBe('Primera\nSegunda');
+	});
+
+	it('el campo de una línea llega como una línea', () => {
+		expect(textoLibre('Llega antes\n\n  y pregunta por Beto  ', true)).toBe(
+			'Llega antes y pregunta por Beto'
+		);
+	});
+
+	it('sin texto de verdad no se guarda nada, ni el byte que Postgres rechaza', () => {
+		expect(textoLibre('  \n\n  ')).toBe('');
+		expect(textoLibre('Techad\u0000a')).toBe('Techada');
 	});
 });

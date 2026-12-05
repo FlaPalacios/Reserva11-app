@@ -11,9 +11,12 @@ import {
 	MAX_DESCRIPCION,
 	MAX_ENLACE,
 	MAX_FOTOS,
+	MAX_MENSAJE_BOLETA,
 	MAX_PESO_FOTO,
+	MAX_REGLAS,
 	serviciosAGuardar,
 	serviciosDe,
+	textoLibre,
 	TIPOS_FOTO
 } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -26,6 +29,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			nombre,
 			direccion,
 			descripcion: descripcion ?? '',
+			reglas: complejo.reglas ?? '',
+			mensajeBoleta: complejo.mensajeBoleta ?? '',
 			mapaUrl: mapaUrl ?? '',
 			whatsapp: whatsapp.replace(/^51/, ''),
 			servicios: serviciosDe(complejo.servicios).map((s) => s.clave as string),
@@ -34,11 +39,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	};
 };
 
-// Postgres rechaza el byte cero dentro de un texto. Un navegador no lo manda; un script sí.
-const limpio = (f: FormData, campo: string) =>
-	String(f.get(campo) ?? '')
-		.replace(/\u0000/g, '')
-		.trim();
+const limpio = (f: FormData, campo: string, unaLinea = false) =>
+	textoLibre(String(f.get(campo) ?? ''), unaLinea);
 
 // Google reparte enlaces cortos que no traen las coordenadas: hay que abrirlos para saber a dónde
 // llevan, y solo se abren los suyos. Tarda lo suyo, así que se espera hasta diez segundos y se
@@ -71,6 +73,8 @@ export const actions: Actions = {
 			.replace(/\D/g, '')
 			.replace(/^51/, '');
 		const mapa = limpio(f, 'mapaUrl');
+		const reglas = limpio(f, 'reglas');
+		const mensajeBoleta = limpio(f, 'mensajeBoleta', true);
 
 		if (nombre.length < 2 || nombre.length > 60)
 			return fail(400, { error: 'Escribe el nombre de la cancha.' });
@@ -78,6 +82,12 @@ export const actions: Actions = {
 			return fail(400, { error: 'Escribe la dirección completa.' });
 		if (descripcion.length > MAX_DESCRIPCION)
 			return fail(400, { error: `La descripción no puede pasar de ${MAX_DESCRIPCION} caracteres.` });
+		if (reglas.length > MAX_REGLAS)
+			return fail(400, { error: `Las reglas no pueden pasar de ${MAX_REGLAS} caracteres.` });
+		if (mensajeBoleta.length > MAX_MENSAJE_BOLETA)
+			return fail(400, {
+				error: `El mensaje de la boleta no puede pasar de ${MAX_MENSAJE_BOLETA} caracteres.`
+			});
 		if (!/^9\d{8}$/.test(whatsapp))
 			return fail(400, { error: 'El WhatsApp debe tener 9 dígitos y empezar con 9.' });
 		if (mapa && !enlaceValido(mapa))
@@ -130,6 +140,8 @@ export const actions: Actions = {
 					nombre,
 					direccion,
 					descripcion: descripcion || null,
+					reglas: reglas || null,
+					mensajeBoleta: mensajeBoleta || null,
 					mapaUrl: mapa || null,
 					coordenadas,
 					// Se guarda con el 51 delante porque así va en los enlaces de wa.me.

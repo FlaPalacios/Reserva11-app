@@ -21,7 +21,9 @@ export const load: PageServerLoad = async ({ params }) => {
 		complejo: {
 			nombre: complejo.nombre,
 			whatsapp: complejo.whatsapp,
-			minutosTolerancia: complejo.minutosTolerancia
+			minutosTolerancia: complejo.minutosTolerancia,
+			// El recado del dueño es para quien ya tiene su horario: antes de eso no se manda.
+			mensajeBoleta: reserva.estado === 'confirmada' ? complejo.mensajeBoleta : null
 		}
 	};
 };

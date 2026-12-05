@@ -659,6 +659,13 @@
 
 					{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 
+					{#if data.complejo.reglas}
+						<div class="reglas mt-3">
+							<p class="font-bold">Antes de reservar</p>
+							<p>{data.complejo.reglas}</p>
+						</div>
+					{/if}
+
 					<div class="mt-3 flex items-baseline justify-between text-sm">
 						<span>Total {soles(total)}</span>
 						<span>Adelanto por Yape <strong class="text-base">{soles(adelanto)}</strong></span>
@@ -675,6 +682,20 @@
 {/if}
 
 <style>
+	/* Las reglas de la cancha, tal como las escribió el dueño: una por línea. */
+	.reglas {
+		padding: 0.7rem 0.8rem;
+		border-radius: 0.6rem;
+		border-left: 3px solid var(--color-sol);
+		background: color-mix(in srgb, var(--color-niebla) 10%, transparent);
+		font-size: 0.85rem;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.reglas p + p {
+		margin-top: 0.2rem;
+	}
+
 	/* Pie de Reserva11: discreto, para que el jugador sepa dónde está y el dueño de otra cancha
 	   encuentre de dónde salió la página. */
 	.pie-r11 {

@@ -36,7 +36,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			horaApertura,
 			horaCierre,
 			porcentajeAdelanto,
-			minutosRetencion
+			minutosRetencion,
+			reglas: complejo.reglas
 		},
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),

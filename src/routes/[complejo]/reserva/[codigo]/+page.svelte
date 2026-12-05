@@ -154,6 +154,10 @@
 			<div><dt>Saldo al llegar</dt><dd>{soles(r.total - aCuenta(r))}</dd></div>
 		</dl>
 
+		{#if data.complejo.mensajeBoleta}
+			<p class="recado mt-3">{data.complejo.mensajeBoleta}</p>
+		{/if}
+
 		{#snippet formulario(accion: string)}
 			<form
 				method="POST"
@@ -276,6 +280,17 @@
 	.boleta dd {
 		font-weight: 600;
 		text-align: right;
+	}
+
+	/* El recado que el dueño deja en la boleta: va pegado a ella, no suelto en la página. */
+	.recado {
+		padding: 0.6rem 0.9rem;
+		border-radius: 0.6rem;
+		border-left: 3px solid var(--color-sol);
+		background: color-mix(in srgb, var(--color-niebla) 12%, transparent);
+		font-size: 0.9rem;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 
 	.corregir summary {

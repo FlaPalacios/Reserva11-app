@@ -12,6 +12,19 @@ export const SERVICIOS = [
 
 export const MAX_FOTOS = 3;
 export const MAX_DESCRIPCION = 400;
+// Lo que el jugador tiene que saber antes de reservar, y el recado del dueño en la boleta. Cortos
+// a propósito: van dentro de la hoja de reserva y de la boleta, no en una página aparte.
+export const MAX_REGLAS = 400;
+export const MAX_MENSAJE_BOLETA = 160;
+
+// Lo que el dueño escribe a mano. Postgres rechaza el byte cero; el navegador cuenta el tope
+// con un salto de línea y luego manda dos caracteres, que se pasarían del tope en el
+// servidor; y un campo de una línea no puede llegar convertido en veinte renglones vacíos.
+export function textoLibre(valor: string, unaLinea = false): string {
+	const texto = valor.replace(/\u0000/g, '').replace(/\r\n?/g, '\n');
+	return (unaLinea ? texto.replace(/\s*\n\s*/g, ' ') : texto.replace(/\n{3,}/g, '\n\n')).trim();
+}
+
 export const MAX_ENLACE = 300;
 
 // Se guardan como claves separadas por coma. Leer y guardar pasan por el catálogo, así una clave

@@ -28,6 +28,10 @@ export const complejos = pgTable('complejos', {
 	servicios: text('servicios'),
 	// Hasta tres claves del bucket de fotos, una por línea.
 	fotos: text('fotos'),
+	// Lo que el jugador tiene que saber antes de reservar (lluvia, zapatillas, cancelaciones) y el
+	// recado que el dueño le deja en la boleta. Vacíos hasta que los escriba; la página los omite.
+	reglas: text('reglas'),
+	mensajeBoleta: text('mensaje_boleta'),
 	horaApertura: text('hora_apertura').notNull(),
 	horaCierre: text('hora_cierre').notNull(),
 	minutosRetencion: integer('minutos_retencion').notNull().default(15),
