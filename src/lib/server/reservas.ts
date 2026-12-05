@@ -3,7 +3,7 @@ import type { DB } from './db';
 import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, MAX_TOTAL, precioReserva, soles } from '../dominio/precio';
-import { canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
+import { ALQUILADAS, canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
 import {
 	ahoraLima,
 	bloquesEntre,
@@ -389,16 +389,12 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 	});
 }
 
-// Estados por los que se le cobra a la cancha. Una que no llegó se cobra igual: el horario se
-// ocupó y el adelanto se quedó en la cancha. Pendientes, vencidas, rechazadas y canceladas no.
-const ESTADOS_COBRABLES = ['confirmada', 'no_show'] as const;
-
 // La condición del cobro, escrita una sola vez: la usan el panel de la cancha y el de Reserva11, y
 // si se separaran una cobraría distinto que la otra. El mes se cuenta por el día de juego.
 const esCobrable = (mes: string) =>
 	and(
 		eq(reservas.origen, 'web'),
-		inArray(reservas.estado, [...ESTADOS_COBRABLES]),
+		inArray(reservas.estado, [...ALQUILADAS]),
 		like(reservas.inicio, `${mes}-%`)
 	);
 
@@ -707,6 +703,28 @@ export async function cambiarTotal(db: DB, c: Complejo, id: number, total: numbe
 		)
 		.returning({ id: reservas.id });
 	return filas.length ? { ok: true } : { error: 'Esta reserva ya no admite esa acción.' };
+}
+
+// El saldo se paga en la cancha y nadie lo registra: hasta que el dueño toque este botón, el
+// análisis cree que esa plata nunca entró. Deja la reserva pagada entera sin tocar el total.
+// shortcut: no hay cómo deshacerlo; si alguien se equivoca, se arregla con "cobrar distinto" o a
+// mano en la base. Agregar el paso atrás cuando pase la primera vez.
+export async function cobrarSaldo(db: DB, c: Complejo, id: number): Resultado<{ ok: true }> {
+	if (!idValido(id)) return { error: 'Esta reserva ya no admite esa acción.' };
+	const filas = await db
+		.update(reservas)
+		.set({ pagado: sql`${reservas.total}` })
+		.where(
+			and(
+				eq(reservas.id, id),
+				eq(reservas.complejoId, c.id),
+				// Solo una confirmada tiene saldo: las demás no llegaron a cobrarse.
+				eq(reservas.estado, 'confirmada'),
+				lt(reservas.pagado, reservas.total)
+			)
+		)
+		.returning({ id: reservas.id });
+	return filas.length ? { ok: true } : { error: 'Esta reserva ya no tiene saldo por cobrar.' };
 }
 
 // Alarga una confirmada. El saldo crece con el precio de los bloques nuevos.

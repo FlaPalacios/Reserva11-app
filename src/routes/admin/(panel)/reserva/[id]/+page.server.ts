@@ -3,6 +3,7 @@ import { contexto } from '#lib/server/admin.ts';
 import {
 	cambiarTotal,
 	cerrarReserva,
+	cobrarSaldo,
 	desconfirmable,
 	desconfirmarReserva,
 	extenderReserva,
@@ -48,6 +49,11 @@ export const actions: Actions = {
 		if (puesto === '') return fail(400, { error: 'Escribe cuánto cobras por esta reserva.' });
 		const r = await cambiarTotal(db, complejo, Number(params.id), Math.round(Number(puesto) * 100));
 		return 'error' in r ? fail(400, r) : { cobrado: true };
+	},
+	saldo: async ({ locals, params }) => {
+		const { db, complejo } = await contexto(locals);
+		const r = await cobrarSaldo(db, complejo, Number(params.id));
+		return 'error' in r ? fail(400, r) : { saldo: true };
 	},
 	desconfirmar: async ({ locals, params }) => {
 		const { db, complejo } = await contexto(locals);

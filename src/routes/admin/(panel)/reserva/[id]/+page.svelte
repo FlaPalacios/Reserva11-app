@@ -72,10 +72,22 @@
 {/if}
 
 {#if form && 'cobrado' in form}<p class="mt-4 font-semibold" role="status">Listo, ese es el monto de esta reserva.</p>{/if}
+{#if form && 'saldo' in form}<p class="mt-4 font-semibold" role="status">Anotado: esta reserva quedó pagada entera.</p>{/if}
 {#if form && 'error' in form}<p class="mt-4 font-semibold" role="alert">{form.error}</p>{/if}
 
 <div class="mt-5 grid gap-3">
 	{#if r.estado === 'confirmada'}
+		{#if r.pagado < r.total}
+			<!-- El saldo se paga en la cancha: sin este botón el análisis nunca ve esa plata. -->
+			<form method="POST" action="?/saldo" use:enhance>
+				<button
+					class="boton-sol"
+					onclick={preguntar(`¿Ya cobraste los ${soles(r.total - r.pagado)} de saldo?`)}
+				>
+					Cobré el saldo de {soles(r.total - r.pagado)}
+				</button>
+			</form>
+		{/if}
 		<form method="POST" action="?/extender" use:enhance class="flex flex-wrap items-center gap-2">
 			<span class="grow font-semibold">Jugar más tiempo</span>
 			<button class="boton-linea" name="minutos" value="30">+ 30 min</button>

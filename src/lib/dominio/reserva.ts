@@ -17,6 +17,28 @@ export const ESTADO_TEXTO: Record<string, string> = {
 // Los tres estados en los que el dueño todavía espera la plata.
 export const ESPERAN_PAGO = ['pendiente', 'por_verificar', 'expirada'] as const;
 
+// Estados en los que la cancha se alquiló de verdad: la pagada y la que no llegó, porque el
+// horario se ocupó igual y el adelanto se quedó en la cancha. De aquí salen el cobro a la cancha,
+// el análisis del dueño y las veces que vino cada cliente.
+export const ALQUILADAS = ['confirmada', 'no_show'] as const;
+export const esAlquiler = (r: { estado: string }) =>
+	(ALQUILADAS as readonly string[]).includes(r.estado);
+
+// Lo que dejó esa cancha: el precio entero, salvo cuando nadie llegó, que ahí se queda solo el
+// adelanto porque el saldo se cobra en la cancha y nunca se cobró.
+export const facturaDe = (r: { estado: string; total: number; pagado: number }) =>
+	r.estado === 'no_show' ? r.pagado : r.total;
+
+// El saldo que ya debía estar en la caja: la cancha se jugó, se cobra al terminar y nadie la marcó
+// como cobrada. Lo de esta noche todavía no falta, y en un no_show ya no se va a cobrar.
+export const faltaCobrar = (r: { estado: string; fin: string; total: number; pagado: number }, ahora: string) =>
+	r.estado === 'confirmada' && r.fin < ahora ? r.total - r.pagado : 0;
+
+// Un horario que se perdió: no se alquiló y ya pasó. Lo de un día que no llega todavía puede
+// confirmarse. `clientes.ts` repite esta misma condición en SQL para contarla sin traer las filas.
+export const esCaida = (r: { estado: string; fin: string }, ahora: string) =>
+	!esAlquiler(r) && r.fin < ahora;
+
 // Una vez jugado el horario ya no se confirma nada: es la misma condición que `confirmable` pone
 // en la consulta, y aquí sirve para no ofrecer un botón que siempre va a fallar.
 export const seConfirma = (r: { estado: string; fin: string }, ahora: string) =>

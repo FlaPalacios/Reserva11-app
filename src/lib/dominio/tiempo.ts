@@ -14,6 +14,20 @@ export const sumarDias = (fecha: string, dias: number) => sumarMinutos(`${fecha}
 // Fecha 'YYYY-MM-DD' real (rechaza 2026-02-31).
 export const esFecha = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && sumarDias(s, 0) === s;
 
+// Un año es todo lo que se mira de una sentada. Sin tope, un rango escrito a mano en la barra de
+// direcciones se trae la tabla entera del complejo.
+export const DIAS_MAX = 366;
+
+// El rango de días que pide el dueño por la barra de direcciones, acotado: lo que no es fecha cae
+// en el que trae puesto la pantalla, un rango al revés se endereza y uno larguísimo se corta.
+export function rangoDeDias(desde: string, hasta: string, defecto: [string, string]): [string, string] {
+	let a = esFecha(desde) ? desde : defecto[0];
+	let b = esFecha(hasta) ? hasta : defecto[1];
+	if (a > b) [a, b] = [b, a];
+	const tope = sumarDias(a, DIAS_MAX);
+	return [a, b > tope ? tope : b];
+}
+
 // Hora 'HH:MM' en la grilla de media hora, que es la única que la cuadrícula sabe dibujar.
 export const esHora = (s: string) => /^([01]\d|2[0-3]):(00|30)$/.test(s);
 
@@ -38,10 +52,16 @@ export function horaDe(iso: string): string {
 	return iso.slice(11, 16);
 }
 
+// Día de la semana, 0 domingo y 6 sábado. En UTC a propósito: la fecha ya viene en hora de Lima y
+// construirla con la zona del servidor la correría un día.
+export function diaSemana(iso: string): number {
+	const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+	return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
 // shortcut: los feriados se cobran como día de semana, agregar tabla de feriados cuando el dueño confirme cuáles aplica
 export function tipoDia(iso: string): 'semana' | 'finde' {
-	const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-	const dia = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+	const dia = diaSemana(iso);
 	return dia === 0 || dia === 6 ? 'finde' : 'semana';
 }
 

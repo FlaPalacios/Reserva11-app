@@ -6,15 +6,12 @@ import {
 	DIAS_RESERVA,
 	reservasEnRango
 } from '#lib/server/reservas.ts';
-import { ahoraLima, esFecha, sumarDias } from '#lib/dominio/tiempo.ts';
+import { ahoraLima, rangoDeDias, sumarDias } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Por defecto la lista llega un mes para atrás y hasta donde se puede reservar: así la cola de
 // pagos por revisar y lo que ya pasó caben en la misma pantalla.
 const DIAS_ATRAS = 30;
-// Un año es todo lo que se mira de una sentada. Sin tope, un rango escrito a mano en la barra de
-// direcciones se trae la tabla entera del complejo, con dos subconsultas por fila.
-const DIAS_MAX = 366;
 
 // Los filtros que pidió el dueño, cada uno con los estados que junta.
 const FILTROS = {
@@ -30,13 +27,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const { db, complejo } = await contexto(locals);
 	const hoy = ahoraLima().slice(0, 10);
 
-	const pedidoDesde = url.searchParams.get('desde') ?? '';
-	const pedidoHasta = url.searchParams.get('hasta') ?? '';
-	let desde = esFecha(pedidoDesde) ? pedidoDesde : sumarDias(hoy, -DIAS_ATRAS);
-	let hasta = esFecha(pedidoHasta) ? pedidoHasta : sumarDias(hoy, DIAS_RESERVA);
-	// Un rango al revés no devuelve nada y parece que la lista se rompió.
-	if (desde > hasta) [desde, hasta] = [hasta, desde];
-	if (hasta > sumarDias(desde, DIAS_MAX)) hasta = sumarDias(desde, DIAS_MAX);
+	const [desde, hasta] = rangoDeDias(
+		url.searchParams.get('desde') ?? '',
+		url.searchParams.get('hasta') ?? '',
+		[sumarDias(hoy, -DIAS_ATRAS), sumarDias(hoy, DIAS_RESERVA)]
+	);
 
 	const pedido = url.searchParams.get('estado') ?? '';
 	const filtro: Filtro = esFiltro(pedido) ? pedido : 'todas';

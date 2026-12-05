@@ -1,12 +1,15 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from './db/schema.ts';
+import { analisisEnRango } from './analitica.ts';
+import { listarClientes } from './clientes.ts';
 import {
 	cambiarTotal,
 	cerrarReserva,
+	cobrarSaldo,
 	confirmarReserva,
 	crearDesdeAdmin,
 	crearReserva,
@@ -594,3 +597,125 @@ const estadoAhora = async (id: number) => {
 		.where(eq(schema.reservas.id, id));
 	return r;
 };
+
+describe('clientes y análisis', () => {
+	// Estas filas van directo a la base: lo que se prueba es cómo se agrupan y se suman, no cómo
+	// nacieron. Así entra también una reserva vieja, que ninguna acción del panel deja crear.
+	let cuantas = 0;
+	const fila = (p: Partial<typeof schema.reservas.$inferInsert>) =>
+		({
+			complejoId: 1,
+			codigo: `R11-PRUEB${++cuantas}`,
+			estado: 'confirmada',
+			origen: 'web',
+			inicio: a('14:00'),
+			fin: a('15:00'),
+			total: 5000,
+			adelanto: 2500,
+			pagado: 2500,
+			clienteNombre: 'Flavio',
+			clienteTelefono: '987654321',
+			creadaEn: a('09:00'),
+			...p
+		}) satisfies typeof schema.reservas.$inferInsert;
+
+	const sembrar = () =>
+		db.insert(schema.reservas).values([
+			// Jugada esta mañana y con la mitad sin pagar: ese saldo ya debía estar en la caja.
+			fila({ inicio: a('07:00'), fin: a('08:00') }),
+			fila({ origen: 'admin', inicio: a('16:00'), fin: a('17:00'), total: 4000, adelanto: 0, pagado: 4000, clienteNombre: 'Rosa', clienteTelefono: '984000007' }),
+			// Pasada y sin pagar: se cayó. Es la más nueva del mismo celular, y con el nombre largo.
+			fila({ estado: 'cancelada', inicio: a('08:00'), fin: a('09:00'), pagado: 0, clienteNombre: 'Flavio Palacios' }),
+			// De esta tarde y todavía sin confirmar: no se alquiló, pero aún puede.
+			fila({ estado: 'pendiente', inicio: a('20:00'), fin: a('21:00'), pagado: 0, clienteNombre: 'Jorgito', clienteTelefono: '984000006' })
+		]);
+
+	it('junta las reservas de un mismo celular y se queda con el último nombre', async () => {
+		await sembrar();
+		const clientes = await listarClientes(db, complejo, '');
+		const flavio = clientes.find((c) => c.telefono === '987654321')!;
+		expect(flavio.nombre).toBe('Flavio Palacios');
+		expect(flavio.reservas).toBe(2);
+		expect(flavio.alquiladas).toBe(1);
+		expect(flavio.caidas).toBe(1);
+		expect(flavio.porJugar).toBe(0);
+		expect(flavio.pagado).toBe(2500);
+		expect(flavio.ultima).toBe(a('07:00'));
+	});
+
+	it('al buscar por nombre trae todas las reservas del celular, no solo las de ese nombre', async () => {
+		await sembrar();
+		// "Flavio Palacios" es el nombre de una sola de sus dos reservas; la otra dice "Flavio".
+		// Aun así tienen que salir las dos, con la caída incluida.
+		const [flavio] = await listarClientes(db, complejo, 'palacios');
+		expect(flavio.telefono).toBe('987654321');
+		expect(flavio.reservas).toBe(2);
+		expect(flavio.caidas).toBe(1);
+	});
+
+	it('separa lo que todavía puede jugarse de lo que se cayó', async () => {
+		await sembrar();
+		const clientes = await listarClientes(db, complejo, '');
+		const jorgito = clientes.find((c) => c.telefono === '984000006')!;
+		expect(jorgito.porJugar).toBe(1);
+		expect(jorgito.caidas).toBe(0);
+		expect(jorgito.alquiladas).toBe(0);
+		expect(jorgito.ultima).toBe(null);
+	});
+
+	it('busca por celular aunque lo escriban con espacios, y por nombre', async () => {
+		await sembrar();
+		expect((await listarClientes(db, complejo, '984 000 007')).map((c) => c.nombre)).toEqual(['Rosa']);
+		expect((await listarClientes(db, complejo, 'rosa')).map((c) => c.nombre)).toEqual(['Rosa']);
+		expect(await listarClientes(db, complejo, '999999999')).toEqual([]);
+	});
+
+	it('el análisis cuenta como alquiler solo lo que se pagó, y suma la plata', async () => {
+		await sembrar();
+		const r = await analisisEnRango(db, complejo, HOY, HOY);
+		expect(r.alquiladas).toBe(2);
+		expect(r.porLaWeb).toBe(1);
+		expect(r.aMano).toBe(1);
+		expect(r.caidas).toBe(1);
+		expect(r.facturado).toBe(9000);
+		expect(r.cobrado).toBe(6500);
+		expect(r.porCobrar).toBe(2500);
+		expect(r.adelantos).toBe(2500);
+	});
+
+	// La confirmada de la web, que es la única con saldo por cobrar: `laUnica` no sirve aquí porque
+	// estas pruebas siembran cuatro reservas.
+	const conSaldo = async () => {
+		const [r] = await db
+			.select({ id: schema.reservas.id })
+			.from(schema.reservas)
+			.where(and(eq(schema.reservas.estado, 'confirmada'), eq(schema.reservas.origen, 'web')));
+		return r.id;
+	};
+
+	it('cobrar el saldo deja la reserva pagada entera y no se repite', async () => {
+		await sembrar();
+		const id = await conSaldo();
+		expect(await cobrarSaldo(db, complejo, id)).toEqual({ ok: true });
+		const [r] = await db.select().from(schema.reservas).where(eq(schema.reservas.id, id));
+		expect(r.pagado).toBe(r.total);
+		expect(await cobrarSaldo(db, complejo, id)).toEqual({ error: expect.stringContaining('saldo') });
+	});
+
+	it('no cobra el saldo de una reserva que no está confirmada', async () => {
+		await sembrar();
+		const [pendiente] = await db
+			.select({ id: schema.reservas.id })
+			.from(schema.reservas)
+			.where(eq(schema.reservas.estado, 'pendiente'));
+		expect(await cobrarSaldo(db, complejo, pendiente.id)).toEqual({ error: expect.any(String) });
+	});
+
+	it('no cobra el saldo de una reserva de otra cancha', async () => {
+		await sembrar();
+		const id = await conSaldo();
+		expect(await cobrarSaldo(db, { ...complejo, id: 2 }, id)).toEqual({ error: expect.any(String) });
+		const [r] = await db.select().from(schema.reservas).where(eq(schema.reservas.id, id));
+		expect(r.pagado).toBe(2500);
+	});
+});

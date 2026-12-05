@@ -13,6 +13,8 @@
 	const secciones = [
 		{ href: '/admin', texto: 'Resumen', icono: 'resumen', exacto: true },
 		{ href: '/admin/reservas/dia', texto: 'Reservas', icono: 'dia', base: '/admin/reserva' },
+		{ href: '/admin/clientes', texto: 'Clientes', icono: 'clientes' },
+		{ href: '/admin/analisis', texto: 'Análisis', icono: 'analisis' },
 		{ href: '/admin/canchas', texto: 'Canchas', icono: 'cancha' },
 		{ href: '/admin/mi-pagina', texto: 'Mi página', icono: 'pagina' },
 		{ href: '/admin/perfil', texto: 'Perfil', icono: 'perfil' },
