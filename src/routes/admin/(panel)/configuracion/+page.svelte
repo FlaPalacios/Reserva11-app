@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Icono from '#lib/Icono.svelte';
 	import type { Ajuste, Preferencias } from '#lib/dominio/preferencias.ts';
 	import type { PageProps } from './$types';
 
@@ -23,7 +24,7 @@
 		{
 			clave: 'bloques',
 			titulo: 'Alto de los bloques',
-			ayuda: 'Cuánto mide una hora en el calendario del día y de la semana.',
+			ayuda: 'Cuánto mide una hora en el calendario del día.',
 			opciones: [
 				['compacto', 'Compacto'],
 				['mediano', 'Mediano'],
@@ -33,11 +34,10 @@
 		{
 			clave: 'tema',
 			titulo: 'Tema',
-			ayuda: 'Para la cancha de noche, el oscuro cansa menos la vista.',
+			ayuda: 'De noche en la cancha, el oscuro cansa menos la vista.',
 			opciones: [
 				['claro', 'Claro'],
-				['oscuro', 'Oscuro'],
-				['sistema', 'Como el celular']
+				['oscuro', 'Oscuro']
 			]
 		},
 		{
@@ -79,7 +79,7 @@
 			<fieldset>
 				<legend class="marcador">{a.titulo}</legend>
 				<p class="ayuda">{a.ayuda}</p>
-				<div class="opciones">
+				<div class="opciones" class:interruptor={a.clave === 'tema'}>
 					{#each a.opciones as [valor, texto] (valor)}
 						<label class:puesta={elegido[a.clave] === valor}>
 							<input
@@ -94,6 +94,7 @@
 									document.documentElement.dataset[a.clave] = valor;
 								}}
 							/>
+							{#if a.clave === 'tema'}<Icono cual={valor === 'claro' ? 'sol' : 'luna'} />{/if}
 							{texto}
 						</label>
 					{/each}
@@ -108,13 +109,13 @@
 			<div class="fila cabecera"><span>Cancha 1</span><span>Cancha 2</span><span>Cancha 3</span></div>
 			<div class="fila">
 				<i class="celda libre"></i>
-				<i class="celda confirmada">Ana</i>
+				<i class="celda confirmada"></i>
 				<i class="celda libre"></i>
 			</div>
 			<div class="fila franja">
 				<i class="celda libre"></i>
-				<i class="celda bloqueo">Limpieza</i>
-				<i class="celda por_verificar">Yape</i>
+				<i class="celda bloqueo"></i>
+				<i class="celda por_verificar"></i>
 			</div>
 			<div class="fila franja">
 				<i class="celda partida">
@@ -168,6 +169,9 @@
 		gap: 0.5rem;
 	}
 	.opciones label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
 		padding: 0.5rem 0.9rem;
 		border: 1px solid var(--linea);
 		border-radius: 999px;
@@ -184,6 +188,17 @@
 		border-color: var(--color-noche);
 		background: var(--color-sol);
 		color: var(--color-noche);
+	}
+	/* El tema va como interruptor: las dos caras pegadas dentro de una misma pastilla. */
+	.interruptor {
+		width: max-content;
+		padding: 3px;
+		gap: 0;
+		border: 1px solid var(--linea);
+		border-radius: 999px;
+	}
+	.interruptor label {
+		border-color: transparent;
 	}
 	.opciones input {
 		position: absolute;

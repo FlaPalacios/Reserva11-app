@@ -933,6 +933,10 @@
 		background: color-mix(in srgb, var(--color-rojo) 80%, var(--color-niebla));
 		border-color: color-mix(in srgb, var(--color-rojo) 80%, var(--color-niebla));
 	}
+	/* La leyenda declara los colores del calendario del panel; aquí manda el del jugador. */
+	.widget .leyenda {
+		--bloque-fondo: var(--bloque-libre);
+	}
 	.widget .hora {
 		color: color-mix(in srgb, var(--color-niebla) 72%, var(--color-cafe));
 	}

@@ -20,6 +20,13 @@ describe('preferencias del panel', () => {
 		});
 	});
 
+	it('una cookie vieja con un tema que ya no existe no se lleva lo demás', () => {
+		expect(leerPreferencias('tema=sistema&texto=grande')).toEqual({
+			...POR_DEFECTO,
+			texto: 'grande'
+		});
+	});
+
 	it('guarda solo lo que se apartó de lo que viene puesto', () => {
 		expect(escribirPreferencias(POR_DEFECTO)).toBe('');
 		expect(escribirPreferencias({ ...POR_DEFECTO, bloques: 'grande', animaciones: 'no' })).toBe(
@@ -36,7 +43,7 @@ describe('preferencias del panel', () => {
 	});
 
 	it('lo escrito se vuelve a leer igual', () => {
-		const prefs = { ...POR_DEFECTO, texto: 'enorme', tema: 'sistema', contraste: 'alto' } as const;
+		const prefs = { ...POR_DEFECTO, texto: 'enorme', tema: 'oscuro', contraste: 'alto' } as const;
 		expect(leerPreferencias(escribirPreferencias(prefs))).toEqual(prefs);
 	});
 });

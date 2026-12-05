@@ -4,6 +4,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import Grilla from '#lib/Grilla.svelte';
 	import { adelantoDe, precioReserva, soles } from '#lib/dominio/precio.ts';
+	import { ESTADO_TEXTO } from '#lib/dominio/reserva.ts';
 	import { BLOQUE_MIN, bloquesEntre, fechaCorta, horaDe, sumarDias, sumarMinutos } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
@@ -175,11 +176,9 @@
 <div class="dia mt-4">
 	<section class="horarios" aria-label="Horarios del día">
 		<ul class="leyenda" aria-label="Significado de los colores">
-			<li><i class="celda libre"></i>Libre</li>
-			<li><i class="celda confirmada"></i>Confirmada</li>
-			<li><i class="celda pendiente"></i>Por confirmar</li>
-			<li><i class="celda por_verificar"></i>Yape por revisar</li>
-			<li><i class="celda bloqueo"></i>Bloqueo</li>
+			{#each ['libre', 'confirmada', 'pendiente', 'por_verificar', 'bloqueo'] as e (e)}
+				<li><i class="celda {e}"></i>{ESTADO_TEXTO[e]}</li>
+			{/each}
 		</ul>
 		<p class="mt-2 text-sm" style:color="var(--tenue)">
 			Toca un bloque libre para llenar el formulario, o una reserva para ver de quién es. Arrastra,
@@ -346,6 +345,15 @@
 </div>
 
 <style>
+	/* La leyenda va sobre papel claro como el calendario que explica: con el panel de noche, un
+	   bloque negro sobre fondo negro no se vería. */
+	.leyenda {
+		padding: 0.5rem 0.7rem;
+		border-radius: 0.6rem;
+		background: var(--superficie);
+		color: var(--tinta);
+	}
+
 	.fecha {
 		font-size: 0.85rem;
 		color: var(--tenue);

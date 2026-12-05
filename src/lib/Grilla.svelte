@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { ESTADO_TEXTO } from '#lib/dominio/reserva.ts';
 	import { BLOQUE_MIN, horaDe, porHoras, sumarMinutos } from '#lib/dominio/tiempo.ts';
 
 	// Cuadrícula de canchas por horas, para el panel del dueño. Un toque suelto abre lo que haya en
@@ -23,6 +24,10 @@
 
 	const clave = (id: number, b: string) => `${id}|${b}`;
 	const filas = $derived(porHoras(bloques));
+
+	// Lo que dice media hora al pasarle el mouse por encima, y lo mismo que lee un lector de pantalla.
+	const nombra = (m: { b: string; estado: string; texto?: string }) =>
+		`${horaDe(m.b)} a ${horaDe(sumarMinutos(m.b, BLOQUE_MIN))}, ${m.texto || ESTADO_TEXTO[m.estado] || m.estado}`;
 
 	// Una hora entera, o la diagonal con sus dos medias horas. Decide también qué recibe el toque:
 	// si media hora está ocupada, se abre eso y no el hueco libre de al lado.
@@ -47,7 +52,7 @@
 				? [medias[0]]
 				: medias
 			)
-				.map((m) => m.texto || m.estado)
+				.map((m) => m.texto || ESTADO_TEXTO[m.estado] || m.estado)
 				.join(' y ')}`
 		};
 	}
@@ -129,11 +134,12 @@
 	}
 
 	// En una hora partida, la media hora que recibe el toque es la que queda bajo el dedo: la
-	// diagonal va de la esquina de arriba a la izquierda a la de abajo a la derecha. La hora
-	// entera arranca siempre en punto; para la media hay selectores en el formulario.
+	// diagonal va de la esquina de abajo a la izquierda a la de arriba a la derecha, así que la
+	// segunda mitad es todo lo que cae por fuera de esa raya.
 	function mitadTocada(e: PointerEvent, fila: string[]) {
 		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		const segunda = (e.clientY - r.top) * r.width > (e.clientX - r.left) * r.height;
+		const segunda =
+			(e.clientX - r.left) * r.height + (e.clientY - r.top) * r.width > r.width * r.height;
 		return fila[segunda && fila.length > 1 ? 1 : 0];
 	}
 
@@ -206,7 +212,7 @@
 						{d.texto}
 					{:else}
 						{#each d.medias as m, k (m.b)}
-							<i class="mitad {m.estado} {k ? 'abajo' : 'arriba'}"></i>
+							<i class="mitad {m.estado} {k ? 'abajo' : 'arriba'}" title={nombra(m)}></i>
 						{/each}
 						{#if d.texto}
 							<span class="rotulo" class:arriba={d.rotuloArriba}>{d.texto}</span>
@@ -228,6 +234,7 @@
 		border: 1px solid var(--linea);
 		border-radius: 0.9rem;
 		background: var(--superficie);
+		color: var(--tinta);
 		/* `clip` y no `hidden`: recorta las esquinas sin volverse el marco del encabezado pegado. */
 		overflow: clip;
 	}
@@ -284,8 +291,7 @@
 		-webkit-touch-callout: none;
 		touch-action: pan-y;
 	}
-	.celda.libre:hover,
-	.celda.partida:hover > .mitad.libre {
+	.celda.libre:hover {
 		background: var(--bloque-hover);
 	}
 	.marcada {

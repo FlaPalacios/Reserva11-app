@@ -13,9 +13,14 @@
 	--font-titulo: 'Carter One', 'Archivo', system-ui, sans-serif;
 }
 
-:root {
-	/* El papel y la tinta de la pantalla. Todo lo gris sale de mezclarlos, y el panel en oscuro
-	   solo los cambia de lugar: ningún color nuevo. */
+/* El papel y la tinta de la pantalla. Todo lo gris sale de mezclarlos, y el panel en oscuro solo
+   los cambia de lugar: ningún color nuevo.
+   La tarjeta del calendario los vuelve a declarar y se queda clara aunque el panel esté oscuro:
+   el dueño reconoce una reserva por su color y cambiárselo de noche lo haría dudar. */
+:root,
+.tabla,
+.muestra,
+.leyenda {
 	--papel: var(--color-niebla);
 	--tinta: var(--color-noche);
 	--superficie: var(--color-blanco);
@@ -28,13 +33,16 @@
 	   el mouse por encima. */
 	--bloque-libre: #ededed;
 	--bloque-hover: #d1d1d1;
-	/* Alto de una hora en los calendarios. Compacto es lo que viene puesto; la pantalla de
-	   configuración lo cambia a mediano o grande sin tocar ningún otro número. */
-	--alto-celda: 2.8rem;
 	/* Franja de dos horas: lo justo para seguir la fila con la vista y no para verse como color. */
 	--franja: color-mix(in srgb, var(--tinta) 4%, transparent);
 	--franja-libre: color-mix(in srgb, var(--tinta) 4%, var(--color-blanco));
 	--bloque-fondo: var(--color-blanco);
+}
+
+:root {
+	/* Alto de una hora en los calendarios. Compacto es lo que viene puesto; la pantalla de
+	   configuración lo cambia a mediano o grande sin tocar ningún otro número. */
+	--alto-celda: 2.8rem;
 }
 
 body {
@@ -188,10 +196,15 @@ body {
 	border-radius: inherit;
 }
 .celda.partida > .arriba {
-	clip-path: polygon(0 0, 100% 0, 100% 100%);
+	clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .celda.partida > .abajo {
-	clip-path: polygon(0 0, 100% 100%, 0 100%);
+	clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+/* El recorte también manda en el puntero: cada triángulo se ilumina solo cuando el mouse está
+   encima de su mitad. */
+.celda.partida > .mitad.libre:hover {
+	background: var(--bloque-hover);
 }
 /* La diagonal misma, para que las dos medias horas se lean como un corte y no como una sombra.
    El gris va escrito aquí y no en `--borde-celda`: con alto contraste ese borde se vuelve tinta y
@@ -200,8 +213,9 @@ body {
 	content: '';
 	position: absolute;
 	inset: 0;
+	pointer-events: none;
 	background: linear-gradient(
-		to bottom left,
+		to bottom right,
 		transparent calc(50% - 0.5px),
 		color-mix(in srgb, var(--tinta) 45%, var(--papel)) calc(50% - 0.5px) calc(50% + 0.5px),
 		transparent calc(50% + 0.5px)
@@ -213,11 +227,15 @@ body {
 	position: relative;
 	z-index: 1;
 	align-self: end;
+	/* Cada nombre se arrima a su esquina, la de adentro de su triángulo. */
+	text-align: right;
+	pointer-events: none;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .celda.partida .rotulo.arriba {
 	align-self: start;
+	text-align: left;
 }
 .celda.partida.texto-confirmada .rotulo,
 .celda.partida.texto-bloqueo .rotulo {
@@ -310,12 +328,11 @@ html[data-texto='enorme'] {
 	font-size: 112.5%;
 }
 
-/* Lo que mide una hora en los calendarios. Sin `html` adelante, que la pantalla de
-   configuración los usa en su muestra para enseñar cómo queda antes de guardar. */
-[data-bloques='mediano'] {
+/* Lo que mide una hora en los calendarios. */
+html[data-bloques='mediano'] {
 	--alto-celda: 3.5rem;
 }
-[data-bloques='grande'] {
+html[data-bloques='grande'] {
 	--alto-celda: 4.4rem;
 }
 
@@ -335,28 +352,10 @@ html[data-texto='enorme'] {
 	--franja: color-mix(in srgb, var(--color-niebla) 5%, transparent);
 	--franja-libre: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
 }
-/* La misma lista cuando el dueño lo deja a lo que diga su teléfono. CSS no deja reusar un bloque
-   dentro de una media query, y el servidor no sabe en qué está el teléfono.
-   shortcut: la lista oscura va dos veces, unificar si alguna vez se puede leer el tema del
-   sistema en el servidor o si se suma un tercer tema. */
-@media (prefers-color-scheme: dark) {
-	[data-tema='sistema'] {
-		--papel: var(--color-noche);
-		--tinta: var(--color-niebla);
-		--superficie: var(--color-cafe);
-		--campo: color-mix(in srgb, var(--color-niebla) 10%, var(--color-noche));
-		--linea: color-mix(in srgb, var(--color-niebla) 18%, var(--color-cafe));
-		--borde-celda: color-mix(in srgb, var(--color-niebla) 45%, var(--color-cafe));
-		--tenue: color-mix(in srgb, var(--color-niebla) 70%, var(--color-cafe));
-		--bloque-fondo: color-mix(in srgb, var(--color-niebla) 8%, var(--color-cafe));
-		--bloque-hover: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
-		--franja: color-mix(in srgb, var(--color-niebla) 5%, transparent);
-		--franja-libre: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
-	}
-}
-
-/* Alto contraste: los bordes dejan de insinuarse y los grises se acercan a la tinta. */
-[data-contraste='alto'] {
+/* Alto contraste: los bordes dejan de insinuarse y los grises se acercan a la tinta. El
+   calendario se nombra aparte porque vuelve a declarar esos mismos grises para quedarse claro. */
+[data-contraste='alto'],
+[data-contraste='alto'] :is(.tabla, .muestra, .leyenda) {
 	--linea: color-mix(in srgb, var(--tinta) 45%, var(--papel));
 	--borde-celda: var(--tinta);
 	--tenue: color-mix(in srgb, var(--tinta) 88%, var(--papel));

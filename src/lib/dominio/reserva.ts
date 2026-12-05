@@ -1,6 +1,19 @@
 // Reglas de una reserva compartidas por la cuadrícula y el servidor.
 export const MINUTOS_MIN = 60;
 
+// Cómo se le dice a cada estado en pantalla: lo usa la leyenda del día y también lo que se lee al
+// pasar el mouse por media hora o con un lector de pantalla.
+export const ESTADO_TEXTO: Record<string, string> = {
+	libre: 'Libre',
+	confirmada: 'Confirmada',
+	pendiente: 'Por confirmar',
+	por_verificar: 'Yape por revisar',
+	bloqueo: 'Bloqueo',
+	pasado: 'Ya pasó',
+	ocupado: 'Ocupado',
+	elegido: 'Lo que estás anotando'
+};
+
 // Los tres estados en los que el dueño todavía espera la plata.
 export const ESPERAN_PAGO = ['pendiente', 'por_verificar', 'expirada'] as const;
 

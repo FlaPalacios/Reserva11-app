@@ -4,7 +4,7 @@
 export const OPCIONES = {
 	texto: ['normal', 'grande', 'enorme'],
 	bloques: ['compacto', 'mediano', 'grande'],
-	tema: ['claro', 'oscuro', 'sistema'],
+	tema: ['claro', 'oscuro'],
 	contraste: ['normal', 'alto'],
 	animaciones: ['si', 'no']
 } as const;
