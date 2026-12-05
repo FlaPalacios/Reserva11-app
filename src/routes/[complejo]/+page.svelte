@@ -25,6 +25,24 @@
 	let opcion = $state<Opcion | null>(null);
 	let minutos = $state(MINUTOS_MIN);
 	let enviando = $state(false);
+	// Se guardan aquí y no solo en el campo porque la ventana de confirmación los repite.
+	let nombre = $state('');
+	let telefono = $state('');
+
+	let confirmacion: HTMLDialogElement | undefined = $state();
+	// El botón ya no manda la reserva: primero enseña el resumen. Sin `reportValidity` nadie avisaría
+	// de un campo vacío, porque el envío sale desde la ventana y no desde el formulario a la vista.
+	function revisar(formulario: HTMLFormElement | null | undefined) {
+		if (formulario?.reportValidity()) confirmacion?.showModal();
+	}
+
+	// Enter en un campo manda el formulario con su primer botón de envío, que es el de la ventana de
+	// confirmación: así se separaba el horario sin ver el resumen. Enter ahora abre la ventana.
+	function enter(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+		if (e.key !== 'Enter') return;
+		e.preventDefault();
+		revisar(e.currentTarget.form);
+	}
 
 	afterNavigate(() => {
 		cel = null;
@@ -282,6 +300,9 @@
 
 <header class="perfil">
 	<div class="portada" style:--foto="url({portada})"></div>
+	<a class="mi-reserva" href="/{data.complejo.slug}/reserva">
+		<Icono cual="pagina" />Mi reserva
+	</a>
 	<div class="mx-auto max-w-3xl px-4">
 		<div class="identidad">
 			<p class="avatar marcador" aria-hidden="true">{iniciales}</p>
@@ -383,6 +404,7 @@
 					<span>No queda ningún horario libre en los próximos días</span>
 				{/if}
 			</p>
+			<p class="pista">Toca la hora en que quieres empezar y ahí eliges cuánto vas a jugar.</p>
 		</div>
 
 		<nav class="tira mt-4" aria-label="Elegir día" bind:this={tira}>
@@ -390,7 +412,7 @@
 				<a
 					href="?fecha={dia}"
 					aria-current={dia === data.fecha ? 'date' : undefined}
-					data-sveltekit-noscroll
+					data-sveltekit-reset="false"
 				>
 					<span>{dia === data.dias[0] ? 'Hoy' : fechaCorta(dia).split(' ')[0]}</span>
 					<strong class="marcador">{Number(dia.slice(8))}</strong>
@@ -543,7 +565,9 @@
 	</div>
 </footer>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && !visor?.open && cel && (cel = null)} />
+<svelte:window
+	onkeydown={(e) => e.key === 'Escape' && !visor?.open && !confirmacion?.open && cel && (cel = null)}
+/>
 
 <dialog
 	class="visor"
@@ -609,6 +633,8 @@
 						enviando = true;
 						const quien = String(formData.get('nombre') ?? '').trim();
 						return async ({ result, update }) => {
+							// Ya hay respuesta: la ventana de confirmación deja ver lo que pasó detrás.
+							confirmacion?.close();
 							// El nombre se queda en este navegador: la página de la reserva es pública y
 							// no puede devolverlo, pero así el jugador se presenta en su mensaje.
 							if (result.type === 'redirect')
@@ -653,8 +679,8 @@
 					</div>
 
 					<div class="campos mt-3">
-						<label>Nombre<input name="nombre" required minlength="2" maxlength="60" autocomplete="name" value={form?.nombre ?? ''} /></label>
-						<label>Celular<input name="telefono" required inputmode="numeric" pattern="9[0-9]{'{8}'}" maxlength="9" autocomplete="tel-national" placeholder="9XXXXXXXX" value={form?.telefono ?? ''} /></label>
+						<label>Nombre<input name="nombre" required minlength="2" maxlength="60" autocomplete="name" onkeydown={enter} bind:value={nombre} /></label>
+						<label>Celular<input name="telefono" required inputmode="numeric" pattern="9[0-9]{'{8}'}" maxlength="9" autocomplete="tel-national" placeholder="9XXXXXXXX" onkeydown={enter} bind:value={telefono} /></label>
 					</div>
 
 					{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -670,11 +696,40 @@
 						<span>Total {soles(total)}</span>
 						<span>Adelanto por Yape <strong class="text-base">{soles(adelanto)}</strong></span>
 					</div>
-					<button class="boton-sol mt-2" disabled={enviando || !sigueLibre}>Separar horario</button>
+					<button
+						type="button"
+						class="boton-sol mt-2"
+						disabled={enviando || !sigueLibre}
+						onclick={(e) => revisar(e.currentTarget.form)}
+					>
+						Separar horario
+					</button>
 					<p class="mt-2 text-xs opacity-70">
 						Tienes {data.complejo.minutosRetencion} minutos para yapear el adelanto y escribir el código
 						de operación. Usamos tu nombre y celular solo para gestionar esta reserva (Ley 29733).
 					</p>
+
+					<!-- Última mirada antes de separar, con la página desenfocada detrás: el dedazo en el
+						 celular se corrige aquí y no en el panel del dueño. -->
+					<dialog class="confirmar" bind:this={confirmacion} aria-label="Confirmar tu reserva">
+						<p class="marcador text-2xl">Revisa antes de separar</p>
+						<dl class="resumen">
+							<div><dt>Cancha</dt><dd>{TAMANO[opcion.tamano].nombre}, {opcion.nombre}</dd></div>
+							<div><dt>Día</dt><dd>{fechaCorta(cel.dia)}</dd></div>
+							<div><dt>Hora</dt><dd>{horaDe(cel.inicio)} a {horaDe(fin)}, {duracion(minutos)}</dd></div>
+							<div><dt>A nombre de</dt><dd>{nombre}</dd></div>
+							<div><dt>Celular</dt><dd>{telefono}</dd></div>
+							<div><dt>Total</dt><dd>{soles(total)}</dd></div>
+							<div><dt>Adelanto por Yape</dt><dd>{soles(adelanto)}</dd></div>
+						</dl>
+						<p class="aviso">
+							El horario queda apartado {data.complejo.minutosRetencion} minutos para que yapees el adelanto.
+						</p>
+						<button class="boton-sol" disabled={enviando}>
+							{enviando ? 'Separando...' : 'Confirmar reserva'}
+						</button>
+						<button type="button" class="cancelar" onclick={() => confirmacion?.close()}>Cancelar</button>
+					</dialog>
 				</form>
 			{/if}
 		</div>
@@ -762,8 +817,32 @@
 
 	/* Cabecera tipo perfil: portada, foto redonda encima y los datos debajo. */
 	.perfil {
+		position: relative;
 		background: var(--color-blanco);
 		border-bottom: 1px solid var(--linea);
+	}
+	/* Entrada a la consulta por código, en la esquina de la portada: quien ya reservó no tiene que
+	   bajar por toda la página para saber cómo va lo suyo. */
+	.mi-reserva {
+		position: absolute;
+		top: 0.7rem;
+		right: 0.7rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.85rem;
+		border: 1px solid color-mix(in srgb, var(--color-niebla) 45%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--color-noche) 55%, transparent);
+		backdrop-filter: blur(4px);
+		color: var(--color-niebla);
+		font-size: 0.82rem;
+		font-weight: 700;
+		transition: background 0.16s ease;
+	}
+	.mi-reserva:hover,
+	.mi-reserva:focus-visible {
+		background: var(--color-noche);
 	}
 	.portada {
 		height: 9.5rem;
@@ -944,6 +1023,11 @@
 	.proximo strong {
 		font-size: 1.2rem;
 		vertical-align: -0.08rem;
+	}
+	.pista {
+		max-width: 44ch;
+		font-size: 0.85rem;
+		opacity: 0.8;
 	}
 	.widget .celda.libre {
 		border-color: color-mix(in srgb, var(--color-niebla) 50%, transparent);
@@ -1223,6 +1307,52 @@
 		font-size: 0.85rem;
 		text-decoration: underline;
 		padding: 0.25rem;
+	}
+
+	/* La confirmación: la hoja de reserva se queda desenfocada detrás y solo manda el resumen. */
+	.confirmar {
+		margin: auto;
+		width: min(92vw, 26rem);
+		padding: 1.2rem 1.1rem 1.1rem;
+		border: 0;
+		border-radius: 1rem;
+		background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
+		color: var(--color-niebla);
+	}
+	.confirmar::backdrop {
+		background: color-mix(in srgb, var(--color-noche) 55%, transparent);
+		backdrop-filter: blur(6px);
+	}
+	.resumen {
+		display: grid;
+		gap: 0.35rem;
+		margin-top: 0.9rem;
+		font-size: 0.9rem;
+	}
+	.resumen div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.resumen dt {
+		opacity: 0.8;
+	}
+	.resumen dd {
+		font-weight: 700;
+		text-align: right;
+	}
+	.aviso {
+		margin: 0.9rem 0;
+		font-size: 0.8rem;
+		opacity: 0.75;
+	}
+	.cancelar {
+		display: block;
+		width: 100%;
+		margin-top: 0.6rem;
+		padding: 0.5rem;
+		font-size: 0.9rem;
+		text-decoration: underline;
 	}
 	.dibujo {
 		width: 3rem;

@@ -332,7 +332,9 @@ export async function reservaPublica(db: DB, c: Complejo, codigo: string) {
 
 	const venceEn = sumarMinutos(r.creadaEn, plazoDe(c, r.estado));
 	const espera = r.estado === 'pendiente' || r.estado === 'por_verificar';
-	const { id: _id, creadaEn: _creada, ...publica } = r;
+	// `creadaEn` sí sale: es la hora en que el jugador hizo el trámite, y la consulta por código la
+	// muestra. Ni el nombre ni el teléfono se piden aquí, que esta ruta es pública.
+	const { id: _id, ...publica } = r;
 	return {
 		...publica,
 		estado: espera && venceEn < ahoraLima() ? ('expirada' as const) : r.estado,
@@ -598,8 +600,9 @@ export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOp
 // de verificación las vencería y les apagaría los bloques. Para esas está "cancelar".
 // Tampoco las ya jugadas: `confirmable` exige que el partido no haya terminado, así que
 // desconfirmar una vieja la dejaría atascada sin vuelta.
-// shortcut: `creadaEn` se pisa para reiniciar el plazo y se pierde la fecha real de creación;
-// separar un campo `verificadaEn` cuando haga falta auditar.
+// shortcut: `creadaEn` se pisa para reiniciar el plazo y se pierde la fecha real de creación, que
+// la boleta pública muestra como "Reservado"; separar un campo `verificadaEn` cuando haga falta
+// auditar o cuando alguien note la hora cambiada.
 export const desconfirmable = (r: { estado: Estado; origen: Origen; fin: string }) =>
 	r.estado === 'confirmada' && r.origen === 'web' && r.fin >= ahoraLima();
 

@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 
 	return {
 		complejo: {
+			slug: complejo.slug,
 			nombre,
 			direccion,
 			descripcion,
@@ -63,7 +64,7 @@ export const actions: Actions = {
 			nombre,
 			telefono
 		});
-		if ('error' in r) return fail(400, { error: r.error, nombre, telefono });
+		if ('error' in r) return fail(400, { error: r.error });
 		redirect(303, `/${params.complejo}/reserva/${r.codigo}`);
 	}
 };

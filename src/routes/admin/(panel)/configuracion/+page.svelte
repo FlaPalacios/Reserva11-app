@@ -90,8 +90,16 @@
 								onchange={() => {
 									tocado[a.clave] = valor as never;
 									// El panel entero cambia al toque; el servidor ya lo manda así
-									// desde la próxima carga cuando esto se guarda.
-									document.documentElement.dataset[a.clave] = valor;
+									// desde la próxima carga cuando esto se guarda. Donde el navegador
+									// sabe hacerlo, el cambio de claro a oscuro va con un fundido corto.
+									const aplicar = () => (document.documentElement.dataset[a.clave] = valor);
+									if (
+										document.startViewTransition &&
+										document.documentElement.dataset.animaciones !== 'no' &&
+										!matchMedia('(prefers-reduced-motion: reduce)').matches
+									)
+										document.startViewTransition(aplicar);
+									else aplicar();
 								}}
 							/>
 							{#if a.clave === 'tema'}<Icono cual={valor === 'claro' ? 'sol' : 'luna'} />{/if}

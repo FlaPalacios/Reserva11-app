@@ -137,6 +137,15 @@
 			<p class="mt-3">Te esperamos. Paga el saldo de {soles(r.total - r.adelanto)} al llegar.</p>
 		{:else if r.estado === 'expirada'}
 			<p class="mt-3">No recibimos el adelanto a tiempo y el horario quedó libre.</p>
+		{:else if r.estado === 'rechazada'}
+			<p class="mt-3">
+				La cancha no encontró ese pago y soltó el horario. Si yapeaste igual, escríbeles por
+				WhatsApp con tu captura.
+			</p>
+		{:else if r.estado === 'cancelada'}
+			<p class="mt-3">Esta reserva se canceló y el horario volvió a quedar libre.</p>
+		{:else if r.estado === 'no_show'}
+			<p class="mt-3">La hora pasó sin que nadie llegara a la cancha.</p>
 		{/if}
 
 		<dl class="boleta mt-6">
@@ -149,6 +158,7 @@
 			<div><dt>Cancha</dt><dd>{r.esGrande ? `Grande (${r.canchas.join(' y ')})` : r.canchas[0]}</dd></div>
 			<div><dt>Día</dt><dd>{fechaCorta(r.inicio)}</dd></div>
 			<div><dt>Hora</dt><dd>{horaDe(r.inicio)} a {horaDe(r.fin)}</dd></div>
+			<div><dt>Reservado</dt><dd>{fechaCorta(r.creadaEn)}, {horaDe(r.creadaEn)}</dd></div>
 			<div><dt>Total</dt><dd>{soles(r.total)}</dd></div>
 			<div><dt>{r.pagado ? 'A cuenta' : 'Adelanto'}</dt><dd>{soles(aCuenta(r))}</dd></div>
 			<div><dt>Saldo al llegar</dt><dd>{soles(r.total - aCuenta(r))}</dd></div>

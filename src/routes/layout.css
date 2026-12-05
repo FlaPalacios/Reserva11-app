@@ -221,32 +221,6 @@ body {
 		transparent calc(50% + 0.5px)
 	);
 }
-/* El nombre se apoya en su propia media hora: arriba si la reserva termina a y media, abajo si
-   empieza ahí. De lado se queda a la izquierda, donde empieza a leerse. */
-.celda.partida .rotulo {
-	position: relative;
-	z-index: 1;
-	align-self: end;
-	/* Cada nombre se arrima a su esquina, la de adentro de su triángulo. */
-	text-align: right;
-	pointer-events: none;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.celda.partida .rotulo.arriba {
-	align-self: start;
-	text-align: left;
-}
-.celda.partida.texto-confirmada .rotulo,
-.celda.partida.texto-bloqueo .rotulo {
-	color: var(--papel);
-}
-.celda.partida.texto-por_verificar .rotulo {
-	color: var(--color-noche);
-}
-.celda.partida.texto-ocupado .rotulo {
-	color: var(--color-blanco);
-}
 
 /* Banda muy tenue cada dos horas, en la fila y en sus bloques libres, que si no la taparían. */
 .franja {

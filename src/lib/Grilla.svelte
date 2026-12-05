@@ -42,10 +42,9 @@
 			medias,
 			unida,
 			marcada: fila.every((b) => seleccion.has(clave(c.id, b))),
-			clase: unida ? medias[0].estado : `partida texto-${conTexto?.estado ?? 'libre'}`,
+			clase: unida ? medias[0].estado : 'partida',
 			elegida: medias.some((m) => m.estado === 'elegido'),
 			texto: conTexto?.texto ?? '',
-			rotuloArriba: conTexto === medias[0],
 			inactiva: medias.every((m) => m.inactiva),
 			destino: (tomada ?? medias[0]).b,
 			etiqueta: `${c.nombre}, ${horaDe(fila[0])} a ${horaDe(sumarMinutos(fila[0], fila.length * BLOQUE_MIN))}, ${(unida
@@ -211,12 +210,11 @@
 					{#if d.unida}
 						{d.texto}
 					{:else}
+						<!-- Media hora no tiene sitio para un nombre sin cortarlo: el color dice qué hay y
+							 el globo de cada triángulo lo cuenta entero. -->
 						{#each d.medias as m, k (m.b)}
 							<i class="mitad {m.estado} {k ? 'abajo' : 'arriba'}" title={nombra(m)}></i>
 						{/each}
-						{#if d.texto}
-							<span class="rotulo" class:arriba={d.rotuloArriba}>{d.texto}</span>
-						{/if}
 					{/if}
 				</button>
 			{/each}
