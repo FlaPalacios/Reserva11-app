@@ -1,0 +1,37 @@
+<script lang="ts">
+	import { ESTADO_PANEL, type Estado } from '#lib/dominio/reserva.ts';
+
+	let { estado }: { estado: Estado } = $props();
+	const e = $derived(ESTADO_PANEL[estado]);
+</script>
+
+<span class="estado {e.tono}">{e.texto}</span>
+
+<style>
+	/* El fondo es el color aguado y la letra el mismo color oscurecido con la tinta de la pantalla:
+	   así el par se da vuelta solo en el tema oscuro y pasa el contraste en los dos. */
+	.estado {
+		flex: none;
+		padding: 0.2rem 0.6rem;
+		border-radius: 1rem;
+		background: color-mix(in srgb, var(--tono) 15%, var(--superficie));
+		color: color-mix(in srgb, var(--tono) 55%, var(--tinta));
+		font-size: 0.75rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.verde {
+		--tono: var(--estado-verde);
+	}
+	.naranja {
+		--tono: var(--estado-naranja);
+	}
+	.rojo {
+		--tono: var(--estado-rojo);
+	}
+	/* Lo que ya no espera nada de nadie no necesita color. */
+	.gris {
+		background: var(--linea);
+		color: var(--tenue);
+	}
+</style>

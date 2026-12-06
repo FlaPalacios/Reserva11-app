@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { ESTADOS } from '../../dominio/reserva';
 import { TAMANOS } from '../../dominio/tamano';
 
 // Dinero en céntimos. Fechas y horas como texto en hora de Lima: 'YYYY-MM-DDTHH:MM' y 'HH:MM'.
@@ -70,17 +71,7 @@ export const tarifas = pgTable('tarifas', {
 
 // 'por_verificar': el jugador ya puso su código de operación de Yape y el horario deja de vencer;
 // espera a que el dueño compare con su app y confirme.
-export const ESTADOS = [
-	'pendiente',
-	'por_verificar',
-	'confirmada',
-	'expirada',
-	'rechazada',
-	'cancelada',
-	'no_show',
-	'bloqueo'
-] as const;
-export type Estado = (typeof ESTADOS)[number];
+export { ESTADOS, type Estado } from '../../dominio/reserva';
 
 export const reservas = pgTable(
 	'reservas',

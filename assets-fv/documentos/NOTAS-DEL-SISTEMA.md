@@ -45,6 +45,10 @@ guardar los bloques, ese índice es lo primero que hay que conservar.
 - **Clientes muestra los 200 más recientes.** Cuando una cancha pase de ahí, toca paginar.
 - **Sin Realtime.** Si el dueño tiene el panel abierto y entra una reserva, la ve al recargar.
 - **Los feriados se cobran como día de semana.** No hay tabla de feriados.
+- **El slug de una cancha no puede repetir el nombre de una ruta.** La web de la cancha cuelga de
+  la raíz (`/totogol`), así que una cancha con slug `planes`, `admin`, `como-reservar` o `fotos`
+  quedaría tapada por esas páginas. Hoy los slugs se cargan a mano y no hay lista de prohibidos;
+  cuando el super pueda crear canchas desde el panel, hay que validarlo ahí.
 - **Las fotos en local las guarda miniflare dentro de `.wrangler`.** `npm run db:reset` borra las
   claves de la base pero no los archivos.
 
@@ -117,6 +121,19 @@ Y lo que se decidió sobre la marcha, por si alguna vez se discute:
   renombra, el registro no cambia.
 - **El registro se escribe después de que la acción salió bien.** Cuenta lo que pasó, no lo que
   alguien intentó, así que los intentos fallidos no dejan rastro ahí.
+
+## La prueba gratis y los planes
+
+- **Los 14 días de prueba no los controla el sistema.** No hay fecha de vencimiento guardada ni
+  panel que se apague solo: al terminar la prueba, Flavio decide y, si no se queda, desactiva la
+  cuenta del dueño desde `/admin/complejos`. Cuando haya muchas canchas, lo que falta es una fecha
+  de alta en `complejos` y un aviso en el Resumen; recién después tendría sentido bloquear nada.
+- **El precio vive en `src/lib/planes.ts`.** La landing y `/planes` leen de ahí, así que un cambio
+  de precio es una línea y no puede quedar distinto en dos pantallas.
+- **El WhatsApp y el correo de Reserva11 viven en `src/lib/marca.ts`.** Antes estaban escritos a
+  mano en cuatro archivos.
+- **La cuenta se crea a mano.** No hay registro automático desde la web: el botón "Probar gratis"
+  abre WhatsApp con el mensaje armado y Flavio crea al dueño desde `/admin/complejos`.
 
 ## Lo que está en manos de Flavio
 

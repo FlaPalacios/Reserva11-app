@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icono from '#lib/Icono.svelte';
+	import { crece } from '#lib/crece.ts';
 	import {
 		MAX_DESCRIPCION,
 		MAX_FOTOS,
@@ -85,13 +86,13 @@
 
 	<label>
 		Descripción
-		<textarea name="descripcion" rows="4" maxlength={MAX_DESCRIPCION}>{p.descripcion}</textarea>
+		<textarea name="descripcion" rows="2" maxlength={MAX_DESCRIPCION} use:crece>{p.descripcion}</textarea>
 		<small>Cuenta cómo es el local en dos o tres líneas. Máximo {MAX_DESCRIPCION} caracteres.</small>
 	</label>
 
 	<label>
 		Reglas del local
-		<textarea name="reglas" rows="4" maxlength={MAX_REGLAS}>{p.reglas}</textarea>
+		<textarea name="reglas" rows="2" maxlength={MAX_REGLAS} use:crece>{p.reglas}</textarea>
 		<small>
 			Lo que el jugador tiene que saber antes de reservar: qué pasa si llueve, con qué zapatillas
 			se juega, hasta cuándo puede cancelar. Una regla por línea. Máximo {MAX_REGLAS} caracteres.
@@ -100,7 +101,7 @@
 
 	<label>
 		Mensaje en la boleta
-		<textarea name="mensajeBoleta" rows="2" maxlength={MAX_MENSAJE_BOLETA}>{p.mensajeBoleta}</textarea>
+		<textarea name="mensajeBoleta" rows="2" maxlength={MAX_MENSAJE_BOLETA} use:crece>{p.mensajeBoleta}</textarea>
 		<small>
 			Una línea que sale en la boleta del jugador, debajo de su horario. Máximo
 			{MAX_MENSAJE_BOLETA} caracteres.
@@ -208,9 +209,14 @@
 		font-size: 1rem;
 		font-weight: 400;
 	}
+	/* Crece con lo que se escribe, de dos líneas a ocho; de ahí en adelante se queda quieta y se
+	   lee con su propia barra. El tirador de la esquina sobraba: el alto ya no se elige a mano. */
 	textarea {
-		resize: vertical;
+		resize: none;
+		overflow-y: auto;
 		line-height: 1.45;
+		min-height: calc(2 * 1.45rem + 1.3rem + 2px);
+		max-height: calc(8 * 1.45rem + 1.3rem + 2px);
 	}
 	small {
 		margin-top: 0.3rem;

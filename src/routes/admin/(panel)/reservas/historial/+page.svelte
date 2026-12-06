@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import Estado from '#lib/Estado.svelte';
 	import RangoFechas from '#lib/RangoFechas.svelte';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { ESPERAN_PAGO, seConfirma } from '#lib/dominio/reserva.ts';
@@ -15,16 +16,6 @@
 		{ clave: 'pendientes', texto: 'Pendientes' },
 		{ clave: 'pagadas', texto: 'Pagadas' }
 	] as const;
-
-	const ETIQUETA: Record<string, string> = {
-		pendiente: 'Falta que pague',
-		por_verificar: 'Yape por revisar',
-		expirada: 'Se le venció el plazo',
-		confirmada: 'Pagada',
-		rechazada: 'Rechazada',
-		cancelada: 'Cancelada',
-		no_show: 'No llegó'
-	};
 
 	type Reserva = (typeof data.reservas)[number];
 	const esperando = (r: Reserva) => (ESPERAN_PAGO as readonly string[]).includes(r.estado);
@@ -92,7 +83,7 @@
 						<small>{cancha(r)} · {r.origen === 'web' ? 'por la web' : 'anotada a mano'}</small>
 					</p>
 				</div>
-				<span class="chip">{ETIQUETA[r.estado] ?? r.estado}</span>
+				<Estado estado={r.estado} />
 			</div>
 
 			<dl class="plata">
@@ -255,19 +246,6 @@
 		font-size: 0.82rem;
 		color: var(--tenue);
 	}
-	.chip {
-		flex: none;
-		padding: 0.2rem 0.6rem;
-		border-radius: 1rem;
-		background: var(--linea);
-		font-size: 0.75rem;
-		font-weight: 700;
-	}
-	.atender .chip {
-		background: var(--color-sol);
-		color: var(--color-noche);
-	}
-
 	.plata {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

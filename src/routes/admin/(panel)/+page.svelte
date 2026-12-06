@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Estado from '#lib/Estado.svelte';
 	import Icono from '#lib/Icono.svelte';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
@@ -6,11 +7,6 @@
 
 	let { data }: PageProps = $props();
 
-	const ESPERA: Record<string, string> = {
-		pendiente: 'Falta que pague',
-		por_verificar: 'Yape por revisar',
-		expirada: 'Se le venció el plazo'
-	};
 	const totalHuecos = (dia: (typeof data.dias)[number]) =>
 		dia.canchas.reduce((n, c) => n + c.huecos.length, 0);
 </script>
@@ -52,7 +48,7 @@
 							</span>
 							<span class="plata">
 								<strong class="marcador">{soles(r.adelanto)}</strong>
-								<small>{ESPERA[r.estado] ?? 'Por revisar'}</small>
+								<Estado estado={r.estado} />
 							</span>
 						</a>
 					</li>

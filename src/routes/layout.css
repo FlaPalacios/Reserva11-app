@@ -8,6 +8,11 @@
 	--color-noche: #171717;
 	/* Rojo solo para "ocupado": el café no se distinguía del fondo de un vistazo. */
 	--color-rojo: #b3261e;
+	/* Los tres colores de la etiqueta de estado del panel, elegidos por Flavio. No se usan en
+	   ningún otro sitio: el fondo y la letra salen de mezclarlos con el papel y la tinta. */
+	--estado-verde: #22c55e;
+	--estado-naranja: #f97316;
+	--estado-rojo: #ef4444;
 	--color-blanco: #ffffff;
 	--font-sans: 'Archivo', system-ui, sans-serif;
 	--font-titulo: 'Carter One', 'Archivo', system-ui, sans-serif;

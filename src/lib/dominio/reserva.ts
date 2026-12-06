@@ -1,6 +1,20 @@
 // Reglas de una reserva compartidas por la cuadrícula y el servidor.
 export const MINUTOS_MIN = 60;
 
+// Los estados que puede tener una reserva. Viven aquí, con las reglas que los leen; el esquema
+// los importa para el enum de la columna y para su CHECK.
+export const ESTADOS = [
+	'pendiente',
+	'por_verificar',
+	'confirmada',
+	'expirada',
+	'rechazada',
+	'cancelada',
+	'no_show',
+	'bloqueo'
+] as const;
+export type Estado = (typeof ESTADOS)[number];
+
 // Cómo se le dice a cada estado en pantalla: lo usa la leyenda del día y también lo que se lee al
 // pasar el mouse por media hora o con un lector de pantalla.
 export const ESTADO_TEXTO: Record<string, string> = {
@@ -12,6 +26,19 @@ export const ESTADO_TEXTO: Record<string, string> = {
 	pasado: 'Ya pasó',
 	ocupado: 'Ocupado',
 	elegido: 'Lo que estás anotando'
+};
+
+// Cómo se ve cada estado en el panel: el texto y el color de su etiqueta. Vive aquí para que el
+// Resumen y el Historial no muestren la misma reserva de dos maneras distintas.
+export const ESTADO_PANEL: Record<Estado, { texto: string; tono: 'verde' | 'naranja' | 'rojo' | 'gris' }> = {
+	confirmada: { texto: 'Pagada', tono: 'verde' },
+	pendiente: { texto: 'Falta que pague', tono: 'naranja' },
+	por_verificar: { texto: 'Yape por revisar', tono: 'naranja' },
+	expirada: { texto: 'Se le venció el plazo', tono: 'rojo' },
+	rechazada: { texto: 'Rechazada', tono: 'rojo' },
+	cancelada: { texto: 'Cancelada', tono: 'rojo' },
+	no_show: { texto: 'No llegó', tono: 'gris' },
+	bloqueo: { texto: 'Bloqueado', tono: 'gris' }
 };
 
 // Los tres estados en los que el dueño todavía espera la plata.

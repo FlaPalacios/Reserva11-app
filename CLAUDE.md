@@ -5,7 +5,7 @@ Web móvil de reserva de canchas de fútbol. Piloto: Toto Gol, Cusco. El alcance
 ## Reglas
 
 - Responde y escribe la interfaz en español de Perú. Sin emojis en la web ni en el código. Sin textos genéricos de plantilla.
-- Paleta: amarillo `#FFE01B`, gris claro `#F0F0F0`, café oscuro `#292424` (usar en degradés), negro `#171717`, blanco `#FFFFFF` y rojo `#B3261E` (solo para "ocupado" en el calendario del jugador). Los bloques libres del calendario del jugador usan `#EDEDED` y `#D1D1D1` al pasar el mouse. Define los colores como tokens en `:root` y no inventes otros.
+- Paleta: amarillo `#FFE01B`, gris claro `#F0F0F0`, café oscuro `#292424` (usar en degradés), negro `#171717`, blanco `#FFFFFF` y rojo `#B3261E` (solo para "ocupado" en el calendario del jugador). Los bloques libres del calendario del jugador usan `#EDEDED` y `#D1D1D1` al pasar el mouse. La etiqueta de estado del panel, y solo ella, usa verde `#22C55E`, naranja `#F97316` y rojo `#EF4444`, aguados contra el papel. Define los colores como tokens en `:root` y no inventes otros.
 - El personaje anime de la marca se llama Toko. Es el jugador que aparece en la landing y en la
   pista del número de operación; cualquier ilustración nueva de la marca es él.
 - Antes de escribir cualquier interfaz nueva, carga la skill `frontend-design`.

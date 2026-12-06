@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { cubicOut } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
 	import Icono from '#lib/Icono.svelte';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import atardecer from '#lib/assets/cancha-atardecer.webp';
@@ -13,6 +15,7 @@
 		MINUTOS_MIN
 	} from '#lib/dominio/reserva.ts';
 	import { TAMANO, TAMANOS, type Tamano } from '#lib/dominio/tamano.ts';
+	import { CORREO, TELEFONO, TIKTOK, WHATSAPP } from '#lib/marca.ts';
 	import { BLOQUE_MIN, bloquesEntre, fechaCorta, horaDe, porHoras, sumarMinutos, tipoDia } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
@@ -188,8 +191,16 @@
 	});
 
 	let tira: HTMLElement | undefined = $state();
+	// Se centra el día elegido moviendo solo la tira. Con scrollIntoView la página entera subía
+	// hasta ella y el jugador perdía de vista el horario que estaba mirando.
 	$effect(() => {
-		tira?.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+		data.fecha;
+		const hoy = tira?.querySelector<HTMLElement>('[aria-current]');
+		if (tira && hoy)
+			tira.scrollLeft +=
+				hoy.getBoundingClientRect().left -
+				tira.getBoundingClientRect().left -
+				(tira.clientWidth - hoy.offsetWidth) / 2;
 	});
 
 	let caja: HTMLElement | undefined = $state();
@@ -203,12 +214,33 @@
 		if (cel) panel?.focus();
 	});
 
+	const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	// Al pasar de elegir cancha a los datos la hoja cambia de alto. Se mide antes y después del
+	// cambio y se anima de uno al otro, porque un `height: auto` no se puede animar en CSS.
+	let altoPrevio = 0;
+	$effect.pre(() => {
+		opcion;
+		altoPrevio = panel?.offsetHeight ?? 0;
+	});
+	$effect(() => {
+		opcion;
+		const hoja = panel;
+		if (!hoja || !altoPrevio || quieto()) return;
+		const alto = hoja.offsetHeight;
+		if (alto !== altoPrevio)
+			hoja.animate([{ height: `${altoPrevio}px` }, { height: `${alto}px` }], {
+				duration: 220,
+				easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)'
+			});
+	});
+
 	function tocar(inicio: string) {
 		cel = { dia: inicio.slice(0, 10), inicio };
 		minutos = MINUTOS_MIN;
-		const op = opcionesDe(inicio);
-		// Con una sola opción no hay nada que elegir: se pasa derecho a los datos.
-		opcion = op.length === 1 ? op[0] : null;
+		// Siempre se elige cancha, aunque quede una sola: el jugador tiene que ver cuál está
+		// tomando antes de que le pidan su nombre y su celular.
+		opcion = null;
 	}
 
 	const fin = $derived(cel ? sumarMinutos(cel.inicio, minutos) : '');
@@ -549,16 +581,16 @@
 
 		<ul class="pie-redes">
 			<li>
-				<a href="https://wa.me/51960651744" target="_blank" rel="noopener">
-					<Icono cual="whatsapp" /><span>960 651 744</span>
+				<a href="https://wa.me/{WHATSAPP}" target="_blank" rel="noopener">
+					<Icono cual="whatsapp" /><span>{TELEFONO}</span>
 				</a>
 			</li>
 			<li>
-				<a href="mailto:hola@reserva11.com"><Icono cual="correo" /><span>hola@reserva11.com</span></a>
+				<a href="mailto:{CORREO}"><Icono cual="correo" /><span>{CORREO}</span></a>
 			</li>
 			<li>
-				<a href="https://www.tiktok.com/@reserva11.pe" target="_blank" rel="noopener">
-					<Icono cual="tiktok" /><span>@reserva11.pe</span>
+				<a href="https://www.tiktok.com/{TIKTOK}" target="_blank" rel="noopener">
+					<Icono cual="tiktok" /><span>{TIKTOK}</span>
 				</a>
 			</li>
 		</ul>
@@ -587,8 +619,12 @@
 
 {#if cel}
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
+	<!-- shortcut: al cerrarse, Svelte deja la hoja en el documento, inerte y fuera de la pantalla,
+		 en vez de borrarla. No se ve, no se puede tocar y no se repite: la misma hoja se reusa al
+		 abrir la siguiente. Revisar cuando suba la versión de Svelte. -->
 	<div
 		class="panel fondo-cafe"
+		transition:fly={{ y: '100%', opacity: 1, duration: quieto() ? 0 : 300, easing: cubicOut }}
 		role="dialog"
 		aria-label="Reservar {nombreDia(cel.dia)} a las {horaDe(cel.inicio)}"
 		tabindex="-1"
@@ -1274,9 +1310,18 @@
 		}
 	}
 
-	/* El panel llega a 85dvh: se deja ese mismo hueco para que no tape la última fila. */
+	/* El panel llega a 85dvh: se deja ese mismo hueco para que no tape la última fila. El hueco se
+	   cierra al mismo ritmo que la hoja baja, para que la página no pegue un salto al cerrarla. */
+	main {
+		transition: padding-bottom 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
 	main.con-panel {
 		padding-bottom: 85dvh;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		main {
+			transition: none;
+		}
 	}
 	.panel {
 		position: fixed;
@@ -1287,21 +1332,6 @@
 		padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
 		border-radius: 1rem 1rem 0 0;
 		box-shadow: 0 -10px 30px color-mix(in srgb, var(--color-noche) 30%, transparent);
-		/* Sube desde el borde de abajo, que es de donde el dedo la llamó. */
-		animation: subir-hoja 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
-	}
-	@keyframes subir-hoja {
-		from {
-			transform: translateY(100%);
-		}
-		to {
-			transform: none;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
 	}
 	.cerrar {
 		font-size: 0.85rem;

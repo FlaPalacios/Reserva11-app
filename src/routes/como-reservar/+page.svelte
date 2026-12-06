@@ -2,6 +2,7 @@
 	import Icono from '#lib/Icono.svelte';
 	import logo from '#lib/assets/logo.webp';
 	import FlujoReserva from '#lib/landing/FlujoReserva.svelte';
+	import { CORREO, TELEFONO, TIKTOK, WHATSAPP } from '#lib/marca.ts';
 	import { revelar } from '#lib/revelar.ts';
 
 	// Las dudas que llegan al WhatsApp de la cancha, contestadas de una vez.
@@ -117,16 +118,16 @@
 		</p>
 		<ul class="redes">
 			<li>
-				<a href="https://wa.me/51960651744" target="_blank" rel="noopener">
-					<Icono cual="whatsapp" /><span>960 651 744</span>
+				<a href="https://wa.me/{WHATSAPP}" target="_blank" rel="noopener">
+					<Icono cual="whatsapp" /><span>{TELEFONO}</span>
 				</a>
 			</li>
 			<li>
-				<a href="mailto:hola@reserva11.com"><Icono cual="correo" /><span>hola@reserva11.com</span></a>
+				<a href="mailto:{CORREO}"><Icono cual="correo" /><span>{CORREO}</span></a>
 			</li>
 			<li>
-				<a href="https://www.tiktok.com/@reserva11.pe" target="_blank" rel="noopener">
-					<Icono cual="tiktok" /><span>@reserva11.pe</span>
+				<a href="https://www.tiktok.com/{TIKTOK}" target="_blank" rel="noopener">
+					<Icono cual="tiktok" /><span>{TIKTOK}</span>
 				</a>
 			</li>
 		</ul>

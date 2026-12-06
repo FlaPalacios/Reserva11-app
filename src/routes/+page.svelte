@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BotonGolpe from '#lib/BotonGolpe.svelte';
 	import Icono from '#lib/Icono.svelte';
 	import DiaWhatsapp from '#lib/landing/DiaWhatsapp.svelte';
 	import FlujoReserva from '#lib/landing/FlujoReserva.svelte';
@@ -8,25 +9,16 @@
 	import canchaNoche from '#lib/assets/cancha-noche.webp';
 	import jugador from '#lib/assets/jugador.webp';
 	import toko from '#lib/assets/toko-contacto.webp';
+	import tokoCelular from '#lib/assets/toko-celular.webp';
 	import pantallas from '#lib/assets/pantallas.webp';
 	import { DIBUJO } from '#lib/dibujos.ts';
 	import { TAMANO, TAMANOS } from '#lib/dominio/tamano.ts';
+	import { CORREO, PROBAR, QUIERO, TELEFONO, TIKTOK } from '#lib/marca.ts';
+	import { PLANES, PRUEBA_DIAS } from '#lib/planes.ts';
 
 	// El intercambio de mensajes arranca cuando entra en pantalla, no al cargar la página:
 	// si no, para cuando alguien baja hasta aquí ya terminó y nunca lo ve.
 	let chatVisible = $state(false);
-
-	const WHATSAPP = '51960651744';
-	const escribir = (texto: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
-	const QUIERO = escribir('Hola, tengo una cancha y quiero mi página en Reserva11.');
-
-	// La cuadrícula del primer golpe. Cada celda lleva su retraso; el CSS hace el resto.
-	const VIVAS = [
-		{ fila: 2, col: 1, retraso: 0.6 },
-		{ fila: 3, col: 3, retraso: 1.4 },
-		{ fila: 4, col: 2, retraso: 3.6 }
-	];
-	const PENDIENTE = { fila: 3, col: 4, retraso: 2.2 };
 
 	// Los cuatro tamaños salen del mismo sitio que la aplicación, para que digan lo mismo.
 	const tamanos = TAMANOS.map((t) => ({ ...TAMANO[t], ...DIBUJO[t] }));
@@ -117,6 +109,7 @@
 			<img src={logo} alt="Reserva11" width="480" height="138" />
 		</a>
 		<nav>
+			<a href="/planes">Planes</a>
 			<a href="/admin">Entrar</a>
 			<a class="boton-sol compacto" href={QUIERO} target="_blank" rel="noopener">Escríbeme</a>
 		</nav>
@@ -128,42 +121,31 @@
 	<section class="golpe" style:--foto="url({atardecer})">
 		<div class="ancho golpe-grid">
 			<div class="golpe-texto">
-				<h1 class="marcador asoma">Tu cancha contesta sola</h1>
+				<h1 class="marcador asoma">Deja de contestar WhatsApps. Tu cancha se reserva sola.</h1>
 				<p class="bajada asoma" style:--turno="0.12s">
-					Tus jugadores entran a tu enlace, ven qué horarios quedan libres, separan el suyo y te
-					mandan el Yape. Tú solo confirmas desde el celular.
+					Tus jugadores abren tu enlace, ven qué horarios te quedan libres y separan el suyo con un
+					adelanto por Yape. Tú solo confirmas.
 				</p>
-				<a class="boton-sol asoma" style:--turno="0.24s" href={QUIERO} target="_blank" rel="noopener">
-					Quiero mi página
-				</a>
+				<div class="golpe-botones asoma" style:--turno="0.24s">
+					<BotonGolpe href={PROBAR} nueva>Probar gratis {PRUEBA_DIAS} días</BotonGolpe>
+					<BotonGolpe href="#como-funciona" tono="blanco">Ver cómo funciona</BotonGolpe>
+				</div>
 			</div>
 
-			<!-- La cuadrícula es la pantalla que compra el dueño: aquí se llena sola para que la vea. -->
-			<div class="demo" aria-hidden="true">
-				<div class="demo-techo">
-					<span>Hoy</span>
-					<span>Arena 11</span>
-				</div>
-				<div class="rejilla">
-					{#each Array(24) as _, i (i)}
-						<i class="hueco"></i>
-					{/each}
-					{#each VIVAS as c (c.col + '-' + c.fila)}
-						<i
-							class="hueco tomado"
-							style:grid-area="{c.fila} / {c.col}"
-							style:animation-delay="{c.retraso}s"
-						></i>
-					{/each}
-					<i
-						class="hueco porConfirmar"
-						style:grid-area="{PENDIENTE.fila} / {PENDIENTE.col}"
-						style:animation-delay="{PENDIENTE.retraso}s"
-					></i>
-				</div>
-				<p class="demo-pie">Boleta 000886</p>
-			</div>
+			<!-- Toko enseñando los horarios libres: es lo primero que ve el dueño y es exactamente lo
+				 que va a ver su jugador en el celular. -->
+			<img
+				class="toko-golpe asoma"
+				style:--turno="0.1s"
+				src={tokoCelular}
+				alt=""
+				width="760"
+				height="983"
+				fetchpriority="high"
+			/>
 		</div>
+
+		<a class="sigue" href="#un-dia" aria-label="Seguir leyendo"></a>
 	</section>
 
 	<section id="un-dia" class="ancho bloque">
@@ -267,24 +249,21 @@
 
 	<section id="precios" class="franja-oscura">
 		<div class="ancho bloque">
-			<h2 class="marcador" use:revelar>Cuánto cuesta</h2>
-			<div class="planes">
-				<article class="plan destacado" use:revelar>
-					<h3>Monto fijo</h3>
-					<p class="precio marcador">S/ 70 <span>al mes</span></p>
-					<p>Todas las reservas que entren por la web, sin comisión por ninguna.</p>
-					<p class="nota">Conviene desde unas quince reservas al mes.</p>
-				</article>
-				<article class="plan" use:revelar={110}>
-					<h3>Comisión</h3>
-					<p class="precio marcador">10% <span>por reserva</span></p>
-					<p>Solo sobre las reservas de la web que llegaron a jugarse. Las que anotas tú no se cobran.</p>
-					<p class="nota">Para canchas que recién empiezan.</p>
-				</article>
-			</div>
-			<p class="letra-chica">
-				El piloto es gratis. Pagas recién cuando decidas quedarte, y eliges el plan que te convenga.
+			<h2 class="marcador" use:revelar>Planes</h2>
+			<p class="entrada clara" use:revelar={60}>
+				Empiezas con {PRUEBA_DIAS} días gratis, sin tarjeta. Si te sirve, eliges con cuál te quedas.
 			</p>
+			<div class="planes">
+				{#each PLANES as plan, i (plan.nombre)}
+					<article class="plan" class:destacado={plan.destacado} use:revelar={i * 110}>
+						<h3>{plan.nombre}</h3>
+						<p class="precio marcador">{plan.precio} <span>{plan.cada}</span></p>
+						<p>{plan.que}</p>
+						<p class="nota">{plan.nota}</p>
+					</article>
+				{/each}
+			</div>
+			<a class="ver-planes" href="/planes">Ver los planes al detalle</a>
 		</div>
 	</section>
 
@@ -308,7 +287,9 @@
 					Escríbeme, me cuentas cómo alquilas hoy y te armo tu página con tus horarios y tus
 					precios. Si no te sirve, no pagas nada.
 				</p>
-				<a class="boton-sol" href={QUIERO} target="_blank" rel="noopener">Escribir por WhatsApp</a>
+				<p class="cierre-boton">
+					<BotonGolpe href={QUIERO} tono="noche" nueva>Escribir por WhatsApp</BotonGolpe>
+				</p>
 			</div>
 			<img class="toko" src={toko} alt="" width="640" height="800" loading="lazy" />
 		</div>
@@ -325,17 +306,17 @@
 			<ul class="contacto">
 				<li>
 					<a href={QUIERO} target="_blank" rel="noopener">
-						<Icono cual="whatsapp" /><span>960 651 744</span>
+						<Icono cual="whatsapp" /><span>{TELEFONO}</span>
 					</a>
 				</li>
 				<li>
-					<a href="mailto:hola@reserva11.com">
-						<Icono cual="correo" /><span>hola@reserva11.com</span>
+					<a href="mailto:{CORREO}">
+						<Icono cual="correo" /><span>{CORREO}</span>
 					</a>
 				</li>
 				<li>
-					<a href="https://www.tiktok.com/@reserva11.pe" target="_blank" rel="noopener">
-						<Icono cual="tiktok" /><span>@reserva11.pe</span>
+					<a href="https://www.tiktok.com/{TIKTOK}" target="_blank" rel="noopener">
+						<Icono cual="tiktok" /><span>{TIKTOK}</span>
 					</a>
 				</li>
 			</ul>
@@ -348,7 +329,7 @@
 				<li><a href="#como-funciona">Cómo funciona</a></li>
 				<li><a href="#que-incluye">Qué incluye</a></li>
 				<li><a href="#tamanos">Tamaños de cancha</a></li>
-				<li><a href="#precios">Cuánto cuesta</a></li>
+				<li><a href="/planes">Planes</a></li>
 				<li><a href="/totogol">Cancha de ejemplo</a></li>
 				<li><a href="/como-reservar">Cómo reserva un jugador</a></li>
 				<li><a href="/admin">Entrar al panel</a></li>
@@ -450,7 +431,7 @@
 		align-items: center;
 		gap: 0.75rem;
 	}
-	.cabecera nav a:first-child {
+	.cabecera nav a:not(.boton-sol) {
 		font-size: 0.9rem;
 		font-weight: 600;
 	}
@@ -463,7 +444,14 @@
 	}
 
 	/* Primer golpe */
+	/* La primera pantalla entera, menos la cabecera, que se queda pegada arriba. Los 3.85rem son
+	   lo que mide esa barra con su línea de avance, medido en el navegador: si cambia el alto del
+	   logo, cambia aquí. */
 	.golpe {
+		position: relative;
+		min-height: calc(100dvh - 3.85rem);
+		display: grid;
+		align-content: center;
 		background-image:
 			linear-gradient(170deg, color-mix(in srgb, var(--color-cafe) 72%, transparent) 0 45%, var(--color-noche) 94%),
 			var(--foto);
@@ -473,116 +461,90 @@
 	}
 	.golpe-grid {
 		display: grid;
-		gap: 2.5rem;
-		padding-block: 3rem 3.5rem;
+		gap: 1.25rem;
+		padding-block: 1.5rem 3.5rem;
+		justify-items: center;
+		text-align: center;
 	}
 	h1 {
-		font-size: clamp(2.5rem, 11vw, 4rem);
-		max-width: 11ch;
+		font-size: clamp(1.95rem, 7.6vw, 3.6rem);
+		max-width: 15ch;
 	}
 	.bajada {
-		margin-top: 1rem;
+		margin-top: 0.9rem;
 		max-width: 46ch;
-		font-size: 1.15rem;
-		line-height: 1.55;
+		font-size: 1.02rem;
+		line-height: 1.5;
 	}
-	.golpe .boton-sol {
-		margin-top: 1.5rem;
-		max-width: 22rem;
+	.golpe-botones {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.7rem;
+		margin-top: 1.4rem;
 	}
-	/* 0.85 es lo mínimo que pasa 4.5 de contraste sobre la parte clara del cielo. Medido. */
-	.letra-chica {
-		margin-top: 0.75rem;
-		font-size: 0.92rem;
-		opacity: 0.85;
+	/* Se encoge con la pantalla para que el golpe entero quepa sin desplazar. */
+	.toko-golpe {
+		width: auto;
+		height: auto;
+		max-width: min(100%, 18rem);
+		max-height: 34dvh;
+	}
+	/* La flecha dice que abajo sigue la página. Baja y sube sola, lo justo para notarla. */
+	.sigue {
+		position: absolute;
+		bottom: 1.1rem;
+		left: 50%;
+		translate: -50% 0;
+		width: 2.6rem;
+		height: 2.6rem;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		border: 1px solid color-mix(in srgb, var(--color-niebla) 35%, transparent);
+		animation: respirar 2.4s ease-in-out infinite;
+	}
+	.sigue::after {
+		content: '';
+		width: 0.7rem;
+		height: 0.7rem;
+		margin-top: -0.25rem;
+		border-right: 2px solid var(--color-sol);
+		border-bottom: 2px solid var(--color-sol);
+		rotate: 45deg;
+	}
+	.sigue:hover {
+		background: color-mix(in srgb, var(--color-niebla) 12%, transparent);
+	}
+	@keyframes respirar {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(0.4rem);
+		}
 	}
 
-	/* La cuadrícula que se llena sola */
-	.demo {
-		padding: 0.9rem;
-		width: 100%;
-		border-radius: 0.9rem;
-		background: color-mix(in srgb, var(--color-noche) 72%, transparent);
-		border: 1px solid color-mix(in srgb, var(--color-niebla) 18%, transparent);
-		max-width: 22rem;
-	}
-	.demo-techo {
-		display: flex;
-		justify-content: space-between;
-		font-size: 0.8rem;
-		font-weight: 600;
-		opacity: 0.85;
-		margin-bottom: 0.6rem;
-	}
-	.rejilla {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		grid-template-rows: repeat(6, 1.45rem);
-		gap: 4px;
-	}
-	.hueco {
-		border-radius: 0.25rem;
-		border: 1px solid color-mix(in srgb, var(--color-niebla) 22%, transparent);
-	}
-	/* Corre una sola vez y se queda llena. Un bucle infinito de siete segundos no se puede
-	   detener y cansa a quien lee el resto de la página. */
-	.tomado,
-	.porConfirmar {
-		animation: aparecer 0.5s ease-out both;
-	}
-	.tomado {
-		background: var(--color-sol);
-		border-color: var(--color-sol);
-	}
-	.porConfirmar {
-		animation: confirmarse 3.4s ease-out both;
-	}
-	@keyframes aparecer {
-		from {
-			opacity: 0;
-			transform: scale(0.8);
+	/* Pantalla baja (un celular chico, o el navegador con la barra de pestañas abierta): el golpe
+	   se encoge para que Toko y la flecha entren igual sin desplazar. */
+	@media (max-height: 44rem) {
+		h1 {
+			font-size: 1.8rem;
 		}
-		to {
-			opacity: 1;
-			transform: none;
+		.bajada {
+			margin-top: 0.7rem;
+			font-size: 0.95rem;
 		}
-	}
-	@keyframes confirmarse {
-		0% {
-			opacity: 0;
-			transform: scale(0.8);
-			background: repeating-linear-gradient(135deg, var(--color-sol) 0 2px, transparent 2px 7px);
-			border-color: var(--color-sol);
+		.golpe-grid {
+			gap: 0.9rem;
+			padding-block: 1rem 3rem;
 		}
-		14%,
-		66% {
-			opacity: 1;
-			transform: none;
-			background: repeating-linear-gradient(135deg, var(--color-sol) 0 2px, transparent 2px 7px);
-			border-color: var(--color-sol);
+		.golpe-botones {
+			margin-top: 1rem;
 		}
-		80%,
-		100% {
-			opacity: 1;
-			background: var(--color-sol);
-			border-color: var(--color-sol);
-		}
-	}
-	.demo-pie {
-		margin-top: 0.6rem;
-		font-size: 0.8rem;
-		font-weight: 700;
-		text-align: right;
-		opacity: 0.85;
-		animation: asomar 0.6s ease-out both;
-		animation-delay: 5s;
-	}
-	@keyframes asomar {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 0.85;
+		.toko-golpe {
+			max-height: 27dvh;
 		}
 	}
 
@@ -817,7 +779,21 @@
 		font-size: 0.95rem;
 	}
 
-	/* Precios */
+	/* Planes */
+	.entrada.clara {
+		color: color-mix(in srgb, var(--color-niebla) 85%, transparent);
+	}
+	.ver-planes {
+		display: inline-block;
+		margin-top: 1.5rem;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+		text-decoration-color: var(--color-sol);
+	}
+	.ver-planes:hover {
+		color: var(--color-sol);
+	}
 	.planes {
 		margin-top: 1.75rem;
 		display: grid;
@@ -916,11 +892,8 @@
 			transparent 85%
 		);
 	}
-	.cierre .boton-sol {
+	.cierre-boton {
 		margin-top: 1.5rem;
-		max-width: 22rem;
-		background: var(--color-noche);
-		color: var(--color-sol);
 	}
 
 	footer {
@@ -985,9 +958,23 @@
 
 	@media (min-width: 48rem) {
 		.golpe-grid {
-			grid-template-columns: 1.1fr 0.9fr;
+			grid-template-columns: 1.05fr 0.95fr;
 			align-items: center;
-			padding-block: 4.5rem 5rem;
+			justify-items: start;
+			text-align: left;
+			gap: 2.5rem;
+			padding-block: 2.5rem 4rem;
+		}
+		.golpe-botones {
+			justify-content: start;
+		}
+		.bajada {
+			font-size: 1.15rem;
+		}
+		.toko-golpe {
+			max-width: 100%;
+			max-height: 70dvh;
+			justify-self: center;
 		}
 		.incluye {
 			grid-template-columns: repeat(3, 1fr);
@@ -1003,10 +990,6 @@
 		.barra img {
 			width: 8.5rem;
 		}
-		.demo {
-			max-width: 26rem;
-			margin-left: auto;
-		}
 		.pie {
 			grid-template-columns: 1.4fr 1fr 1.2fr;
 			gap: 3rem;
@@ -1014,19 +997,13 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.tomado,
-		.porConfirmar,
-		.demo-pie,
+		.sigue,
 		.asoma,
 		.chat.visible .burbuja {
 			animation: none;
 		}
-		.porConfirmar,
 		.burbuja {
 			opacity: 1;
-		}
-		.porConfirmar {
-			background: var(--color-sol);
 		}
 	}
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import Icono from '#lib/Icono.svelte';
 	import pistaOperacion from '#lib/assets/pista-operacion.webp';
 	import { ALTO, ANCHO, svgConstancia } from '#lib/dominio/constancia.ts';
 	import { aCuenta, soles } from '#lib/dominio/precio.ts';
@@ -222,7 +223,7 @@
 			</div>
 		{:else if r.estado === 'por_verificar'}
 			<details class="corregir mt-6">
-				<summary>Escribí mal el código</summary>
+				<summary><Icono cual="aviso" />Escribí mal el código</summary>
 				{@render formulario('Guardar el código corregido')}
 			</details>
 		{/if}
@@ -303,11 +304,19 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* Es un aviso, no un enlace más: el triángulo y el amarillo lo separan del resto de la hoja, y
+	   el texto subrayado se entiende igual sin ver el color. */
 	.corregir summary {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
 		font-size: 0.9rem;
-		font-weight: 600;
+		font-weight: 700;
 		padding: 0.5rem 0;
 		cursor: pointer;
+		color: var(--color-sol);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	.pago label {
 		display: block;
