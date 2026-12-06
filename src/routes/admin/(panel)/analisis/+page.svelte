@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RangoFechas from '#lib/RangoFechas.svelte';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
@@ -25,11 +26,7 @@
 		</p>
 	</header>
 
-	<form class="rango" data-sveltekit-keepfocus>
-		<label>Desde<input type="date" name="desde" value={data.desde} /></label>
-		<label>Hasta<input type="date" name="hasta" value={data.hasta} /></label>
-		<button class="boton-linea">Ver</button>
-	</form>
+	<RangoFechas desde={data.desde} hasta={data.hasta} hoy={data.hoy} />
 
 	<p class="entrada">Del {fechaCorta(data.desde)} al {fechaCorta(data.hasta)}.</p>
 
@@ -110,31 +107,6 @@
 		max-width: 56ch;
 		color: var(--tenue);
 		font-size: 0.95rem;
-	}
-
-	.rango {
-		display: flex;
-		align-items: end;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
-	.rango label {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.8rem;
-		font-weight: 600;
-		color: var(--tenue);
-	}
-	.rango input {
-		padding: 0.45rem 0.55rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.45rem;
-		background: var(--superficie);
-		font-size: 0.95rem;
-	}
-	.rango .boton-linea {
-		width: auto;
-		padding-inline: 1.2rem;
 	}
 
 	.numeros {

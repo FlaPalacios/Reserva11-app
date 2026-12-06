@@ -16,5 +16,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		url.searchParams.get('hasta') ?? '',
 		[sumarDias(hoy, -DIAS_ATRAS), hoy]
 	);
-	return { desde, hasta, resumen: await analisisEnRango(db, complejo, desde, hasta) };
+	return { hoy, desde, hasta, resumen: await analisisEnRango(db, complejo, desde, hasta) };
 };

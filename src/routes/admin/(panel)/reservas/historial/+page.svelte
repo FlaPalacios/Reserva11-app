@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import RangoFechas from '#lib/RangoFechas.svelte';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { ESPERAN_PAGO, seConfirma } from '#lib/dominio/reserva.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
@@ -70,12 +71,10 @@
 		{/each}
 	</nav>
 
-	<form class="rango" data-sveltekit-keepfocus>
+	<RangoFechas desde={data.desde} hasta={data.hasta} hoy={data.ahora.slice(0, 10)}>
+		<!-- El filtro de estado viaja con el rango: sin esto, "Ver" vuelve a "Todas". -->
 		{#if data.filtro !== 'todas'}<input type="hidden" name="estado" value={data.filtro} />{/if}
-		<label>Desde<input type="date" name="desde" value={data.desde} /></label>
-		<label>Hasta<input type="date" name="hasta" value={data.hasta} /></label>
-		<button class="boton-linea">Ver</button>
-	</form>
+	</RangoFechas>
 
 	{#if form && 'error' in form}<p class="aviso" role="alert">{form.error}</p>{/if}
 
@@ -207,31 +206,6 @@
 		background: var(--linea);
 		color: var(--tinta);
 		font-size: 0.75rem;
-	}
-
-	.rango {
-		display: flex;
-		align-items: end;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
-	.rango label {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.8rem;
-		font-weight: 600;
-		color: var(--tenue);
-	}
-	.rango input {
-		padding: 0.45rem 0.55rem;
-		border: 1px solid var(--linea);
-		border-radius: 0.45rem;
-		background: var(--superficie);
-		font-size: 0.95rem;
-	}
-	.rango .boton-linea {
-		width: auto;
-		padding-inline: 1.2rem;
 	}
 
 	.aviso {

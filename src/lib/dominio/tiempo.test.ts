@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { porHoras, rangoDeDias } from './tiempo.ts';
+import { lunesDe, mesLargo, mesPrimero, porHoras, rangoDeDias, sumarDias } from './tiempo.ts';
 
 describe('porHoras', () => {
 	it('junta las medias horas de a dos', () => {
@@ -39,5 +39,28 @@ describe('rangoDeDias', () => {
 
 	it('corta un rango de más de un año', () => {
 		expect(rangoDeDias('2020-01-01', '2026-12-31', defecto)).toEqual(['2020-01-01', '2021-01-01']);
+	});
+});
+
+describe('atajos de rango', () => {
+	it('lleva cualquier día a su lunes, y el domingo cierra la semana que empieza el lunes', () => {
+		// Del lunes 30 de noviembre al domingo 6 de diciembre de 2026.
+		expect(lunesDe('2026-11-30')).toBe('2026-11-30');
+		expect(lunesDe('2026-12-03')).toBe('2026-11-30');
+		expect(lunesDe('2026-12-06')).toBe('2026-11-30');
+		expect(lunesDe('2026-12-07')).toBe('2026-12-07');
+	});
+
+	it('salta de mes sin salirse del año', () => {
+		expect(mesPrimero('2026-12-05', 0)).toBe('2026-12-01');
+		expect(mesPrimero('2026-12-05', 1)).toBe('2027-01-01');
+		expect(mesPrimero('2026-01-15', -1)).toBe('2025-12-01');
+		// El último día del mes sale del primero del siguiente.
+		expect(sumarDias(mesPrimero('2026-02-10', 1), -1)).toBe('2026-02-28');
+	});
+
+	it('nombra el mes y solo pone el año cuando no es el de hoy', () => {
+		expect(mesLargo('2026-11-01', '2026-12-05')).toBe('noviembre');
+		expect(mesLargo('2025-11-01', '2026-12-05')).toBe('noviembre 2025');
 	});
 });

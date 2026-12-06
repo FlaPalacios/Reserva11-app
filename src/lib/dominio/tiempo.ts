@@ -59,6 +59,26 @@ export function diaSemana(iso: string): number {
 	return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
+// El lunes de la semana de esa fecha: la semana de la cancha arranca el lunes y el domingo cierra.
+export const lunesDe = (fecha: string) => sumarDias(fecha, -((diaSemana(fecha) + 6) % 7));
+
+// El primero del mes, saltando tantos meses desde el mes de esa fecha.
+export function mesPrimero(fecha: string, meses: number): string {
+	const [y, m] = fecha.slice(0, 7).split('-').map(Number);
+	const total = y * 12 + (m - 1) + meses;
+	return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}-01`;
+}
+
+// 'noviembre', y con el año cuando no es el de hoy, que ahí sí hace falta decirlo.
+export function mesLargo(fecha: string, hoy: string): string {
+	const [y, m] = fecha.slice(0, 7).split('-').map(Number);
+	// En minúscula a mano: los meses van en minúscula en español, y node los devuelve con mayúscula.
+	const nombre = new Intl.DateTimeFormat('es-PE', { month: 'long', timeZone: 'UTC' })
+		.format(new Date(Date.UTC(y, m - 1, 1)))
+		.toLowerCase();
+	return y === Number(hoy.slice(0, 4)) ? nombre : `${nombre} ${y}`;
+}
+
 // shortcut: los feriados se cobran como día de semana, agregar tabla de feriados cuando el dueño confirme cuáles aplica
 export function tipoDia(iso: string): 'semana' | 'finde' {
 	const dia = diaSemana(iso);
