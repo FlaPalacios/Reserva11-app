@@ -39,9 +39,16 @@
 	</p>
 
 	{#if form && 'error' in form}<p class="aviso error mt-3" role="alert">{form.error}</p>{/if}
+	{#if form && 'clave' in form}
+		<p class="aviso mt-3" role="status">
+			Listo. {form.clave} entra con esa contraseña y el panel le pide elegir la suya.
+		</p>
+	{/if}
+	{#if form && 'movido' in form}<p class="aviso mt-3" role="status">{form.movido}.</p>{/if}
 	{#if form && 'creado' in form}
 		<p class="aviso mt-3" role="status">
-			Listo. {form.creado} ya puede entrar en /admin/login con la contraseña que le pusiste.
+			Listo. {form.creado} ya puede entrar en /admin/login con la contraseña que le pusiste, y el
+			panel le va a pedir que la cambie.
 		</p>
 	{/if}
 
@@ -60,7 +67,32 @@
 				<h3 class="mt-3 text-sm font-semibold">Quién la administra</h3>
 				{#if duenosDe(c.id).length}
 					<ul class="duenos">
-						{#each duenosDe(c.id) as d (d.id)}<li>{d.email}</li>{/each}
+						{#each duenosDe(c.id) as d (d.id)}
+							<li>
+								<span>{d.nombre ?? d.usuario} <small>{d.usuario}{d.activo ? '' : ' · desactivado'}</small></span>
+								<span class="mover">
+									<form method="POST" action="?/activar">
+										<input type="hidden" name="id" value={d.id} />
+										<input type="hidden" name="activo" value={d.activo ? 'no' : 'si'} />
+										<button class="enlace">{d.activo ? 'Desactivar' : 'Activar'}</button>
+									</form>
+									<form method="POST" action="?/clave" class="clave">
+										<input type="hidden" name="id" value={d.id} />
+										<input
+											class="claro"
+											name="password"
+											type="text"
+											required
+											minlength="10"
+											maxlength="72"
+											aria-label="Contraseña nueva para {d.nombre ?? d.usuario}"
+											placeholder="Contraseña nueva"
+										/>
+										<button class="enlace">Cambiársela</button>
+									</form>
+								</span>
+							</li>
+						{/each}
 					</ul>
 				{:else}
 					<p class="text-sm" style:color="var(--tenue)">Todavía nadie. Créale una cuenta abajo.</p>
@@ -80,8 +112,8 @@
 	<form method="POST" action="?/duenio" class="alta fondo-cafe mt-5">
 		<p class="marcador text-xl">Dar acceso a un dueño</p>
 		<p class="nota">
-			Le creas la cuenta y le pasas la contraseña por WhatsApp. Con ella entra a su cancha y a
-			ninguna otra.
+			Le creas la cuenta y le pasas la contraseña por WhatsApp. Entra con su usuario o su correo, a
+			su cancha y a ninguna otra, y lo primero que hace el panel es pedirle una contraseña suya.
 		</p>
 		<label>
 			Cancha
@@ -89,8 +121,10 @@
 				{#each data.canchas as c (c.id)}<option value={c.id}>{c.nombre}</option>{/each}
 			</select>
 		</label>
-		<label>Correo del dueño<input class="claro" name="email" type="email" required maxlength="120" placeholder="dueno@sucancha.com" /></label>
-		<label>Contraseña que le darás<input class="claro" name="password" type="text" required minlength="10" maxlength="72" placeholder="Al menos 10 caracteres" /></label>
+		<label>Nombre<input class="claro" name="nombre" required maxlength="60" placeholder="Beto Alvarez" /></label>
+		<label>Usuario con el que entra<input class="claro" name="usuario" required maxlength="20" placeholder="beto" /></label>
+		<label>Correo, si tiene<input class="claro" name="email" type="email" maxlength="120" placeholder="dueno@sucancha.com" /></label>
+		<label>Contraseña temporal<input class="claro" name="password" type="text" required minlength="10" maxlength="72" placeholder="Al menos 10 caracteres" /></label>
 		<button class="boton-sol">Crear la cuenta</button>
 	</form>
 
@@ -130,6 +164,33 @@
 	}
 	.tarjeta h2 {
 		font-size: 1.05rem;
+	}
+	.duenos li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.mover {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.clave {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+	.clave input {
+		width: 11rem;
+		padding: 0.3rem 0.5rem;
+		border-radius: 0.4rem;
+		font-size: 0.8rem;
+	}
+	.enlace {
+		font-size: 0.8rem;
+		text-decoration: underline;
 	}
 	.duenos {
 		margin-top: 0.2rem;

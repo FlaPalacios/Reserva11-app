@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import BarraPanel from '#lib/BarraPanel.svelte';
 	import Icono from '#lib/Icono.svelte';
-	import { ROL_TEXTO } from '#lib/dominio/roles.ts';
+	import { esDelDuenio, ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -17,6 +17,8 @@
 		{ href: '/admin/analisis', texto: 'Análisis', icono: 'analisis' },
 		{ href: '/admin/canchas', texto: 'Canchas', icono: 'cancha' },
 		{ href: '/admin/mi-pagina', texto: 'Mi página', icono: 'pagina' },
+		{ href: '/admin/encargados', texto: 'Encargados', icono: 'clientes' },
+		{ href: '/admin/registro', texto: 'Registro', icono: 'resumen' },
 		{ href: '/admin/perfil', texto: 'Perfil', icono: 'perfil' },
 		{ href: '/admin/configuracion', texto: 'Configuración', icono: 'ajustes' }
 	] as const;
@@ -37,7 +39,7 @@
 	cuenta={{ nombre: data.admin.nombre, rol: ROL_TEXTO[data.admin.rol] ?? data.admin.rol }}
 >
 	{#snippet nav()}
-		{#each secciones as s (s.href)}
+		{#each secciones.filter((s) => data.puedeAdministrar || !esDelDuenio(s.href)) as s (s.href)}
 			<a href={s.href} aria-current={activa(s) ? 'page' : undefined}>
 				<Icono cual={s.icono} />{s.texto}
 			</a>

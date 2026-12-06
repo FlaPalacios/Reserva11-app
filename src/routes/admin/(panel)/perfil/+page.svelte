@@ -45,17 +45,23 @@
 
 		<dl class="datos">
 			<div>
-				<dt><Icono cual="perfil" />Correo con el que entras</dt>
-				<dd>{data.cuenta.correo}</dd>
+				<dt><Icono cual="perfil" />Usuario con el que entras</dt>
+				<dd>{data.cuenta.usuario}</dd>
 			</div>
+			{#if data.cuenta.correo}
+				<div>
+					<dt><Icono cual="perfil" />Tu correo</dt>
+					<dd>{data.cuenta.correo}</dd>
+				</div>
+			{/if}
 			<div>
 				<dt><Icono cual="resumen" />Qué puedes hacer</dt>
 				<dd>{ROL_TEXTO[data.cuenta.rol] ?? data.cuenta.rol}</dd>
 			</div>
 		</dl>
 		<p class="nota">
-			El correo es tu llave para entrar, así que no se cambia desde aquí. Si lo necesitas,
-			escríbele a Reserva11.
+			El usuario es tu llave para entrar, así que no se cambia desde aquí. Si lo necesitas, pídeselo
+			a quien te creó la cuenta.
 		</p>
 	</section>
 

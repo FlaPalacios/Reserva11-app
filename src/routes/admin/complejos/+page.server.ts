@@ -3,9 +3,10 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { salir, soloSuper } from '#lib/server/admin.ts';
 import type { DB } from '#lib/server/db/index.ts';
-import { admins, complejos } from '#lib/server/db/schema.ts';
+import { complejos } from '#lib/server/db/schema.ts';
 import { duenosPorCancha, resumenSaas } from '#lib/server/reservas.ts';
-import { crearSesion, DIAS_SESION, hashPassword, MIN_PASSWORD } from '#lib/server/sesion.ts';
+import { activarCuenta, crearCuenta, restablecerClave } from '#lib/server/cuenta.ts';
+import { crearSesion, DIAS_SESION } from '#lib/server/sesion.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -14,8 +15,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const mes = ahoraLima().slice(0, 7);
 	return {
 		mes,
-		// Igual que en el panel: el nombre recién existe desde Mi cuenta, antes de eso va el correo.
-		quien: admin.nombre || admin.email,
+		// Igual que en el panel: el nombre recién existe desde Mi cuenta, antes de eso va el usuario.
+		quien: admin.nombre || admin.usuario,
 		canchas: await resumenSaas(db, mes),
 		duenos: await duenosPorCancha(db)
 	};
@@ -39,34 +40,41 @@ export const actions: Actions = {
 		redirect(303, '/admin');
 	},
 
-	// Alta de un dueño. La contraseña la escribe el super y se la pasa al dueño por fuera: sin
-	// correo saliente en el MVP, no hay forma de mandarle un enlace para que la elija él.
-	// shortcut: el dueño no puede cambiar su contraseña desde el panel; agregarlo al salir del piloto.
+	// Alta de un dueño. La contraseña la escribe el super y se la pasa por fuera: sin correo
+	// saliente no hay forma de mandarle un enlace para que la elija él. Por eso nace para cambiarse.
 	duenio: async ({ request, locals }) => {
 		const { db } = await soloSuper(locals);
 		const f = await request.formData();
+		const texto = (campo: string) => String(f.get(campo) ?? '');
 		const complejoId = Number(f.get('complejoId'));
-		const email = String(f.get('email') ?? '')
-			.trim()
-			.toLowerCase();
-		const password = String(f.get('password') ?? '');
 
 		if (!(await existe(db, complejoId))) return fail(400, { error: 'Elige una cancha de la lista.' });
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)
-			return fail(400, { error: 'Escribe un correo válido.' });
-		// El tope es el mismo maxlength del formulario: nada entra aquí sin medirse en el servidor.
-		if (password.length < MIN_PASSWORD || password.length > 72)
-			return fail(400, { error: `La contraseña necesita entre ${MIN_PASSWORD} y 72 caracteres.` });
+		const r = await crearCuenta(db, {
+			complejoId,
+			rol: 'duenio',
+			nombre: texto('nombre'),
+			usuario: texto('usuario'),
+			email: texto('email'),
+			password: texto('password')
+		});
+		return 'error' in r ? fail(400, r) : { creado: r.usuario };
+	},
 
-		// El único del correo decide: dos envíos a la vez no pueden crear la misma cuenta, y el
-		// segundo recibe el aviso en vez de un error del servidor.
-		const creados = await db
-			.insert(admins)
-			.values({ complejoId, email, passwordHash: await hashPassword(password), rol: 'duenio' })
-			.onConflictDoNothing()
-			.returning({ id: admins.id });
-		if (!creados.length) return fail(400, { error: 'Ese correo ya tiene una cuenta.' });
-		return { creado: email };
+	// El rol de arriba es quien repone una contraseña: no hay correo saliente ni preguntas secretas,
+	// así que al dueño que la olvidó se la cambia Reserva11 y él elige la suya al entrar.
+	clave: async ({ request, locals }) => {
+		const { db } = await soloSuper(locals);
+		const f = await request.formData();
+		const r = await restablecerClave(db, Number(f.get('id')), 'duenio', String(f.get('password') ?? ''));
+		return 'error' in r ? fail(400, r) : { clave: r.quien };
+	},
+
+	activar: async ({ request, locals }) => {
+		const { db } = await soloSuper(locals);
+		const f = await request.formData();
+		const activo = f.get('activo') === 'si';
+		const r = await activarCuenta(db, Number(f.get('id')), 'duenio', activo);
+		return 'error' in r ? fail(400, r) : { movido: `${r.quien} ${activo ? 'vuelve a entrar' : 'ya no entra'}` };
 	},
 
 	salir

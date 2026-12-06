@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { contexto } from '#lib/server/admin.ts';
+import { soloDuenio } from '#lib/server/admin.ts';
 import {
 	crearCancha,
 	editarCancha,
@@ -9,11 +9,12 @@ import {
 	quitarCancha,
 	quitarFranja
 } from '#lib/server/canchas.ts';
-import { horasSinPrecio } from '#lib/dominio/precio.ts';
+import { anotar } from '#lib/server/registro.ts';
+import { horasSinPrecio, soles } from '#lib/dominio/precio.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const { db, complejo } = await contexto(locals);
+	const { db, complejo } = await soloDuenio(locals);
 	const { horaApertura, horaCierre } = complejo;
 	const [listaCanchas, tarifas] = await Promise.all([
 		listarCanchas(db, complejo),
@@ -38,36 +39,44 @@ const centimos = (valor: FormDataEntryValue | null) => Math.round(Number(String(
 
 export const actions: Actions = {
 	crear: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await soloDuenio(locals);
 		const f = await request.formData();
-		const r = await crearCancha(db, complejo, String(f.get('nombre') ?? ''), String(f.get('tamano') ?? ''));
-		return 'error' in r ? fail(400, r) : r;
+		const nombre = String(f.get('nombre') ?? '');
+		const r = await crearCancha(ctx.db, ctx.complejo, nombre, String(f.get('tamano') ?? ''));
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'cancha_nueva', `Agregó la cancha ${nombre.trim()}`);
+		return r;
 	},
 
 	editar: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await soloDuenio(locals);
 		const f = await request.formData();
+		const nombre = String(f.get('nombre') ?? '');
 		const r = await editarCancha(
-			db,
-			complejo,
+			ctx.db,
+			ctx.complejo,
 			Number(f.get('id')),
-			String(f.get('nombre') ?? ''),
+			nombre,
 			String(f.get('tamano') ?? '')
 		);
-		return 'error' in r ? fail(400, r) : r;
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'cancha_editada', `Cambió la cancha ${nombre.trim()}`);
+		return r;
 	},
 
 	quitar: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
-		const r = await quitarCancha(db, complejo, Number((await request.formData()).get('id')));
-		return 'error' in r ? fail(400, r) : r;
+		const ctx = await soloDuenio(locals);
+		const r = await quitarCancha(ctx.db, ctx.complejo, Number((await request.formData()).get('id')));
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'cancha_quitada', 'Quitó una cancha');
+		return r;
 	},
 
 	franja: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await soloDuenio(locals);
 		const f = await request.formData();
 		const id = f.get('id') ? Number(f.get('id')) : null;
-		const r = await guardarFranja(db, complejo, {
+		const r = await guardarFranja(ctx.db, ctx.complejo, {
 			id,
 			tipoDia: String(f.get('tipoDia') ?? ''),
 			horaInicio: String(f.get('horaInicio') ?? ''),
@@ -75,12 +84,20 @@ export const actions: Actions = {
 			precioMedia: centimos(f.get('precioMedia')),
 			precioGrande: centimos(f.get('precioGrande'))
 		});
-		return 'error' in r ? fail(400, r) : r;
+		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			'tarifa',
+			`${id ? 'Cambió' : 'Agregó'} la tarifa de ${String(f.get('horaInicio') ?? '')} a ${String(f.get('horaFin') ?? '')}: ${soles(centimos(f.get('precioMedia')))} la media y ${soles(centimos(f.get('precioGrande')))} la grande`
+		);
+		return r;
 	},
 
 	quitarFranja: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
-		const r = await quitarFranja(db, complejo, Number((await request.formData()).get('id')));
-		return 'error' in r ? fail(400, r) : r;
+		const ctx = await soloDuenio(locals);
+		const r = await quitarFranja(ctx.db, ctx.complejo, Number((await request.formData()).get('id')));
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'tarifa_quitada', 'Quitó una franja de precios');
+		return r;
 	}
 };

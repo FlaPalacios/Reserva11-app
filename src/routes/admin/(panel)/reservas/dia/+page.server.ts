@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { contexto } from '#lib/server/admin.ts';
+import { anotar } from '#lib/server/registro.ts';
 import { canchas, tarifas } from '#lib/server/db/schema.ts';
 import { agenda, crearDesdeAdmin, quitarBloqueos } from '#lib/server/reservas.ts';
 import { ahoraLima, esFecha } from '#lib/dominio/tiempo.ts';
@@ -23,11 +24,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	crear: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await contexto(locals);
 		const f = await request.formData();
 		const texto = (campo: string) => String(f.get(campo) ?? '').trim();
-		const r = await crearDesdeAdmin(db, complejo, {
-			tipo: texto('tipo') === 'bloqueo' ? 'bloqueo' : 'manual',
+		const esBloqueo = texto('tipo') === 'bloqueo';
+		const r = await crearDesdeAdmin(ctx.db, ctx.complejo, {
+			tipo: esBloqueo ? 'bloqueo' : 'manual',
 			canchaIds: f.getAll('canchas').map(Number),
 			esGrande: f.get('esGrande') === 'on',
 			inicio: texto('inicio'),
@@ -39,13 +41,23 @@ export const actions: Actions = {
 			total: texto('total') === '' ? undefined : Math.round(Number(texto('total')) * 100),
 			nota: texto('nota')
 		});
-		return 'error' in r ? fail(400, r) : { ok: true };
+		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			esBloqueo ? 'bloquear' : 'reserva_mano',
+			esBloqueo
+				? `Bloqueó ${texto('inicio').slice(11)} a ${texto('fin').slice(11)} del ${texto('inicio').slice(0, 10)}`
+				: `Anotó a mano la reserva ${r.codigo} de ${texto('nombre') || 'alguien sin nombre'}`
+		);
+		return { ok: true };
 	},
 
 	desbloquear: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await contexto(locals);
 		const ids = (await request.formData()).getAll('id').map(Number);
-		const r = await quitarBloqueos(db, complejo, ids);
-		return 'error' in r ? fail(400, r) : { ok: true };
+		const r = await quitarBloqueos(ctx.db, ctx.complejo, ids);
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'desbloquear', ids.length === 1 ? 'Quitó un bloqueo' : `Quitó ${ids.length} bloqueos`);
+		return { ok: true };
 	}
 };

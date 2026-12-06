@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
-import { contexto } from '#lib/server/admin.ts';
+import { soloDuenio } from '#lib/server/admin.ts';
 import { complejos } from '#lib/server/db/schema.ts';
 import {
 	claveNueva,
@@ -22,7 +22,7 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const { complejo } = await contexto(locals);
+	const { complejo } = await soloDuenio(locals);
 	const { nombre, direccion, descripcion, mapaUrl, whatsapp } = complejo;
 	return {
 		perfil: {
@@ -62,7 +62,7 @@ async function coordenadasDelEnlace(mapa: string) {
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		const { db, complejo } = await contexto(locals);
+		const { db, complejo } = await soloDuenio(locals);
 		const f = await request.formData();
 
 		const nombre = limpio(f, 'nombre');

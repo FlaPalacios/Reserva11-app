@@ -135,9 +135,10 @@ export const reservaBloques = pgTable(
 	]
 ).enableRLS();
 
-// 'duenio' administra su cancha y nada más. 'super' es la cuenta de Reserva11: ve todas las
-// canchas, entra al panel de cualquiera y no es dueño de ninguna.
-export const ROLES = ['duenio', 'super'] as const;
+// 'duenio' administra su cancha y nada más. 'encargado' atiende esa misma cancha: opera reservas y
+// cobros, pero no ve el negocio ni toca la configuración del local. 'super' es la cuenta de
+// Reserva11: ve todas las canchas, entra al panel de cualquiera y no es dueño de ninguna.
+export const ROLES = ['duenio', 'super', 'encargado'] as const;
 export type Rol = (typeof ROLES)[number];
 
 export const admins = pgTable(
@@ -147,15 +148,49 @@ export const admins = pgTable(
 		// Nulo solo para el super. La restricción de abajo no deja ninguna otra combinación.
 		complejoId: integer('complejo_id').references(() => complejos.id),
 		// Cómo se llama quien entra, para saludarlo y para el redondo de la barra. Nulo en las
-		// cuentas creadas antes de que existiera el campo: ahí se muestra el correo.
+		// cuentas creadas antes de que existiera el campo: ahí se muestra el usuario.
 		nombre: text('nombre'),
-		email: text('email').notNull().unique(),
+		// Con lo que entra al panel. El correo también sirve para entrar, pero es opcional: un
+		// encargado puede no tener uno, y sin correo saliente tampoco hace falta para recuperarlo.
+		usuario: text('usuario').notNull().unique(),
+		email: text('email').unique(),
+		telefono: text('telefono'),
 		passwordHash: text('password_hash').notNull(),
-		rol: text('rol', { enum: ROLES }).notNull().default('duenio')
+		rol: text('rol', { enum: ROLES }).notNull().default('duenio'),
+		// Las cuentas se desactivan, nunca se borran: lo que hicieron sigue en el registro.
+		activo: boolean('activo').notNull().default(true),
+		// La cuenta nace con una clave temporal que puso el rol de arriba; hasta que la cambie, el
+		// panel no la deja entrar a ninguna otra pantalla.
+		debeCambiar: boolean('debe_cambiar').notNull().default(false),
+		// Intentos fallidos seguidos y hasta cuándo queda cerrada esta cuenta por pasarse.
+		intentos: integer('intentos').notNull().default(0),
+		bloqueadoHasta: text('bloqueado_hasta')
 	},
 	(t) => [
 		check('ck_admins_rol', sql`${t.rol} IN (${sql.raw(ROLES.map((r) => `'${r}'`).join(', '))})`),
 		// Un dueño sin cancha no puede administrar nada y un super con cancha sería juez y parte.
 		check('ck_admins_complejo', sql`(${t.rol} = 'super') = (${t.complejoId} IS NULL)`)
 	]
+).enableRLS();
+
+// Quién hizo qué en una cancha. Lo lee el dueño; el encargado no entra aquí. `quien` queda copiado
+// del nombre del momento: si después se renombra la cuenta, el registro sigue diciendo quién fue.
+export const registros = pgTable(
+	'registros',
+	{
+		id: serial('id').primaryKey(),
+		complejoId: integer('complejo_id')
+			.notNull()
+			.references(() => complejos.id),
+		adminId: integer('admin_id')
+			.notNull()
+			.references(() => admins.id),
+		quien: text('quien').notNull(),
+		rol: text('rol', { enum: ROLES }).notNull(),
+		accion: text('accion').notNull(),
+		detalle: text('detalle').notNull(),
+		reservaId: integer('reserva_id').references(() => reservas.id),
+		creadoEn: text('creado_en').notNull()
+	},
+	(t) => [index('ix_registros_complejo').on(t.complejoId, t.creadoEn)]
 ).enableRLS();

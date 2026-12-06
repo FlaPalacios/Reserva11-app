@@ -9,7 +9,8 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		prefs: leerPreferencias(cookies.get(COOKIE_PREFS)),
 		complejo: { nombre: complejo.nombre, slug: complejo.slug },
 		esSuper: admin.rol === 'super',
-		// El nombre recién existe desde la pantalla de cuenta; antes de eso la barra muestra el correo.
-		admin: { nombre: admin.nombre || admin.email, rol: admin.rol }
+		puedeAdministrar: admin.rol !== 'encargado',
+		// El nombre recién existe desde la pantalla de cuenta; antes de eso la barra muestra el usuario.
+		admin: { nombre: admin.nombre || admin.usuario, rol: admin.rol }
 	};
 };

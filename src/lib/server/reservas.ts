@@ -429,10 +429,16 @@ export async function resumenSaas(db: DB, mes: string) {
 // Los correos que entran al panel de cada cancha. Nunca sale de aquí el hash de la contraseña.
 export const duenosPorCancha = (db: DB) =>
 	db
-		.select({ id: admins.id, complejoId: admins.complejoId, email: admins.email })
+		.select({
+			id: admins.id,
+			complejoId: admins.complejoId,
+			nombre: admins.nombre,
+			usuario: admins.usuario,
+			activo: admins.activo
+		})
 		.from(admins)
 		.where(eq(admins.rol, 'duenio'))
-		.orderBy(admins.email);
+		.orderBy(admins.usuario);
 
 // Pendientes, expiradas recuperables y confirmadas que aún no terminan.
 export const reservasParaAdmin = (db: DB, c: Complejo) =>

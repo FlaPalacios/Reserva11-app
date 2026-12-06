@@ -11,6 +11,8 @@ import {
 	reservaAdmin,
 	type Cierre
 } from '#lib/server/reservas.ts';
+import { anotar } from '#lib/server/registro.ts';
+import { soles } from '#lib/dominio/precio.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -28,37 +30,59 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 const cierre = (tipo: Cierre) =>
 	(async ({ locals, params }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await contexto(locals);
+		const { db, complejo } = ctx;
 		const antes = await reservaAdmin(db, complejo, Number(params.id));
 		const r = await cerrarReserva(db, complejo, Number(params.id), tipo);
 		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			tipo,
+			tipo === 'cancelar' ? 'Canceló la reserva' : 'Marcó que no llegaron a jugar',
+			Number(params.id)
+		);
 		redirect(303, `/admin/reservas/dia?fecha=${antes?.inicio.slice(0, 10) ?? ''}`);
 	}) satisfies Actions[string];
 
 export const actions: Actions = {
 	extender: async ({ request, locals, params }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await contexto(locals);
 		const minutos = Number((await request.formData()).get('minutos'));
-		const r = await extenderReserva(db, complejo, Number(params.id), minutos);
-		return 'error' in r ? fail(400, r) : r;
+		const r = await extenderReserva(ctx.db, ctx.complejo, Number(params.id), minutos);
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'extender', `Alargó la reserva ${minutos} minutos`, Number(params.id));
+		return r;
 	},
 	cobrar: async ({ request, locals, params }) => {
-		const { db, complejo } = await contexto(locals);
+		const ctx = await contexto(locals);
 		const puesto = String((await request.formData()).get('total') ?? '').trim();
 		// Vacío no es cero: sin monto no hay nada que cambiar.
 		if (puesto === '') return fail(400, { error: 'Escribe cuánto cobras por esta reserva.' });
-		const r = await cambiarTotal(db, complejo, Number(params.id), Math.round(Number(puesto) * 100));
-		return 'error' in r ? fail(400, r) : { cobrado: true };
+		const total = Math.round(Number(puesto) * 100);
+		const r = await cambiarTotal(ctx.db, ctx.complejo, Number(params.id), total);
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'precio', `Cobró ${soles(total)} por esta reserva`, Number(params.id));
+		return { cobrado: true };
 	},
 	saldo: async ({ locals, params }) => {
-		const { db, complejo } = await contexto(locals);
-		const r = await cobrarSaldo(db, complejo, Number(params.id));
-		return 'error' in r ? fail(400, r) : { saldo: true };
+		const ctx = await contexto(locals);
+		const antes = await reservaAdmin(ctx.db, ctx.complejo, Number(params.id));
+		const r = await cobrarSaldo(ctx.db, ctx.complejo, Number(params.id));
+		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			'saldo',
+			`Cobró en la cancha el saldo de ${soles((antes?.total ?? 0) - (antes?.pagado ?? 0))}`,
+			Number(params.id)
+		);
+		return { saldo: true };
 	},
 	desconfirmar: async ({ locals, params }) => {
-		const { db, complejo } = await contexto(locals);
-		const r = await desconfirmarReserva(db, complejo, Number(params.id));
-		return 'error' in r ? fail(400, r) : r;
+		const ctx = await contexto(locals);
+		const r = await desconfirmarReserva(ctx.db, ctx.complejo, Number(params.id));
+		if ('error' in r) return fail(400, r);
+		await anotar(ctx, 'desconfirmar', 'Deshizo la confirmación del pago', Number(params.id));
+		return r;
 	},
 	cancelar: cierre('cancelar'),
 	no_llego: cierre('no_llego')

@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 // Lo primero que ve el dueño al entrar: qué tiene que atender y qué le queda libre hoy y mañana.
 export const load: PageServerLoad = async ({ locals }) => {
-	const { db, complejo } = await contexto(locals);
+	const { db, complejo, admin } = await contexto(locals);
 	const ahora = ahoraLima();
 	const hoy = ahora.slice(0, 10);
 	const manana = sumarDias(hoy, 1);
@@ -40,7 +40,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		cuantosPorAtender: porAtender.length,
 		confirmadasHoy: programado.filter((r) => r.estado === 'confirmada' && r.inicio.slice(0, 10) === hoy)
 			.length,
-		delaWeb,
+		// Cuántas trajo la web este mes es cuenta del negocio, no de la atención: el encargado no la ve.
+		delaWeb: admin.rol === 'encargado' ? null : delaWeb,
 		dias: [
 			{ fecha: hoy, titulo: 'Hoy', canchas: libresDe(hoy) },
 			{ fecha: manana, titulo: 'Mañana', canchas: libresDe(manana) }

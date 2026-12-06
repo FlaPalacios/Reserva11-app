@@ -25,7 +25,9 @@
 		<p class="cifras">
 			<span><strong class="marcador">{data.cuantosPorAtender}</strong> por atender</span>
 			<span><strong class="marcador">{data.confirmadasHoy}</strong> confirmadas hoy</span>
-			<span><strong class="marcador">{data.delaWeb}</strong> de la web este mes</span>
+			{#if data.delaWeb !== null}
+				<span><strong class="marcador">{data.delaWeb}</strong> de la web este mes</span>
+			{/if}
 		</p>
 	</header>
 

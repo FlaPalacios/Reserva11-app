@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const { admin } = await contexto(locals);
 	return {
-		cuenta: { nombre: admin.nombre ?? '', correo: admin.email, rol: admin.rol },
+		cuenta: { nombre: admin.nombre ?? '', usuario: admin.usuario, correo: admin.email, rol: admin.rol },
 		minPassword: MIN_PASSWORD
 	};
 };

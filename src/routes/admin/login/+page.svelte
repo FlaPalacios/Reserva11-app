@@ -17,8 +17,8 @@
 		<p class="mt-2 text-sm opacity-80">Entra para confirmar pagos y ver tus reservas.</p>
 
 		<label class="mt-6 block text-sm">
-			Correo
-			<input name="email" type="email" required autocomplete="username" value={form?.email ?? ''} />
+			Usuario o correo
+			<input name="usuario" required maxlength="120" autocomplete="username" value={form?.usuario ?? ''} />
 		</label>
 		<label class="mt-3 block text-sm">
 			Contraseña

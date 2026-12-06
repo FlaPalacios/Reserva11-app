@@ -7,6 +7,16 @@ import * as schema from './db/schema.ts';
 import { analisisEnRango } from './analitica.ts';
 import { listarClientes } from './clientes.ts';
 import {
+	activarCuenta,
+	anotarFallo,
+	buscarParaEntrar,
+	crearCuenta,
+	listarEncargados,
+	restablecerClave
+} from './cuenta.ts';
+import { estaCerrada, MAX_INTENTOS } from '../dominio/cuenta.ts';
+import { ahoraLima, sumarMinutos } from '../dominio/tiempo.ts';
+import {
 	cambiarTotal,
 	cerrarReserva,
 	cobrarSaldo,
@@ -717,5 +727,90 @@ describe('clientes y análisis', () => {
 		expect(await cobrarSaldo(db, { ...complejo, id: 2 }, id)).toEqual({ error: expect.any(String) });
 		const [r] = await db.select().from(schema.reservas).where(eq(schema.reservas.id, id));
 		expect(r.pagado).toBe(2500);
+	});
+});
+
+// Las cuentas del panel: quién puede tocar a quién. El TRUNCATE de arriba se lleva `admins` por el
+// CASCADE de `complejos`, así que cada caso empieza sin nadie.
+describe('cuentas del panel', () => {
+	const clave = 'temporal-2026';
+	const alta = (complejoId: number, usuario: string, rol: 'encargado' | 'duenio' = 'encargado') =>
+		crearCuenta(db, { complejoId, rol, nombre: 'Jhon Quispe', usuario, email: '', password: clave });
+
+	const porUsuario = async (usuario: string) => {
+		const [a] = await db.select().from(schema.admins).where(eq(schema.admins.usuario, usuario));
+		return a;
+	};
+
+	it('la cuenta nueva nace para cambiar la contraseña y entra con su usuario', async () => {
+		expect(await alta(1, 'jhon')).toEqual({ usuario: 'jhon', nombre: 'Jhon Quispe' });
+		const cuenta = await porUsuario('jhon');
+		expect(cuenta.debeCambiar).toBe(true);
+		expect(cuenta.activo).toBe(true);
+		expect(cuenta.passwordHash).not.toContain(clave);
+		expect((await buscarParaEntrar(db, '  JHON '))?.id).toBe(cuenta.id);
+	});
+
+	it('no deja dos cuentas con el mismo usuario', async () => {
+		await alta(1, 'jhon');
+		expect(await alta(1, 'jhon')).toEqual({ error: expect.stringContaining('ya tienen cuenta') });
+	});
+
+	it('el dueño no toca al encargado de otra cancha', async () => {
+		await db.insert(schema.complejos).values({ ...complejo, id: 2, slug: 'otra', nombre: 'Otra' });
+		await alta(2, 'ajeno');
+		const ajeno = await porUsuario('ajeno');
+
+		expect(await restablecerClave(db, ajeno.id, 'encargado', 'otra-clave-2026', 1)).toEqual({
+			error: expect.any(String)
+		});
+		expect(await activarCuenta(db, ajeno.id, 'encargado', false, 1)).toEqual({
+			error: expect.any(String)
+		});
+		expect((await porUsuario('ajeno')).passwordHash).toBe(ajeno.passwordHash);
+		expect((await porUsuario('ajeno')).activo).toBe(true);
+		// Y tampoco se lo lista.
+		expect(await listarEncargados(db, 1)).toEqual([]);
+	});
+
+	it('nadie desactiva a un dueño desde la pantalla de encargados', async () => {
+		await alta(1, 'beto', 'duenio');
+		const beto = await porUsuario('beto');
+		expect(await activarCuenta(db, beto.id, 'encargado', false, 1)).toEqual({
+			error: expect.any(String)
+		});
+		expect((await porUsuario('beto')).activo).toBe(true);
+		// El super sí, que para eso es el rol de arriba, y sin atarse a una cancha.
+		expect(await activarCuenta(db, beto.id, 'duenio', false)).toEqual({ quien: 'Jhon Quispe' });
+		expect((await porUsuario('beto')).activo).toBe(false);
+	});
+
+	it('al quinto intento fallido la cuenta queda cerrada un rato', async () => {
+		await alta(1, 'jhon');
+		const ahora = ahoraLima();
+		let cuenta = await porUsuario('jhon');
+		for (let i = 0; i < MAX_INTENTOS - 1; i++) {
+			await anotarFallo(db, cuenta.id, ahora);
+			cuenta = await porUsuario('jhon');
+			expect(estaCerrada(cuenta, ahora)).toBe(false);
+		}
+		await anotarFallo(db, cuenta.id, ahora);
+		cuenta = await porUsuario('jhon');
+		expect(estaCerrada(cuenta, ahora)).toBe(true);
+		// Se abre sola: nadie tiene que destrabarla.
+		expect(estaCerrada(cuenta, sumarMinutos(ahora, 20))).toBe(false);
+	});
+
+	it('restablecer la clave vuelve a pedir el cambio y limpia el cierre', async () => {
+		await alta(1, 'jhon');
+		const antes = await porUsuario('jhon');
+		await anotarFallo(db, antes.id, ahoraLima());
+		expect(await restablecerClave(db, antes.id, 'encargado', 'otra-clave-2026', 1)).toEqual({
+			quien: 'Jhon Quispe'
+		});
+		const cuenta = await porUsuario('jhon');
+		expect(cuenta.debeCambiar).toBe(true);
+		expect(cuenta.bloqueadoHasta).toBe(null);
+		expect(cuenta.passwordHash).not.toBe(antes.passwordHash);
 	});
 });

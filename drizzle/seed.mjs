@@ -3,9 +3,14 @@ import { webcrypto as crypto } from 'node:crypto';
 import { conectar } from './conexion.mjs';
 
 // Credenciales de prueba del admin, solo para la base local. En producción el admin se crea con otra contraseña.
+const ADMIN_USUARIO = 'beto';
 const ADMIN_EMAIL = 'admin@totogol.local';
 const ADMIN_PASSWORD = 'totogol-2026';
+// El encargado de la cancha: atiende reservas y cobra, pero no ve el negocio.
+const ENCARGADO_USUARIO = 'jhon';
+const ENCARGADO_PASSWORD = 'encargado-2026';
 // La cuenta de Reserva11: ve todas las canchas y entra al panel de cualquiera.
+const SUPER_USUARIO = 'flavio';
 const SUPER_EMAIL = 'flavio@reserva11.com';
 const SUPER_PASSWORD = 'reserva11-2026';
 
@@ -75,9 +80,10 @@ Para cancelar, avisa por WhatsApp al menos 12 horas antes.',
    (1, 'semana', '09:00', '14:00', 3000, 6000), (1, 'semana', '14:00', '17:00', 4000, 8000),
    (1, 'semana', '17:00', '23:00', 5000, 10000), (1, 'finde', '09:00', '17:00', 4000, 8000),
    (1, 'finde', '17:00', '23:00', 5000, 10000);`,
-	`INSERT INTO admins (complejo_id, nombre, email, password_hash, rol) VALUES
-   (1, 'Beto Alvarez', ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))}, 'duenio'),
-   (NULL, 'Flavio Palacios', ${q(SUPER_EMAIL)}, ${q(await hashPassword(SUPER_PASSWORD))}, 'super');`
+	`INSERT INTO admins (complejo_id, nombre, usuario, email, password_hash, rol) VALUES
+   (1, 'Beto Alvarez', ${q(ADMIN_USUARIO)}, ${q(ADMIN_EMAIL)}, ${q(await hashPassword(ADMIN_PASSWORD))}, 'duenio'),
+   (1, 'Jhon Quispe', ${q(ENCARGADO_USUARIO)}, NULL, ${q(await hashPassword(ENCARGADO_PASSWORD))}, 'encargado'),
+   (NULL, 'Flavio Palacios', ${q(SUPER_USUARIO)}, ${q(SUPER_EMAIL)}, ${q(await hashPassword(SUPER_PASSWORD))}, 'super');`
 ];
 
 for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, pagado, boleta] of reservas) {
@@ -102,5 +108,6 @@ for (const tabla of ['complejos', 'canchas', 'tarifas', 'reservas', 'reserva_blo
 const base = conectar();
 for (const sentencia of sql) await base.unsafe(sentencia);
 await base.end();
-console.log(`Semilla lista. Dueño: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
-console.log(`Super: ${SUPER_EMAIL} / ${SUPER_PASSWORD}`);
+console.log(`Semilla lista. Dueño: ${ADMIN_USUARIO} / ${ADMIN_PASSWORD}`);
+console.log(`Encargado: ${ENCARGADO_USUARIO} / ${ENCARGADO_PASSWORD}`);
+console.log(`Super: ${SUPER_USUARIO} / ${SUPER_PASSWORD}`);
