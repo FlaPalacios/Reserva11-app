@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { adelantoDe, desdePorTamano, horasSinPrecio, precioReserva, soles, type Tarifa } from './precio';
+import { adelantoDe, desdePorTamano, horasSinPrecio, precioReserva, precioTramo, soles, type Tarifa } from './precio';
 import { bloquesEntre, fechaCorta, minutosEntre, sumarMinutos, tipoDia } from './tiempo';
 
-// Tarifas de Toto Gol según su boleta (céntimos).
-const totoGol: Tarifa[] = [
+// Tarifas de la cancha de muestra (céntimos).
+const arena: Tarifa[] = [
 	{ tipoDia: 'semana', horaInicio: '09:00', horaFin: '14:00', precioMedia: 3000, precioGrande: 6000 },
 	{ tipoDia: 'semana', horaInicio: '14:00', horaFin: '17:00', precioMedia: 4000, precioGrande: 8000 },
 	{ tipoDia: 'semana', horaInicio: '17:00', horaFin: '23:00', precioMedia: 5000, precioGrande: 10000 },
@@ -41,19 +41,19 @@ describe('tiempo', () => {
 
 describe('precioReserva', () => {
 	it('boleta real: sábado 12 a 14, media cancha, S/ 80', () => {
-		expect(precioReserva(totoGol, '2026-11-21T12:00', '2026-11-21T14:00', false)).toBe(8000);
+		expect(precioReserva(arena, '2026-11-21T12:00', '2026-11-21T14:00', false)).toBe(8000);
 	});
 	it('martes 13 a 15 cruza franja: 30 + 40', () => {
-		expect(precioReserva(totoGol, '2026-11-17T13:00', '2026-11-17T15:00', false)).toBe(7000);
+		expect(precioReserva(arena, '2026-11-17T13:00', '2026-11-17T15:00', false)).toBe(7000);
 	});
 	it('hora y media en la noche entre semana', () => {
-		expect(precioReserva(totoGol, '2026-11-17T19:00', '2026-11-17T20:30', false)).toBe(7500);
+		expect(precioReserva(arena, '2026-11-17T19:00', '2026-11-17T20:30', false)).toBe(7500);
 	});
 	it('cancha grande cobra tarifa de grande', () => {
-		expect(precioReserva(totoGol, '2026-11-21T18:00', '2026-11-21T19:00', true)).toBe(10000);
+		expect(precioReserva(arena, '2026-11-21T18:00', '2026-11-21T19:00', true)).toBe(10000);
 	});
 	it('falla fuera del horario', () => {
-		expect(() => precioReserva(totoGol, '2026-11-21T23:00', '2026-11-22T00:00', false)).toThrow();
+		expect(() => precioReserva(arena, '2026-11-21T23:00', '2026-11-22T00:00', false)).toThrow();
 	});
 });
 
@@ -70,8 +70,8 @@ describe('adelanto y formato', () => {
 	});
 });
 
-// Las cuatro canchas de Toto Gol: dos medianas sueltas y dos mitades que arman la media grande.
-const canchasTotoGol = [
+// Las cuatro canchas de la muestra: dos medianas sueltas y dos mitades que arman la media grande.
+const canchasArena = [
 	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
 	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
 	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'media_grande' },
@@ -80,14 +80,14 @@ const canchasTotoGol = [
 
 describe('desde cuánto sale cada tamaño', () => {
 	it('entre semana toma la franja más barata de cada columna', () => {
-		expect(desdePorTamano(totoGol, [...canchasTotoGol], '2026-11-17')).toEqual([
+		expect(desdePorTamano(arena, [...canchasArena], '2026-11-17')).toEqual([
 			{ tamano: 'mediana', desde: 3000 },
 			{ tamano: 'media_grande', desde: 6000 }
 		]);
 	});
 
 	it('el fin de semana el piso sube', () => {
-		expect(desdePorTamano(totoGol, [...canchasTotoGol], '2026-11-21')).toEqual([
+		expect(desdePorTamano(arena, [...canchasArena], '2026-11-21')).toEqual([
 			{ tamano: 'mediana', desde: 4000 },
 			{ tamano: 'media_grande', desde: 8000 }
 		]);
@@ -97,11 +97,11 @@ describe('desde cuánto sale cada tamaño', () => {
 		const canchas = [
 			{ tamano: 'mediana' as const, grupoGrande: 'G' as string | null, tamanoGrande: 'mediana' as const }
 		];
-		expect(desdePorTamano(totoGol, canchas, '2026-11-17')).toEqual([{ tamano: 'mediana', desde: 3000 }]);
+		expect(desdePorTamano(arena, canchas, '2026-11-17')).toEqual([{ tamano: 'mediana', desde: 3000 }]);
 	});
 
 	it('sin tarifas cargadas no promete ningún precio', () => {
-		expect(desdePorTamano([], [...canchasTotoGol], '2026-11-17')).toEqual([]);
+		expect(desdePorTamano([], [...canchasArena], '2026-11-17')).toEqual([]);
 	});
 });
 
@@ -123,5 +123,17 @@ describe('horas sin precio', () => {
 
 	it('sin franjas el día entero queda sin precio', () => {
 		expect(horasSinPrecio([], '08:00', '23:00')).toEqual([{ inicio: '08:00', fin: '23:00' }]);
+	});
+});
+
+describe('precioTramo', () => {
+	it('cobra cada cuarto de hora con su franja y una hora entera a la tarifa exacta', () => {
+		expect(precioTramo(arena, '2026-11-17T19:00', '2026-11-17T19:15', false)).toBe(1250);
+		expect(precioTramo(arena, '2026-11-17T16:45', '2026-11-17T17:15', false)).toBe(1000 + 1250);
+		expect(precioTramo(arena, '2026-11-17T19:00', '2026-11-17T20:00', true)).toBe(10000);
+	});
+
+	it('falla sin tarifa para ese tramo', () => {
+		expect(() => precioTramo(arena, '2026-11-21T23:00', '2026-11-21T23:15', false)).toThrow();
 	});
 });

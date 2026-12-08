@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+	celular,
 	claveNueva,
 	clavesDe,
 	coordenadasDe,
 	enlaceValido,
+	faltantes,
 	MAX_ENLACE,
 	serviciosAGuardar,
 	serviciosDe,
@@ -116,5 +118,22 @@ describe('lo que escribe el dueño', () => {
 	it('sin texto de verdad no se guarda nada, ni el byte que Postgres rechaza', () => {
 		expect(textoLibre('  \n\n  ')).toBe('');
 		expect(textoLibre('Techad\u0000a')).toBe('Techada');
+	});
+});
+
+describe('faltantes', () => {
+	it('lista lo que impide reservar y nada cuando está lista', () => {
+		expect(faltantes({ whatsapp: '' }, 0, 0)).toEqual(['tu WhatsApp', 'tus canchas', 'tus tarifas']);
+		expect(faltantes({ whatsapp: '51987654321' }, 2, 0)).toEqual(['tus tarifas']);
+		expect(faltantes({ whatsapp: '51987654321' }, 2, 1)).toEqual([]);
+	});
+});
+
+describe('celular', () => {
+	it('acepta el número con o sin 51 y rechaza lo que no es un celular', () => {
+		expect(celular('+51 987 654 321')).toBe('987654321');
+		expect(celular('987654321')).toBe('987654321');
+		expect(celular('87654321')).toBe('');
+		expect(celular('51')).toBe('');
 	});
 });

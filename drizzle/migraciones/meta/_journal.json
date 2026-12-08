@@ -57,6 +57,27 @@
       "when": 1796758303979,
       "tag": "0007_adelanto_y_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796762822544,
+      "tag": "0008_prefijo",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796763337212,
+      "tag": "0009_telefono2",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796763572286,
+      "tag": "0010_ajuste_tiempo",
+      "breakpoints": true
     }
   ]
 }

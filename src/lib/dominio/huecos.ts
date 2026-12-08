@@ -1,4 +1,4 @@
-import { bloquesEntre, sumarMinutos } from './tiempo.ts';
+import { bloquesOcupados, sumarMinutos } from './tiempo.ts';
 
 // Junta los bloques de 30 minutos que están libres en tramos seguidos, para poder decir
 // "libre de 9 a 12" en vez de listar seis bloques. `bloques` llega en orden y `ocupados` trae
@@ -22,7 +22,7 @@ export function bloquesTomados(
 	const tomados = new Map<number, Set<string>>();
 	for (const r of reservas)
 		for (const id of r.canchaIds)
-			for (const b of bloquesEntre(r.inicio, r.fin)) {
+			for (const b of bloquesOcupados(r.inicio, r.fin)) {
 				const suyos = tomados.get(id) ?? new Set<string>();
 				suyos.add(b);
 				tomados.set(id, suyos);

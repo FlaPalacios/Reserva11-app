@@ -6,7 +6,7 @@ import {
 	cobrarSaldo,
 	desconfirmable,
 	desconfirmarReserva,
-	extenderReserva,
+	ajustarTiempo,
 	limiteNoLlego,
 	reservaAdmin,
 	type Cierre
@@ -45,12 +45,13 @@ const cierre = (tipo: Cierre) =>
 	}) satisfies Actions[string];
 
 export const actions: Actions = {
-	extender: async ({ request, locals, params }) => {
+	ajustar: async ({ request, locals, params }) => {
 		const ctx = await contexto(locals);
 		const minutos = Number((await request.formData()).get('minutos'));
-		const r = await extenderReserva(ctx.db, ctx.complejo, Number(params.id), minutos);
+		const r = await ajustarTiempo(ctx.db, ctx.complejo, Number(params.id), minutos);
 		if ('error' in r) return fail(400, r);
-		await anotar(ctx, 'extender', `Alargó la reserva ${minutos} minutos`, Number(params.id));
+		const cuanto = Math.abs(minutos) === 60 ? '1 hora' : `${Math.abs(minutos)} minutos`;
+		await anotar(ctx, 'ajustar_tiempo', `${minutos > 0 ? 'Sumó' : 'Quitó'} ${cuanto} a la reserva`, Number(params.id));
 		return r;
 	},
 	cobrar: async ({ request, locals, params }) => {

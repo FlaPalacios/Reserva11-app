@@ -13,13 +13,11 @@
 		bloques: string[];
 		celda: (canchaId: number, inicio: string) => { estado: string; texto?: string; inactiva?: boolean };
 		alTocar: (canchaId: number, inicio: string) => void;
-		// Bloque al que se lleva la pantalla al abrir. Sin él la cuadrícula se queda donde esté.
-		ancla?: string;
 		// Lo marcado, en claves `canchaId|bloque`, siempre de media hora: la pantalla que usa la
 		// grilla lee eso para saber sobre qué actuar; aquí vive el cómo se marca.
 		seleccion?: SvelteSet<string>;
 	};
-	let { canchas, bloques, celda, alTocar, ancla, seleccion = $bindable(new SvelteSet<string>()) }: Props =
+	let { canchas, bloques, celda, alTocar, seleccion = $bindable(new SvelteSet<string>()) }: Props =
 		$props();
 
 	const clave = (id: number, b: string) => `${id}|${b}`;
@@ -56,16 +54,12 @@
 		};
 	}
 
-	let raiz: HTMLDivElement | undefined;
-	// Al llegar a la página, no al cambiar de día dentro de ella: mover la pantalla en cada día dejaría
-	// el foco y los botones de día fuera de vista. Va en afterNavigate porque SvelteKit coloca el scroll
-	// después de montar, y desde onMount lo pisaría.
+	// La página abre desde arriba, con los botones de día a la vista; la cuadrícula no mueve la
+	// pantalla. Al cambiar de día, lo marcado era del día anterior y el punto de partida del rango
+	// apunta a una fila que quizá ya no existe.
 	afterNavigate(({ from, to }) => {
-		// Mismo sitio, otro día: lo marcado era del día anterior y la pantalla se queda donde está.
-		// El punto de partida del rango también, que apunta a una fila que quizá ya no existe.
 		desde = { col: -1, fil: -1 };
-		if (from?.route.id === to?.route.id) return seleccion.clear();
-		raiz?.querySelector<HTMLElement>('[data-ancla]')?.scrollIntoView({ block: 'start' });
+		if (from?.route.id === to?.route.id) seleccion.clear();
 	});
 
 	// Desde dónde se mide un rango: la última celda que se tocó sin arrastrar.
@@ -181,7 +175,7 @@
 	onkeydown={(e) => e.key === 'Escape' && seleccion.clear()}
 />
 
-<div class="tabla" data-grilla bind:this={raiz}>
+<div class="tabla" data-grilla>
 	<div class="techo">
 		<div class="hora"></div>
 		{#each canchas as c (c.id)}
@@ -190,7 +184,7 @@
 	</div>
 
 	{#each filas as fila, j (fila[0])}
-		<div class="fila" class:franja={j % 4 >= 2} data-ancla={fila.includes(ancla ?? '') ? '' : undefined}>
+		<div class="fila" class:franja={j % 4 >= 2}>
 			<div class="hora">{horaDe(fila[0])}</div>
 			{#each canchas as c, i (c.id)}
 				{@const d = dibujo(c, fila)}
@@ -266,10 +260,6 @@
 	.columna {
 		flex: 1 1 0;
 		min-width: 3.1rem;
-	}
-	/* Deja ver la fila de nombres de cancha al saltar al ancla. */
-	[data-ancla] {
-		scroll-margin-top: 3.5rem;
 	}
 	.celda {
 		flex: 1 1 0;

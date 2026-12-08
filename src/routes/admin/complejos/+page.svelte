@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import BarraPanel from '#lib/BarraPanel.svelte';
+	import Estado from '#lib/Estado.svelte';
 	import { ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { PageProps } from './$types';
 
@@ -10,8 +12,20 @@
 		'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
 	];
 	const mes = $derived(MESES[Number(data.mes.slice(5, 7)) - 1]);
-	const total = $derived(data.canchas.reduce((suma, c) => suma + c.cobrables, 0));
+	const total = $derived(data.total);
+	const FILTROS = [
+		{ clave: 'todas', texto: 'Todas' },
+		{ clave: 'activas', texto: 'Activas' },
+		{ clave: 'suspendidas', texto: 'Suspendidas' }
+	];
 	const duenosDe = (id: number) => data.duenos.filter((d) => d.complejoId === id);
+	const datos = $derived(form && 'datos' in form ? form.datos : null);
+	const entrada = $derived(`${page.url.origin}/admin/login`);
+	let copiado = $state(false);
+	async function copiar(texto: string) {
+		await navigator.clipboard.writeText(texto);
+		copiado = true;
+	}
 </script>
 
 <svelte:head>
@@ -26,6 +40,7 @@
 >
 	{#snippet nav()}
 		<a href="/admin/complejos" aria-current="page">Complejos</a>
+		<a href="/admin/usuarios">Usuarios</a>
 	{/snippet}
 
 	{#snippet pie()}
@@ -45,19 +60,31 @@
 		</p>
 	{/if}
 	{#if form && 'movido' in form}<p class="aviso mt-3" role="status">{form.movido}.</p>{/if}
-	{#if form && 'creado' in form}
-		<p class="aviso mt-3" role="status">
-			Listo. {form.creado} ya puede entrar en /admin/login con la contraseña que le pusiste, y el
-			panel le va a pedir que la cambie.
-		</p>
+	{#if form && 'nueva' in form && form.nueva}
+		<div class="aviso mt-3" role="status">
+			<p>Listo. Pásale al dueño este enlace, su usuario y la contraseña que le pusiste:</p>
+			<p class="copiar">
+				<code>{entrada}</code>
+				<button class="enlace" type="button" onclick={() => copiar(entrada)}>{copiado ? 'Copiado' : 'Copiar'}</button>
+			</p>
+			<p>Usuario: <strong>{form.nueva.usuario}</strong>. Su página quedará en /{form.nueva.slug}.</p>
+		</div>
 	{/if}
+
+	<nav class="filtros mt-4" aria-label="Filtrar canchas por estado">
+		{#each FILTROS as f (f.clave)}
+			<a href="?ver={f.clave}" aria-current={data.ver === f.clave ? 'page' : undefined}>{f.texto}</a>
+		{/each}
+	</nav>
+
+	{#if !data.canchas.length}<p class="mt-3 text-sm" style:color="var(--tenue)">Ninguna cancha con ese filtro.</p>{/if}
 
 	<div class="lista mt-4">
 		{#each data.canchas as c (c.id)}
 			<article class="tarjeta">
-				<div class="flex items-baseline justify-between gap-3">
-					<h2 class="font-bold">{c.nombre}{#if !c.activo}<small class="suspendida">Suspendida</small>{/if}</h2>
-					<span class="marcador text-xl">{c.cobrables}</span>
+				<div class="flex items-start justify-between gap-3">
+					<h2 class="font-bold">{c.nombre} <small class="prefijo">{c.prefijo}</small></h2>
+					<Estado activo={c.activo} texto={['Activa', 'Suspendida']} />
 				</div>
 				<p class="text-sm" style:color="var(--tenue)">
 					reserva11.com/{c.slug} · {c.cobrables === 1 ? 'una reserva' : `${c.cobrables} reservas`} de
@@ -69,7 +96,7 @@
 					<ul class="duenos">
 						{#each duenosDe(c.id) as d (d.id)}
 							<li>
-								<span>{d.nombre ?? d.usuario} <small>{d.usuario}{d.activo ? '' : ' · desactivado'}</small></span>
+								<span>{d.nombre ?? d.usuario} <small>{d.usuario}</small> <Estado activo={d.activo} /></span>
 								<span class="mover">
 									<form method="POST" action="?/activar">
 										<input type="hidden" name="id" value={d.id} />
@@ -95,7 +122,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="text-sm" style:color="var(--tenue)">Todavía nadie. Créale una cuenta abajo.</p>
+					<p class="text-sm" style:color="var(--tenue)">Nadie tiene cuenta en esta cancha.</p>
 				{/if}
 
 				<div class="mt-3 flex flex-wrap gap-2">
@@ -122,23 +149,26 @@
 		{/each}
 	</div>
 
-	<form method="POST" action="?/duenio" class="alta fondo-cafe mt-5">
-		<p class="marcador text-xl">Dar acceso a un dueño</p>
+	<form method="POST" action="?/cancha" class="alta fondo-cafe mt-5">
+		<p class="marcador text-xl">Nueva cancha</p>
 		<p class="nota">
-			Le creas la cuenta y le pasas la contraseña por WhatsApp. Entra con su usuario o su correo, a
-			su cancha y a ninguna otra, y lo primero que hace el panel es pedirle una contraseña suya.
+			Se crea la cancha vacía y la cuenta de su dueño. Al entrar por primera vez, el dueño cambia la
+			contraseña y completa sus teléfonos, sus canchas y sus tarifas. Hasta entonces su página no toma
+			reservas.
 		</p>
+		<label>Nombre de la cancha<input class="claro" name="nombre" required maxlength="60" placeholder="Puede cambiarlo el dueño" value={datos?.nombre ?? ''} /></label>
 		<label>
-			Cancha
-			<select name="complejoId">
-				{#each data.canchas as c (c.id)}<option value={c.id}>{c.nombre}</option>{/each}
-			</select>
+			Enlace de su página
+			<input class="claro" name="slug" required minlength="3" maxlength="30" placeholder="arena11" value={datos?.slug ?? ''} />
 		</label>
-		<label>Nombre<input class="claro" name="nombre" required maxlength="60" placeholder="Beto Alvarez" /></label>
-		<label>Usuario con el que entra<input class="claro" name="usuario" required maxlength="20" placeholder="beto" /></label>
-		<label>Correo, si tiene<input class="claro" name="email" type="email" maxlength="120" placeholder="dueno@sucancha.com" /></label>
+		<label>
+			Prefijo
+			<input class="claro" name="prefijo" required minlength="2" maxlength="3" pattern="[A-Za-z]+" placeholder="AR" value={datos?.prefijo ?? ''} />
+			<small>2 o 3 letras. Va en sus códigos de reserva y en los usuarios de sus encargados. No se cambia después.</small>
+		</label>
+		<label>Usuario del dueño<input class="claro" name="usuario" required maxlength="20" placeholder="beto" value={datos?.usuario ?? ''} /></label>
 		<label>Contraseña temporal<input class="claro" name="password" type="text" required minlength="10" maxlength="72" placeholder="Al menos 10 caracteres" /></label>
-		<button class="boton-sol">Crear la cuenta</button>
+		<button class="boton-sol">Crear la cancha</button>
 	</form>
 
 	<p class="mt-5 text-sm" style:color="var(--tenue)">
@@ -178,13 +208,26 @@
 	.tarjeta h2 {
 		font-size: 1.05rem;
 	}
-	.suspendida {
-		margin-left: 0.5rem;
-		padding: 0.1rem 0.45rem;
-		border-radius: 0.3rem;
-		background: var(--linea);
+	.prefijo {
+		color: var(--tenue);
 		font-size: 0.75rem;
+	}
+	.filtros {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.filtros a {
+		padding: 0.4rem 0.8rem;
+		border: 1px solid var(--linea);
+		border-radius: 2rem;
+		font-size: 0.88rem;
 		font-weight: 600;
+	}
+	.filtros a[aria-current] {
+		background: var(--tinta);
+		border-color: var(--tinta);
+		color: var(--papel);
 	}
 	.duenos li {
 		display: flex;
@@ -226,12 +269,25 @@
 		border-radius: 0.8rem;
 		font-size: 0.9rem;
 	}
+	.alta small {
+		display: block;
+		margin-top: 0.2rem;
+		font-size: 0.75rem;
+		opacity: 0.8;
+	}
+	.copiar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem;
+		margin-block: 0.3rem;
+		overflow-wrap: anywhere;
+	}
 	.nota {
 		font-size: 0.8rem;
 		opacity: 0.8;
 	}
-	.claro,
-	select {
+	.claro {
 		display: block;
 		width: 100%;
 		margin-top: 0.2rem;

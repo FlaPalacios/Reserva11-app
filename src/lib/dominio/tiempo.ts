@@ -40,6 +40,16 @@ export function bloquesEntre(inicio: string, fin: string): string[] {
 	return bloques;
 }
 
+// Lleva una hora al bloque de 30 siguiente si no cae justo en uno: 20:15 pasa a 20:30, 20:30 queda.
+export function alBloque(iso: string): string {
+	const resto = Number(iso.slice(14, 16)) % BLOQUE_MIN;
+	return resto ? sumarMinutos(iso, BLOQUE_MIN - resto) : iso;
+}
+
+// Los bloques que tiene tomados una reserva. Un ajuste de 15 minutos deja el fin fuera de la
+// grilla, y la cancha queda ocupada hasta el bloque siguiente: así lo guarda `reserva_bloques`.
+export const bloquesOcupados = (inicio: string, fin: string) => bloquesEntre(inicio, alBloque(fin));
+
 // Los bloques de a dos, que es como se dibujan los calendarios: una fila por hora. Con una
 // apertura a y media las filas salen a y media, que es lo que de verdad se alquila.
 export function porHoras(bloques: string[]): string[][] {

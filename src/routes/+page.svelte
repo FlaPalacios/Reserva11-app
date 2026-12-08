@@ -330,7 +330,7 @@
 				<li><a href="#que-incluye">Qué incluye</a></li>
 				<li><a href="#tamanos">Tamaños de cancha</a></li>
 				<li><a href="/planes">Planes</a></li>
-				<li><a href="/totogol">Cancha de ejemplo</a></li>
+				<li><a href="/arena11">Cancha de ejemplo</a></li>
 				<li><a href="/como-reservar">Cómo reserva un jugador</a></li>
 				<li><a href="/admin">Entrar al panel</a></li>
 			</ul>

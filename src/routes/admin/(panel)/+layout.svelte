@@ -23,6 +23,9 @@
 		{ href: '/admin/configuracion', texto: 'Configuración', icono: 'ajustes' }
 	] as const;
 
+	const lista = (cosas: string[]) =>
+		cosas.length > 1 ? `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1)}` : cosas[0];
+
 	const activa = (s: (typeof secciones)[number]) =>
 		'exacto' in s
 			? page.url.pathname === s.href
@@ -54,5 +57,27 @@
 		</form>
 	{/snippet}
 
+	{#if data.falta.length}
+		<p class="falta" role="status">
+			Tu página todavía no toma reservas: falta{data.falta.length > 1 ? 'n' : ''} {lista(data.falta)}.
+			<a href="/admin/bienvenida">Completar ahora</a>
+		</p>
+	{/if}
 	{@render children()}
 </BarraPanel>
+
+<style>
+	.falta {
+		margin-bottom: 1rem;
+		padding: 0.7rem 1rem;
+		border-radius: 0.6rem;
+		background: var(--color-sol);
+		color: var(--color-noche);
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.falta a {
+		margin-left: 0.3rem;
+		text-decoration: underline;
+	}
+</style>

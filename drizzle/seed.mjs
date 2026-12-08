@@ -1,13 +1,13 @@
-// Siembra Toto Gol y reservas simuladas en la base local. Uso: npm run db:seed
+// Siembra Arena 11, la cancha de muestra, y reservas simuladas en la base local. Uso: npm run db:seed
 import { webcrypto as crypto } from 'node:crypto';
 import { conectar } from './conexion.mjs';
 
 // Credenciales de prueba del admin, solo para la base local. En producción el admin se crea con otra contraseña.
 const ADMIN_USUARIO = 'beto';
-const ADMIN_EMAIL = 'admin@totogol.local';
-const ADMIN_PASSWORD = 'totogol-2026';
+const ADMIN_EMAIL = 'admin@arena11.local';
+const ADMIN_PASSWORD = 'arena11-2026';
 // El encargado de la cancha: atiende reservas y cobra, pero no ve el negocio.
-const ENCARGADO_USUARIO = 'jhon';
+const ENCARGADO_USUARIO = 'ar-jhon';
 const ENCARGADO_PASSWORD = 'encargado-2026';
 // La cuenta de Reserva11: ve todas las canchas y entra al panel de cualquiera.
 const SUPER_USUARIO = 'flavio';
@@ -60,17 +60,17 @@ const reservas = [
 
 const ahora = ahoraLima;
 const sql = [
-	`INSERT INTO complejos (id, slug, nombre, whatsapp, direccion, descripcion, reglas, mensaje_boleta, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
-   VALUES (1, 'totogol', 'Arena 11', '51984970301', 'Av. Camino Real / Av. Manantiales B-20, Cusco',
-   'Tres canchas de grass sintetico con techo e iluminacion, vestuarios y estacionamiento. Abierto todos los dias de 9 de la manana a 11 de la noche.',
+	`INSERT INTO complejos (id, slug, prefijo, nombre, whatsapp, direccion, descripcion, reglas, mensaje_boleta, mapa_url, coordenadas, servicios, hora_apertura, hora_cierre, siguiente_boleta)
+   VALUES (1, 'arena11', 'AR', 'Arena 11', '51900000011', 'Av. de Muestra 123, Cusco',
+   'Cancha de muestra de Reserva11: asi se ve la pagina de tu local. Cuatro canchas de grass sintetico con techo, luz y vestuarios. Abierto todos los dias de 9 de la manana a 11 de la noche.',
    'Si llueve se juega igual: la cancha es techada.
 Solo zapatillas de losa o de grass sintetico, sin tacos de aluminio.
 Para cancelar, avisa por WhatsApp al menos 12 horas antes.',
    'Llega 10 minutos antes y pregunta por Beto en la entrada.',
-   'https://maps.app.goo.gl/E8LVEHoctmp1G9Yk8', '-13.524206,-71.944457',
+   NULL, NULL,
    'techo,luz,vestuarios,estacionamiento,balon,chalecos',
    '09:00', '23:00', 886);`,
-	// Toto Gol: las canchas 1 y 2 son medianas y van por su cuenta. La 3 y la 4 son las mitades
+	// Las canchas 1 y 2 son medianas y van por su cuenta. La 3 y la 4 son las mitades
 	// de la media grande, que se alquila entera como "cancha grande" o por mitades.
 	`INSERT INTO canchas (id, complejo_id, numero, nombre, tamano, grupo_grande, tamano_grande, orden) VALUES
    (1, 1, 1, 'Cancha 1', 'mediana', NULL, NULL, 1), (2, 1, 2, 'Cancha 2', 'mediana', NULL, NULL, 2),
@@ -92,7 +92,7 @@ for (const [id, estado, canchas, dia, hIni, hFin, nombre, tel, total, adelanto, 
 	const activa = ['confirmada', 'pendiente', 'por_verificar', 'bloqueo'].includes(estado);
 	sql.push(
 		`INSERT INTO reservas (id, complejo_id, codigo, estado, es_grande, cliente_nombre, cliente_telefono, inicio, fin, total, adelanto, pagado, numero_boleta, numero_operacion, origen, creada_en, confirmada_en)
-     VALUES (${id}, 1, 'R11-SEED${id}', ${q(estado)}, ${canchas.length === 2}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
+     VALUES (${id}, 1, 'AR-SEED${id}', ${q(estado)}, ${canchas.length === 2}, ${nombre ? q(nombre) : 'NULL'}, ${tel ? q(tel) : 'NULL'},
      ${q(inicio)}, ${q(fin)}, ${total}, ${adelanto}, ${pagado}, ${boleta ?? 'NULL'}, ${estado === 'por_verificar' ? q('70154893') : 'NULL'}, ${q(ANOTADAS_POR_LA_CANCHA.has(id) ? 'admin' : 'web')}, ${q(ahora)}, ${boleta ? q(ahora) : 'NULL'});`
 	);
 	const filas = canchas.flatMap((c) => bloques(inicio, fin).map((b) => `(${id}, ${c}, ${q(b)}, ${activa})`));

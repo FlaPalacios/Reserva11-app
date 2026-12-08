@@ -1,7 +1,10 @@
 import { and, eq } from 'drizzle-orm';
 import type { DB } from './db';
 import { canchas, complejos, reservaBloques, tarifas } from './db/schema';
+import { crearCuenta } from './cuenta';
 import { idValido, type Complejo } from './reservas';
+import { esPrefijo } from '../dominio/codigo';
+import { faltantes } from '../dominio/perfil';
 import { MAX_ADELANTO_FIJO, MAX_PRECIO, MIN_PRECIO, PORCENTAJES_ADELANTO } from '../dominio/precio';
 import { TAMANOS, type Tamano } from '../dominio/tamano';
 import { esHora } from '../dominio/tiempo';
@@ -10,7 +13,7 @@ type Resultado<T> = Promise<T | { error: string }>;
 
 // Topes del piloto. No son límites técnicos, son lo que una cancha de barrio necesita y lo que
 // el panel se banca sin volverse un formulario de oficina.
-const MAX_CANCHAS = 12;
+export const MAX_CANCHAS = 12;
 const MAX_FRANJAS = 8;
 
 export const listarCanchas = (db: DB, c: Complejo) =>
@@ -22,6 +25,13 @@ export const listarTarifas = (db: DB, c: Complejo) =>
 		.from(tarifas)
 		.where(eq(tarifas.complejoId, c.id))
 		.orderBy(tarifas.tipoDia, tarifas.horaInicio);
+
+// shortcut: trae las filas solo para contarlas, dos consultas por cada página del panel; pasar a
+// count(*) si alguna cancha llega a tener muchas franjas o se nota lento.
+export async function faltantesDe(db: DB, c: Complejo) {
+	const [cs, ts] = await Promise.all([listarCanchas(db, c), listarTarifas(db, c)]);
+	return faltantes(c, cs.length, ts.length);
+}
 
 const nombreValido = (nombre: string) => nombre.length >= 2 && nombre.length <= 40;
 const esTamano = (t: string): t is Tamano => (TAMANOS as readonly string[]).includes(t);
@@ -186,4 +196,50 @@ export async function guardarAdelanto(
 		return { ok: true };
 	}
 	return { error: 'Elige porcentaje o monto fijo.' };
+}
+
+// Rutas propias de la web: una cancha con ese slug quedaría tapada por ellas.
+const RUTAS_PROPIAS = ['admin', 'planes', 'fotos', 'como-reservar'];
+
+// Alta de una cancha nueva desde el panel super: el complejo vacío y su dueño. El dueño completa lo
+// demás (teléfonos, canchas, tarifas) en el asistente de su primer ingreso; mientras le falten
+// canchas o tarifas, su página no toma reservas.
+// shortcut: el horario nace de 09:00 a 23:00 y solo se cambia en la base, igual que hoy en el panel.
+export async function crearComplejo(
+	db: DB,
+	d: { nombre: string; slug: string; prefijo: string; usuario: string; password: string }
+): Resultado<{ usuario: string; slug: string }> {
+	const nombre = d.nombre.trim().replace(/\s+/g, ' ');
+	const slug = d.slug.trim().toLowerCase();
+	const prefijo = d.prefijo.trim().toUpperCase();
+	if (nombre.length < 2 || nombre.length > 60)
+		return { error: 'El nombre de la cancha va entre 2 y 60 letras.' };
+	if (!/^[a-z0-9-]{3,30}$/.test(slug) || RUTAS_PROPIAS.includes(slug))
+		return {
+			error: 'El enlace va de 3 a 30 letras minúsculas, números o guiones, y no puede ser una ruta de Reserva11.'
+		};
+	if (!esPrefijo(prefijo)) return { error: 'El prefijo son 2 o 3 letras, como HJ o ARE.' };
+
+	// Los únicos de slug y prefijo deciden: dos altas a la vez no se quedan con el mismo.
+	const [nuevo] = await db
+		.insert(complejos)
+		.values({ slug, prefijo, nombre, whatsapp: '', direccion: '', horaApertura: '09:00', horaCierre: '23:00' })
+		.onConflictDoNothing()
+		.returning({ id: complejos.id });
+	if (!nuevo) return { error: 'Ese enlace o ese prefijo ya los usa otra cancha.' };
+
+	const r = await crearCuenta(db, {
+		complejoId: nuevo.id,
+		rol: 'duenio',
+		nombre: '',
+		usuario: d.usuario,
+		email: '',
+		password: d.password
+	});
+	if ('error' in r) {
+		// La cancha recién nacida no tiene nada colgado: se borra para que el super pueda reintentar.
+		await db.delete(complejos).where(eq(complejos.id, nuevo.id));
+		return r;
+	}
+	return { usuario: r.usuario, slug };
 }

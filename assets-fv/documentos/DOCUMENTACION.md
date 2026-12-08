@@ -4,14 +4,17 @@ Lo que hay que saber de la plataforma antes de cambiar algo, y dónde mirar cuan
 Las reglas de trabajo con Claude están en `CLAUDE.md`, cómo correrlo en local en `README.md`, y
 lo que queda para después en `FUTURO.md` (esta misma carpeta).
 
-Última revisión: 8 de diciembre de 2026, versión `R11-v1.10`.
+Última revisión: 8 de diciembre de 2026, versión `R11-v1.11`.
 
 ## 1. Qué es
 
-Una web donde cada cancha de fútbol tiene su página de reservas (`reserva11.com/totogol`). El
+Una web donde cada cancha de fútbol tiene su página de reservas (`reserva11.com/arena11`). El
 jugador ve los horarios libres, separa uno y yapea el adelanto; el dueño confirma el Yape desde su
-panel. No hay app que instalar ni cuenta de jugador. Piloto: Toto Gol, Cusco (en la semilla local
-se llama "Arena 11").
+panel. No hay app que instalar ni cuenta de jugador.
+
+La cancha de la semilla es **Arena 11** (slug `arena11`, prefijo `AR`), con datos de muestra que no
+son de ningún local real. Sirve para que un dueño vea cómo quedaría su página. El código ya no
+nombra a ninguna cancha real.
 
 | Parte | Ruta | Quién la usa |
 |---|---|---|
@@ -19,7 +22,8 @@ se llama "Arena 11").
 | Página de la cancha | `/[complejo]` | Jugadores |
 | Consulta y boleta | `/[complejo]/reserva`, `/[complejo]/reserva/[codigo]` | Jugadores |
 | Panel de la cancha | `/admin/...` | Dueño y encargado |
-| Panel interno | `/admin/complejos` | Reserva11 (super) |
+| Panel interno | `/admin/complejos`, `/admin/usuarios` | Reserva11 (super) |
+| Asistente del primer ingreso | `/admin/clave` (paso 1), `/admin/bienvenida?paso=2..4` | Dueño nuevo |
 | Fotos | `/fotos/[clave]` | Sirve las fotos del bucket R2 |
 
 ## 2. Piezas técnicas
@@ -54,7 +58,10 @@ corre en UTC) corre un día las reservas de la noche. La hora de ahora es `ahora
 **La doble reserva la impide la base, no el código.** Cada reserva guarda una fila por cancha y
 bloque de 30 minutos en `reserva_bloques`, y el índice único parcial `ux_bloque_activo` no deja
 dos filas activas iguales. Si alguna vez se cambia cómo se guardan los bloques, ese índice es lo
-primero que hay que conservar.
+primero que hay que conservar. El fin de una reserva puede caer a y cuarto tras un ajuste de
+tiempo; sus bloques siempre llegan al de 30 siguiente (`alBloque()`, `bloquesOcupados()` en
+`src/lib/dominio/tiempo.ts`). Quien dibuje una reserva desde `inicio` y `fin` usa
+`bloquesOcupados()`, no `bloquesEntre()`, que falla fuera de la grilla.
 
 **Nunca sale el nombre ni el celular del jugador en una ruta pública.** La boleta muestra la
 reserva, no a quién pertenece. En el calendario, un bloque ocupado dice "ocupado" y nada más.
@@ -88,6 +95,24 @@ Estados (`src/lib/dominio/reserva.ts`):
 cambia de una reserva a otra. Si algún día hace falta un cliente de verdad (notas, lista negra),
 recién ahí se crea la tabla.
 
+**Código de reserva: `<prefijo>-XXXXXX`** (ej. `AR-UY6GZK`). Las reservas de antes del prefijo
+conservan su `R11-XXXXXX`. La consulta del jugador (`codigosPosibles()` en
+`src/lib/dominio/codigo.ts`) acepta los dos, con o sin prefijo, en minúsculas o con espacios; si
+solo escribe el cuerpo, se prueba con el prefijo de la cancha y con `R11-`.
+
+**Ajuste de tiempo** (ficha de la reserva, solo confirmadas de hoy en adelante): `+15 min`,
+`+1 hora` y `−15 min` (`ajustarTiempo()` en `src/lib/server/reservas.ts`).
+
+- Cambia la hora de fin y el total. El precio de los minutos sale de la franja de cada cuarto de
+  hora (`precioTramo()`), redondeado una vez por franja: una hora entera cuesta justo la tarifa.
+- `reservas.minutos_ajuste` lleva lo sumado. `−15` solo quita lo que se sumó: nunca por debajo de
+  lo que se reservó. Tampoco deja el total por debajo de lo ya pagado.
+- Sumar ocupa el bloque de 30 siguiente si hace falta; si está tomado, el índice lo rechaza y el
+  panel dice "El horario siguiente ya está tomado". Quitar libera el bloque que ya no se usa.
+- No pasa del horario de cierre. Cada ajuste queda en `registros` como `ajustar_tiempo`.
+- Las reservas alargadas con el botón viejo (+30) tienen `minutos_ajuste` en 0: no se les puede
+  quitar ese tiempo.
+
 **El adelanto se congela al crear la reserva.** Se guarda en `reservas.adelanto`. Cambiar el
 adelanto de la cancha solo afecta a las reservas que vengan. Si el dueño corrige el total de una
 reserva, el adelanto se recalcula con la regla vigente.
@@ -113,8 +138,13 @@ Tres roles en la tabla `admins`:
 | `duenio` | Administra su cancha: todo el panel, incluidos Análisis, Clientes, Canchas, Mi página, Encargados y Registro |
 | `encargado` | Atiende: reservas y cobros completos. No ve el negocio. Lo cierra `soloDuenio()` en el servidor, no el menú |
 
-- **Sin registro público.** Reserva11 crea al dueño desde `/admin/complejos`; el dueño crea a sus
-  encargados.
+- **Sin registro público.** Reserva11 crea la cancha y su dueño desde `/admin/complejos`; el
+  dueño crea a sus encargados.
+- **Prefijo de la cancha** (`complejos.prefijo`): 2 o 3 mayúsculas, único, con un CHECK en la base.
+  Encabeza los códigos de reserva y los usuarios de los encargados nuevos (`hj-carlos`): el dueño
+  escribe solo lo que va después del guion (`usuarioDeEncargado()` en `src/lib/dominio/cuenta.ts`).
+  No se edita después de crear la cancha: ningún formulario lo toca, porque hay códigos y usuarios
+  que lo llevan. Los encargados creados antes conservan su usuario. Arena 11 = `AR`.
 - **Máximo 2 encargados activos por cancha** (`MAX_ENCARGADOS`). Los desactivados no cuentan.
 - Se entra con usuario o correo. El usuario es único en todo Reserva11, no por cancha.
 - La cuenta nace con contraseña temporal y la cambia en su primer ingreso. Restablecerla la hace
@@ -133,9 +163,26 @@ Tres roles en la tabla `admins`:
 
 ## 7. Canchas (complejos) y el panel interno
 
-- **Una cancha nueva se da de alta a mano en la base** (insert en `complejos`, `canchas` y
-  `tarifas`, como en `drizzle/seed.mjs`). Después, desde `/admin/complejos`, se le crea el dueño.
+- **Alta de cancha** (formulario "Nueva cancha" en `/admin/complejos`, `crearComplejo()` en
+  `src/lib/server/canchas.ts`): el super escribe nombre provisional, slug, prefijo, y usuario y
+  contraseña temporal del dueño. Se crea el complejo vacío (sin WhatsApp, dirección, canchas ni
+  tarifas, horario de 09:00 a 23:00) y el dueño sin nombre. Si el dueño no se puede crear, la
+  cancha se borra. Al terminar muestra el enlace de ingreso para copiar y el usuario.
 - El slug no puede repetir una ruta (`admin`, `planes`, `fotos`, `como-reservar`): quedaría tapado.
+- **Asistente del primer ingreso.** Paso 1: cambiar la contraseña temporal (`/admin/clave`, con
+  barra de avance). Si a su cancha le falta algo, después sigue a `/admin/bienvenida`:
+  2) nombre de la cancha y hasta 2 teléfonos (WhatsApp y `telefono_2`, que sale en su página para
+  llamar); 3) cuántas canchas y el tamaño de cada una; 4) una tarifa básica por hora para todo el
+  horario, semana y fin de semana. Del 2 al 4 tienen "Omitir"; el 3 y el 4 tienen "Atrás" (el 2 no,
+  porque el 1 ya quedó hecho). Volver a un paso con datos no los duplica: muestra lo que hay.
+- **Una cancha sin WhatsApp, sin canchas o sin tarifas no toma reservas** (`faltantes()` en
+  `src/lib/dominio/perfil.ts`): su página se ve, pero sin calendario. Mientras falte algo, el panel
+  del dueño muestra un aviso amarillo con "Completar ahora", que vuelve al asistente.
+- **Panel super:** cada tarjeta lleva arriba a la derecha la etiqueta verde "Activa" o roja
+  "Suspendida", filtro Todas / Activas / Suspendidas (`?ver=`), y la sección **Usuarios**
+  (`/admin/usuarios`) lista cada cancha con su dueño y sus encargados debajo, con usuario, rol y
+  estado, filtrable por cancha y por estado. Solo lee: las acciones sobre dueños siguen en
+  Complejos.
 - **Suspender una cancha** (botón en `/admin/complejos`) pone `complejos.activo` en falso: su web
   responde "no está tomando reservas" (410), su gente no entra al panel ni puede ingresar, y no se
   borra nada. El super sigue pudiendo entrar a su panel. Reactivar la deja como estaba.
@@ -149,7 +196,13 @@ Tres roles en la tabla `admins`:
 
 - Paleta en tokens de `:root` (ver `CLAUDE.md`). El rojo `#B3261E` es solo para "ocupado" en el
   calendario del jugador; los avisos del panel van con el amarillo de la marca.
-- La etiqueta de estado del panel (`Estado.svelte`) es lo único que usa verde, naranja y rojo.
+- La etiqueta de estado del panel (`Estado.svelte`) usa verde, naranja y rojo. Además de las
+  reservas, pinta activo (verde) y suspendido o desactivado (rojo) en el panel super, con
+  `<Estado activo={...} texto={[sí, no]} />`.
+- **Excepción a propósito a la regla de colores de `CLAUDE.md`:** los botones de ajuste de tiempo
+  de la ficha de la reserva son verdes los que suman y rojo el que resta, con los mismos tokens
+  `--estado-verde` y `--estado-rojo`, aguados como la etiqueta. Fuera de esos dos lugares, los
+  colores de estado no se usan.
 - Toko es el personaje de la marca. Cualquier ilustración nueva es él.
 
 ## 9. Base de datos: cómo se cambia sin romper
@@ -174,12 +227,16 @@ Columnas nuevas: siempre con valor por defecto o nulas, para que las filas vieja
 | Una reserva salió con un día corrido | Alguien armó un `Date` con zona; usar el texto de Lima |
 | El adelanto sale raro | `adelantoDe()` y las columnas `porcentaje_adelanto`, `adelanto_fijo` de la cancha |
 | Un dueño no puede entrar | `admins.activo`, `bloqueado_hasta`, y `complejos.activo` de su cancha |
+| "Rango inválido" al dibujar una reserva | Se usó `bloquesEntre()` con un fin a y cuarto; va `bloquesOcupados()` |
+| La página de una cancha no muestra horarios | Le falta WhatsApp, canchas o tarifas (`faltantes()`) |
+| "Ese enlace o ese prefijo ya los usa otra cancha" | `complejos.slug` y `complejos.prefijo` son únicos |
+| Un jugador no encuentra su código viejo | Debe empezar con `R11-`; `codigosPosibles()` |
 | Un encargado ve algo del negocio | Esa ruta no llama a `soloDuenio()` |
 | Se ven datos de otra cancha | Una consulta sin filtro por `complejo_id` |
 | `db:reset` borró las claves de fotos pero los archivos siguen | Normal: viven en `.wrangler` |
 
-Las pruebas (`npm test`) cubren precio, tiempo, estados, sesión, cuentas, adelanto y la doble
-reserva contra la base real. `npm run check` revisa tipos y plantillas. Las dos deben pasar antes
+Las pruebas (`npm test`) cubren precio, tiempo, estados, sesión, cuentas, adelanto, códigos con
+prefijo, alta de cancha, ajuste de tiempo y la doble reserva contra la base real. `npm run check` revisa tipos y plantillas. Las dos deben pasar antes
 de cada commit.
 
 ## 11. Decisiones que conviene recordar
@@ -192,6 +249,10 @@ de cada commit.
 - El encargado ve los montos de cada reserva (revisa el Yape y cobra), pero no el Resumen de la
   web ni el negocio.
 - Configuración (tema, tamaño de texto) es de cada cuenta, no de la cancha.
+- El prefijo va en la cancha y no en la cuenta: dos canchas no se pelean por el mismo "carlos" y el
+  código de reserva dice de qué cancha es.
+- El ajuste de tiempo guarda el fin exacto (a y cuarto) pero ocupa bloques de 30: así no se toca
+  `reserva_bloques` ni su índice, y la cuadrícula sigue siendo de media hora.
 - La consulta por código no cuenta intentos: con 32^6 combinaciones no vale la pena todavía.
 - Los atajos con límite conocido están en el código como `shortcut: <límite>, <cuándo mejorar>`.
   Para verlos todos: `grep -rn "shortcut:" src`.

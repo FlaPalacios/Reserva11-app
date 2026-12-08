@@ -1,0 +1,1 @@
+ALTER TABLE "reservas" ADD COLUMN "minutos_ajuste" integer DEFAULT 0 NOT NULL;

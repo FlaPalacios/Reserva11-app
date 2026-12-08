@@ -1,6 +1,6 @@
 import { MINUTOS_MAX } from './reserva';
 import { TAMANOS, type Tamano } from './tamano';
-import { BLOQUE_MIN, bloquesEntre, horaDe, tipoDia } from './tiempo';
+import { BLOQUE_MIN, bloquesEntre, horaDe, sumarMinutos, tipoDia } from './tiempo';
 
 // Un sol de piso y mil de techo la hora, en céntimos: fuera de ahí es un dedo que se resbaló al
 // teclear. Una reserva entera llega hasta esa tarifa por las horas que dura como máximo.
@@ -31,6 +31,26 @@ export function precioReserva(
 		if (!t) throw new Error(`Sin tarifa para ${bloque}`);
 		total += Math.round(((esGrande ? t.precioGrande : t.precioMedia) * BLOQUE_MIN) / 60);
 	}
+	return total;
+}
+
+// Lo que el panel deja sumar o quitar al final de una reserva confirmada, en minutos.
+export const AJUSTES_TIEMPO = [15, 60, -15] as const;
+const PASO_AJUSTE = 15;
+
+// Lo que cuesta un tramo de un mismo día al final de una reserva, por los minutos que caen en cada
+// franja. Se redondea una vez por franja: una hora entera cuesta justo la tarifa de la hora.
+export function precioTramo(tarifas: Tarifa[], desde: string, hasta: string, esGrande: boolean): number {
+	const dia = tipoDia(desde);
+	const minutos = new Map<Tarifa, number>();
+	for (let t = desde; t < hasta; t = sumarMinutos(t, PASO_AJUSTE)) {
+		const hora = horaDe(t);
+		const f = tarifas.find((x) => x.tipoDia === dia && x.horaInicio <= hora && hora < x.horaFin);
+		if (!f) throw new Error(`Sin tarifa para ${t}`);
+		minutos.set(f, (minutos.get(f) ?? 0) + PASO_AJUSTE);
+	}
+	let total = 0;
+	for (const [f, m] of minutos) total += Math.round(((esGrande ? f.precioGrande : f.precioMedia) * m) / 60);
 	return total;
 }
 

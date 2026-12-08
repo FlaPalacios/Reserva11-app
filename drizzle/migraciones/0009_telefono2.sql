@@ -1,0 +1,1 @@
+ALTER TABLE "complejos" ADD COLUMN "telefono_2" text;

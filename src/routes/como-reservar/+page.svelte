@@ -47,7 +47,7 @@
 		<a class="marca" href="/" aria-label="Reserva11, volver al inicio">
 			<img src={logo} alt="Reserva11" width="480" height="138" />
 		</a>
-		<a class="boton-linea" href="/totogol">Ver una cancha de ejemplo</a>
+		<a class="boton-linea" href="/arena11">Ver una cancha de ejemplo</a>
 	</div>
 </header>
 

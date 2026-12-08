@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { svgConstancia } from './constancia.ts';
 
 const datos = {
-	complejo: 'Toto Gol & Club',
+	complejo: 'Arena 11 & Club',
 	codigo: 'R11-CAE76M',
 	cancha: '1',
 	dia: 'vie 4 dic',
@@ -25,7 +25,7 @@ describe('constancia', () => {
 	});
 
 	it('escapa el nombre de la cancha para no romper el SVG', () => {
-		expect(svg).toContain('Toto Gol &amp; Club');
+		expect(svg).toContain('Arena 11 &amp; Club');
 		expect(svgConstancia({ ...datos, complejo: '<script>x</script>' })).not.toContain('<script>');
 	});
 

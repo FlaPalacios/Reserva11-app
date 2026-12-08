@@ -1,6 +1,6 @@
-import { and, eq, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, or, sql } from 'drizzle-orm';
 import type { DB } from './db';
-import { admins, type Rol } from './db/schema';
+import { admins, complejos, type Rol } from './db/schema';
 import { hashPassword, MIN_PASSWORD, verificarPassword } from './sesion';
 import {
 	esUsuario,
@@ -85,7 +85,8 @@ export async function crearCuenta(
 	const email = datos.email.trim().toLowerCase();
 	const telefono = (datos.telefono ?? '').replace(/\D/g, '');
 
-	if (nombre.length < 2 || nombre.length > MAX_NOMBRE)
+	// Al dueño lo da de alta el super solo con usuario: su nombre lo pone él desde Mi cuenta.
+	if ((nombre || datos.rol !== 'duenio') && (nombre.length < 2 || nombre.length > MAX_NOMBRE))
 		return { error: `El nombre va entre 2 y ${MAX_NOMBRE} letras.` };
 	if (!esUsuario(usuario))
 		return {
@@ -104,7 +105,7 @@ export async function crearCuenta(
 		.values({
 			complejoId: datos.complejoId,
 			rol: datos.rol,
-			nombre,
+			nombre: nombre || null,
 			usuario,
 			email: email || null,
 			telefono: telefono || null,
@@ -114,7 +115,7 @@ export async function crearCuenta(
 		.onConflictDoNothing()
 		.returning({ usuario: admins.usuario });
 	if (!creados.length) return { error: 'Ese usuario o ese correo ya tienen cuenta.' };
-	return { usuario, nombre };
+	return { usuario, nombre: nombre || usuario };
 }
 
 // Las dos siguientes solo alcanzan al rol que se les pide, y dentro de una cancha cuando se les
@@ -179,6 +180,29 @@ export const listarEncargados = (db: DB, complejoId: number) =>
 		.from(admins)
 		.where(and(eq(admins.complejoId, complejoId), eq(admins.rol, 'encargado')))
 		.orderBy(admins.nombre);
+
+// Todas las cuentas de las canchas para el panel super: cada cancha con su dueño primero y sus
+// encargados debajo. El super no sale: no es de ninguna cancha.
+export const listarUsuarios = (db: DB) =>
+	db
+		.select({
+			id: admins.id,
+			nombre: admins.nombre,
+			usuario: admins.usuario,
+			rol: admins.rol,
+			activo: admins.activo,
+			complejoId: complejos.id,
+			cancha: complejos.nombre,
+			prefijo: complejos.prefijo
+		})
+		.from(admins)
+		.innerJoin(complejos, eq(admins.complejoId, complejos.id))
+		.orderBy(
+			asc(complejos.nombre),
+			sql`CASE WHEN ${admins.rol} = 'duenio' THEN 0 ELSE 1 END`,
+			desc(admins.activo),
+			asc(admins.usuario)
+		);
 
 // Los encargados que hoy pueden entrar. Los desactivados no cuentan para el tope: siguen en la base
 // por el registro, pero ya no ocupan lugar. `aparte` es la cuenta que se va a activar: si ya estaba

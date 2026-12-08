@@ -2,10 +2,11 @@ import { and, eq, gte, inArray, like, lt, lte, ne, notInArray, or, sql } from 'd
 import type { DB } from './db';
 import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
-import { adelantoDe, MAX_TOTAL, precioReserva, soles } from '../dominio/precio';
+import { adelantoDe, AJUSTES_TIEMPO, MAX_TOTAL, precioReserva, precioTramo, soles } from '../dominio/precio';
 import { ALQUILADAS, canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
 import {
 	ahoraLima,
+	alBloque,
 	bloquesEntre,
 	esFecha,
 	horaDe,
@@ -140,7 +141,7 @@ type Insercion = {
 
 // Si un bloque ya está tomado, el índice único revierte la transacción entera, correlativo incluido.
 async function insertar(db: DB, c: Complejo, d: Insercion): Resultado<{ codigo: string }> {
-	const codigo = nuevoCodigo();
+	const codigo = nuevoCodigo(c.prefijo);
 	const ahora = ahoraLima();
 	const conBoleta = d.estado === 'confirmada';
 	try {
@@ -361,6 +362,7 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 			telefono: reservas.clienteTelefono,
 			inicio: reservas.inicio,
 			fin: reservas.fin,
+			minutosAjuste: reservas.minutosAjuste,
 			total: reservas.total,
 			adelanto: reservas.adelanto,
 			pagado: reservas.pagado,
@@ -417,13 +419,14 @@ export async function resumenSaas(db: DB, mes: string) {
 		.select({
 			id: complejos.id,
 			slug: complejos.slug,
+			prefijo: complejos.prefijo,
 			nombre: complejos.nombre,
 			activo: complejos.activo,
 			cobrables: sql<number>`count(${reservas.id})::int`
 		})
 		.from(complejos)
 		.leftJoin(reservas, and(eq(reservas.complejoId, complejos.id), esCobrable(mes)))
-		.groupBy(complejos.id, complejos.slug, complejos.nombre, complejos.activo)
+		.groupBy(complejos.id)
 		.orderBy(complejos.nombre);
 }
 
@@ -734,34 +737,69 @@ export async function cobrarSaldo(db: DB, c: Complejo, id: number): Resultado<{ 
 	return filas.length ? { ok: true } : { error: 'Esta reserva ya no tiene saldo por cobrar.' };
 }
 
-// Alarga una confirmada. El saldo crece con el precio de los bloques nuevos.
-export async function extenderReserva(db: DB, c: Complejo, id: number, minutos: number): Resultado<{ ok: true }> {
+// Suma o quita tiempo al final de una confirmada: +15, +60 o −15 minutos. El fin puede quedar a y
+// cuarto; la cancha se ocupa hasta el bloque de 30 siguiente, así que el índice único sigue siendo
+// quien impide pisar al de después. El total cambia con el precio de esos minutos.
+export async function ajustarTiempo(
+	db: DB,
+	c: Complejo,
+	id: number,
+	minutos: number
+): Resultado<{ ok: true }> {
+	const NO_SE = { error: 'A esta reserva no se le puede cambiar el tiempo.' };
 	const r = await reservaAdmin(db, c, id);
-	// Solo reservas de hoy en adelante: se extiende al terminar de jugar, no días después.
-	if (!r || r.estado !== 'confirmada' || ![30, 60].includes(minutos) || r.fin.slice(0, 10) < ahoraLima().slice(0, 10))
-		return { error: 'Esta reserva no se puede extender.' };
+	// Solo de hoy en adelante: se ajusta mientras se juega, no días después.
+	if (
+		!r ||
+		r.estado !== 'confirmada' ||
+		!(AJUSTES_TIEMPO as readonly number[]).includes(minutos) ||
+		r.fin.slice(0, 10) < ahoraLima().slice(0, 10)
+	)
+		return NO_SE;
+	if (r.minutosAjuste + minutos < 0)
+		return { error: 'No se puede quitar tiempo por debajo de lo que reservaron.' };
 	const nuevoFin = sumarMinutos(r.fin, minutos);
-	const bloques = bloquesValidos(c, r.fin, nuevoFin);
-	const extra = bloques && (await precioDe(db, c, r.fin, nuevoFin, r.esGrande));
-	if (!bloques || extra == null) return { error: 'No se puede extender más allá del horario de la cancha.' };
+	const dia = r.fin.slice(0, 10);
+	if (alBloque(nuevoFin) > `${dia}T${c.horaCierre}`)
+		return { error: 'No se puede pasar del horario de la cancha.' };
 
-	let extendida = false;
+	const delComplejo = await db.select().from(tarifas).where(eq(tarifas.complejoId, c.id));
+	let tramo: number;
+	try {
+		tramo = minutos > 0
+			? precioTramo(delComplejo, r.fin, nuevoFin, r.esGrande)
+			: -precioTramo(delComplejo, nuevoFin, r.fin, r.esGrande);
+	} catch {
+		return { error: 'Ese horario no tiene tarifa cargada.' };
+	}
+	const total = r.total + tramo;
+	if (total < r.pagado)
+		return { error: `Ya tiene ${soles(r.pagado)} a cuenta: no le puedes quitar ese tiempo.` };
+
+	const antes = alBloque(r.fin);
+	const despues = alBloque(nuevoFin);
+	let hecho = false;
 	try {
 		await db.transaction(async (tx) => {
 			await expirarVencidas(tx, c);
 			// Si la reserva cambió entre la lectura y la transacción, el update no toca nada y se corta.
 			const filas = await tx
 				.update(reservas)
-				.set({ fin: nuevoFin, total: r.total + extra })
+				.set({ fin: nuevoFin, total, minutosAjuste: r.minutosAjuste + minutos })
 				.where(and(eq(reservas.id, id), eq(reservas.estado, 'confirmada'), eq(reservas.fin, r.fin)))
 				.returning({ id: reservas.id });
 			if (!filas.length) return;
-			await tx.insert(reservaBloques).values(filasDeBloques(id, r.canchaIds, bloques));
-			extendida = true;
+			if (despues > antes)
+				await tx.insert(reservaBloques).values(filasDeBloques(id, r.canchaIds, bloquesEntre(antes, despues)));
+			if (despues < antes)
+				await tx
+					.delete(reservaBloques)
+					.where(and(eq(reservaBloques.reservaId, id), gte(reservaBloques.inicio, despues)));
+			hecho = true;
 		});
 	} catch (e) {
-		if (chocaronBloques(e)) return { error: 'El horario siguiente ya está tomado.' };
+		if (chocaronBloques(e)) return { error: 'El horario siguiente ya está tomado: no se puede sumar ese tiempo.' };
 		throw e;
 	}
-	return extendida ? { ok: true } : { error: 'Esta reserva no se puede extender.' };
+	return hecho ? { ok: true } : NO_SE;
 }

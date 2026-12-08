@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lunesDe, mesLargo, mesPrimero, porHoras, rangoDeDias, sumarDias } from './tiempo.ts';
+import { alBloque, bloquesOcupados, lunesDe, mesLargo, mesPrimero, porHoras, rangoDeDias, sumarDias } from './tiempo.ts';
 
 describe('porHoras', () => {
 	it('junta las medias horas de a dos', () => {
@@ -62,5 +62,18 @@ describe('atajos de rango', () => {
 	it('nombra el mes y solo pone el año cuando no es el de hoy', () => {
 		expect(mesLargo('2026-11-01', '2026-12-05')).toBe('noviembre');
 		expect(mesLargo('2025-11-01', '2026-12-05')).toBe('noviembre 2025');
+	});
+});
+
+describe('alBloque', () => {
+	it('sube al bloque de 30 siguiente y deja igual lo que ya cae en uno', () => {
+		expect(alBloque('2026-03-14T20:15')).toBe('2026-03-14T20:30');
+		expect(alBloque('2026-03-14T20:45')).toBe('2026-03-14T21:00');
+		expect(alBloque('2026-03-14T20:30')).toBe('2026-03-14T20:30');
+		expect(bloquesOcupados('2026-03-14T20:00', '2026-03-14T21:15')).toEqual([
+			'2026-03-14T20:00',
+			'2026-03-14T20:30',
+			'2026-03-14T21:00'
+		]);
 	});
 });

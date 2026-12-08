@@ -1,6 +1,6 @@
 # Reserva11
 
-Web móvil para reservar canchas de fútbol y pagar el adelanto por Yape. Piloto con Toto Gol (Camino Real, Cusco).
+Web móvil para reservar canchas de fútbol y pagar el adelanto por Yape. Trae una cancha de muestra, Arena 11, para que los dueños vean cómo queda su página.
 
 El alcance y las decisiones están en [PLANIFICACION.md](PLANIFICACION.md). Las reglas para trabajar en el código, en [CLAUDE.md](CLAUDE.md).
 
@@ -32,7 +32,7 @@ Después, cada vez:
 npm run db:start && node drizzle/secreto.mjs && npm run db:reset && npm run dev
 ```
 
-Queda en `http://localhost:5173/totogol`. El panel está en `/admin`, con el correo y la contraseña
+Queda en `http://localhost:5173/arena11`. El panel está en `/admin`, con el correo y la contraseña
 de prueba que define `drizzle/seed.mjs`.
 
 | Comando | Para qué |

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import logo from '#lib/assets/logo.webp';
+	import Pasos from '#lib/Pasos.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -13,6 +14,7 @@
 <main class="fondo-cafe grid min-h-dvh place-items-center px-4 text-center">
 	<form method="POST" action="?/cambiar" class="w-full max-w-sm">
 		<img src={logo} alt="Reserva11" class="logo mx-auto" width="240" height="80" />
+		{#if data.asistente}<div class="mt-5"><Pasos actual={1} /></div>{/if}
 		<h1 class="marcador mt-5 text-4xl">Hola, {data.nombre}</h1>
 		<p class="mt-2 text-sm opacity-80">
 			Entraste con la contraseña que te pasaron. Elige una tuya para seguir: la que te dieron la

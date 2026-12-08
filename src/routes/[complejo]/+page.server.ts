@@ -4,7 +4,7 @@ import { conectar } from '#lib/server/db/index.ts';
 import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
 import { crearReserva, diasReservables, ocupacionEntre } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
-import { clavesDe, enlaceValido, mapaIncrustado, serviciosDe } from '#lib/dominio/perfil.ts';
+import { clavesDe, enlaceValido, faltantes, mapaIncrustado, serviciosDe } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function buscarComplejo(slug: string) {
@@ -23,7 +23,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const { nombre, direccion, descripcion, whatsapp } = complejo;
 	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo, minutosRetencion } = complejo;
 
+	const lasCanchas = await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden);
+	const lasTarifas = await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio);
+
 	return {
+		// Una cancha recién creada, a la que el dueño todavía no le puso canchas, tarifas o WhatsApp,
+		// muestra su página pero no el calendario.
+		reservable: faltantes(complejo, lasCanchas.length, lasTarifas.length).length === 0,
 		complejo: {
 			slug: complejo.slug,
 			nombre,
@@ -35,6 +41,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			servicios: serviciosDe(complejo.servicios),
 			fotos: clavesDe(complejo.fotos),
 			whatsapp,
+			telefono2: complejo.telefono2,
 			horaApertura,
 			horaCierre,
 			porcentajeAdelanto,
@@ -42,8 +49,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			minutosRetencion,
 			reglas: complejo.reglas
 		},
-		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
-		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio),
+		canchas: lasCanchas,
+		tarifas: lasTarifas,
 		// Toda la ventana de golpe: la cuadrícula muestra varios días a la vez.
 		ocupacion: await ocupacionEntre(db, complejo, dias[0], dias.at(-1)!),
 		dias,
@@ -55,6 +62,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 export const actions: Actions = {
 	default: async ({ request, params }) => {
 		const { db, complejo } = await buscarComplejo(params.complejo);
+		// Sin canchas o sin tarifas la reserva ya falla sola; sin WhatsApp no habría a quién yapear.
+		if (!complejo.whatsapp) return fail(400, { error: 'Esta cancha todavía no toma reservas por la web.' });
 		const f = await request.formData();
 		const nombre = String(f.get('nombre') ?? '').trim();
 		const telefono = String(f.get('telefono') ?? '').replace(/\D/g, '');

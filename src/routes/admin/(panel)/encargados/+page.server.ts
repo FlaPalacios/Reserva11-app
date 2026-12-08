@@ -9,13 +9,14 @@ import {
 } from '#lib/server/cuenta.ts';
 import { anotar } from '#lib/server/registro.ts';
 import { MIN_PASSWORD } from '#lib/server/sesion.ts';
-import { MAX_ENCARGADOS, MAX_USUARIO, MIN_USUARIO } from '#lib/dominio/cuenta.ts';
+import { MAX_ENCARGADOS, MAX_USUARIO, MIN_USUARIO, usuarioDeEncargado } from '#lib/dominio/cuenta.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo } = await soloDuenio(locals);
 	return {
 		encargados: await listarEncargados(db, complejo.id),
+		prefijo: complejo.prefijo.toLowerCase(),
 		maxEncargados: MAX_ENCARGADOS,
 		minPassword: MIN_PASSWORD,
 		usuario: { min: MIN_USUARIO, max: MAX_USUARIO }
@@ -36,7 +37,7 @@ export const actions: Actions = {
 			complejoId: ctx.complejo.id,
 			rol: 'encargado',
 			nombre: texto('nombre'),
-			usuario: texto('usuario'),
+			usuario: usuarioDeEncargado(ctx.complejo.prefijo, texto('usuario')),
 			email: texto('email'),
 			telefono: texto('telefono'),
 			password: texto('password')

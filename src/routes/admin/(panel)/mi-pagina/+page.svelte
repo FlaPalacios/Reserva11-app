@@ -72,6 +72,12 @@
 	</label>
 
 	<label>
+		Otro teléfono, si tienes
+		<input name="telefono2" inputmode="tel" maxlength="20" placeholder="Opcional" value={p.telefono2} />
+		<small>Sale en tu página para que te llamen.</small>
+	</label>
+
+	<label>
 		Enlace de la ubicación
 		<input
 			name="mapaUrl"

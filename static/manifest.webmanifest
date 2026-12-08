@@ -3,7 +3,7 @@
 	"short_name": "Reserva11",
 	"description": "Reserva tu cancha de fútbol y paga por Yape.",
 	"lang": "es-PE",
-	"start_url": "/totogol",
+	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"orientation": "portrait",

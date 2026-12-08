@@ -102,14 +102,18 @@
 				<label>Nombre<input class="claro" name="nombre" required maxlength="60" placeholder="Jhon Quispe" /></label>
 				<label>
 					Usuario
-					<input
-						class="claro"
-						name="usuario"
-						required
-						minlength={data.usuario.min}
-						maxlength={data.usuario.max}
-						placeholder="jhon"
-					/>
+					<!-- El prefijo de la cancha va fijo: así dos canchas no se pelean por el mismo "carlos". -->
+					<span class="prefijado">
+						<span>{data.prefijo}-</span>
+						<input
+							class="claro"
+							name="usuario"
+							required
+							minlength={data.usuario.min}
+							maxlength={data.usuario.max - data.prefijo.length - 1}
+							placeholder="jhon"
+						/>
+					</span>
 				</label>
 				<label>Correo, si tiene<input class="claro" name="email" type="email" maxlength="120" placeholder="Opcional" /></label>
 				<label>Celular<input class="claro" name="telefono" maxlength="15" placeholder="Opcional" /></label>
@@ -160,6 +164,16 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 0.7rem;
+	}
+	.prefijado {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-weight: 600;
+	}
+	.prefijado input {
+		flex: 1;
+		min-width: 0;
 	}
 	.dato {
 		margin-top: 0.2rem;

@@ -5,6 +5,7 @@ import { soloDuenio } from '#lib/server/admin.ts';
 import { complejos } from '#lib/server/db/schema.ts';
 import {
 	claveNueva,
+	celular,
 	clavesDe,
 	coordenadasDe,
 	enlaceValido,
@@ -33,6 +34,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			mensajeBoleta: complejo.mensajeBoleta ?? '',
 			mapaUrl: mapaUrl ?? '',
 			whatsapp: whatsapp.replace(/^51/, ''),
+			telefono2: complejo.telefono2 ?? '',
 			servicios: serviciosDe(complejo.servicios).map((s) => s.clave as string),
 			fotos: clavesDe(complejo.fotos)
 		}
@@ -69,9 +71,7 @@ export const actions: Actions = {
 		const direccion = limpio(f, 'direccion');
 		const descripcion = limpio(f, 'descripcion');
 		// Acepta lo que el dueño pegue de su propio WhatsApp: +51 987 654 321 o 987654321.
-		const whatsapp = limpio(f, 'whatsapp')
-			.replace(/\D/g, '')
-			.replace(/^51/, '');
+		const whatsapp = celular(limpio(f, 'whatsapp'));
 		const mapa = limpio(f, 'mapaUrl');
 		const reglas = limpio(f, 'reglas');
 		const mensajeBoleta = limpio(f, 'mensajeBoleta', true);
@@ -88,8 +88,11 @@ export const actions: Actions = {
 			return fail(400, {
 				error: `El mensaje de la boleta no puede pasar de ${MAX_MENSAJE_BOLETA} caracteres.`
 			});
-		if (!/^9\d{8}$/.test(whatsapp))
+		if (!whatsapp)
 			return fail(400, { error: 'El WhatsApp debe tener 9 dígitos y empezar con 9.' });
+		const otro = limpio(f, 'telefono2');
+		if (otro && !celular(otro))
+			return fail(400, { error: 'El segundo teléfono debe tener 9 dígitos y empezar con 9.' });
 		if (mapa && !enlaceValido(mapa))
 			return fail(400, {
 				error: `El enlace de la ubicación tiene que empezar con https:// y no pasar de ${MAX_ENLACE} caracteres.`
@@ -146,6 +149,7 @@ export const actions: Actions = {
 					coordenadas,
 					// Se guarda con el 51 delante porque así va en los enlaces de wa.me.
 					whatsapp: `51${whatsapp}`,
+					telefono2: celular(otro) || null,
 					servicios: serviciosAGuardar(f.getAll('servicios').map(String)) || null,
 					fotos: [...quedan, ...subidas].join('\n') || null
 				})

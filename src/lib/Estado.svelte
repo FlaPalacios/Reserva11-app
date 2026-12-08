@@ -1,8 +1,16 @@
 <script lang="ts">
 	import { ESTADO_PANEL, type Estado } from '#lib/dominio/reserva.ts';
 
-	let { estado }: { estado: Estado } = $props();
-	const e = $derived(ESTADO_PANEL[estado]);
+	// Con `estado` pinta una reserva. Con `activo` pinta una cancha o una cuenta del panel super:
+	// verde si está activa, rojo si está apagada, y `texto` dice cómo se llama cada lado.
+	let {
+		estado,
+		activo,
+		texto = ['Activa', 'Desactivada']
+	}: { estado?: Estado; activo?: boolean; texto?: [string, string] } = $props();
+	const e = $derived(
+		estado ? ESTADO_PANEL[estado] : { texto: activo ? texto[0] : texto[1], tono: activo ? 'verde' : 'rojo' }
+	);
 </script>
 
 <span class="estado {e.tono}">{e.texto}</span>

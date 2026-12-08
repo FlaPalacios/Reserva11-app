@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { normalizarCodigo } from '#lib/dominio/codigo.ts';
+import { codigosPosibles } from '#lib/dominio/codigo.ts';
 import { conectar } from '#lib/server/db/index.ts';
 import { complejos } from '#lib/server/db/schema.ts';
 import { reservaPublica } from '#lib/server/reservas.ts';
@@ -16,7 +16,9 @@ async function buscar(slug: string) {
 
 export const load: PageServerLoad = async ({ params }) => {
 	const { complejo } = await buscar(params.complejo);
-	return { complejo: { nombre: complejo.nombre, slug: complejo.slug, whatsapp: complejo.whatsapp } };
+	return {
+		complejo: { nombre: complejo.nombre, slug: complejo.slug, whatsapp: complejo.whatsapp, prefijo: complejo.prefijo }
+	};
 };
 
 export const actions: Actions = {
@@ -25,8 +27,9 @@ export const actions: Actions = {
 	default: async ({ request, params }) => {
 		const { db, complejo } = await buscar(params.complejo);
 		const f = await request.formData();
-		const codigo = normalizarCodigo(String(f.get('codigo') ?? ''));
-		const reserva = codigo ? await reservaPublica(db, complejo, codigo) : null;
+		let reserva = null;
+		for (const codigo of codigosPosibles(String(f.get('codigo') ?? ''), complejo.prefijo))
+			reserva ??= await reservaPublica(db, complejo, codigo);
 		// El mismo mensaje para un código mal escrito y para uno de otra cancha: así nadie usa esta
 		// pantalla para averiguar qué códigos existen.
 		if (!reserva)

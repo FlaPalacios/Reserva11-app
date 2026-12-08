@@ -5,7 +5,7 @@
 	import Grilla from '#lib/Grilla.svelte';
 	import { adelantoDe, precioReserva, soles } from '#lib/dominio/precio.ts';
 	import { ESTADO_TEXTO } from '#lib/dominio/reserva.ts';
-	import { BLOQUE_MIN, bloquesEntre, fechaCorta, horaDe, sumarDias, sumarMinutos } from '#lib/dominio/tiempo.ts';
+	import { BLOQUE_MIN, bloquesEntre, bloquesOcupados, fechaCorta, horaDe, sumarDias, sumarMinutos } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -58,7 +58,7 @@
 	const ocupacion = $derived.by(() => {
 		const m = new Map<string, Fila>();
 		for (const r of data.agenda)
-			for (const id of r.canchaIds) for (const b of bloquesEntre(r.inicio, r.fin)) m.set(`${id}|${b}`, r);
+			for (const id of r.canchaIds) for (const b of bloquesOcupados(r.inicio, r.fin)) m.set(`${id}|${b}`, r);
 		return m;
 	});
 
@@ -140,9 +140,6 @@
 		formulario?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	}
 
-	// Abre el día donde va la hora actual, salvo que no haya horas pasadas que saltar.
-	const ancla = $derived(primero === bloques[0] ? undefined : primero);
-
 	const cancha = $derived(data.canchas.find((c) => c.id === canchaId));
 	const tarifa = $derived.by(() => {
 		if (tipo !== 'manual') return 0;
@@ -191,7 +188,6 @@
 				{bloques}
 				{celda}
 				alTocar={tocar}
-				{ancla}
 				bind:seleccion
 			/>
 		</div>

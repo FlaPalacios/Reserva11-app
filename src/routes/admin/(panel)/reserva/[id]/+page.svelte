@@ -88,10 +88,12 @@
 				</button>
 			</form>
 		{/if}
-		<form method="POST" action="?/extender" use:enhance class="flex flex-wrap items-center gap-2">
-			<span class="grow font-semibold">Jugar más tiempo</span>
-			<button class="boton-linea" name="minutos" value="30">+ 30 min</button>
-			<button class="boton-linea" name="minutos" value="60">+ 1 hora</button>
+		<form method="POST" action="?/ajustar" use:enhance class="flex flex-wrap items-center gap-2">
+			<span class="grow font-semibold">Ajustar el tiempo</span>
+			<button class="boton-linea suma" name="minutos" value="15">+15 min</button>
+			<button class="boton-linea suma" name="minutos" value="60">+1 hora</button>
+			<!-- Sin ajuste encima no hay qué quitar: lo reservado no se toca. -->
+			<button class="boton-linea resta" name="minutos" value="-15" disabled={r.minutosAjuste < 15}>−15 min</button>
 		</form>
 		{#if r.telefono}
 			<a class="boton-linea" href="https://wa.me/51{r.telefono}?text={encodeURIComponent(mensajeBoleta)}" target="_blank" rel="noopener">
@@ -131,6 +133,24 @@
 </div>
 
 <style>
+	/* Verde suma y rojo resta: excepción pedida a la regla de colores, con los mismos tonos aguados
+	   de la etiqueta de estado para que pasen el contraste en los dos temas. */
+	.suma,
+	.resta {
+		background: color-mix(in srgb, var(--tono) 15%, var(--superficie));
+		border-color: color-mix(in srgb, var(--tono) 45%, transparent);
+		color: color-mix(in srgb, var(--tono) 55%, var(--tinta));
+	}
+	.suma {
+		--tono: var(--estado-verde);
+	}
+	.resta {
+		--tono: var(--estado-rojo);
+	}
+	.resta:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
 	.datos div {
 		display: flex;
 		justify-content: space-between;

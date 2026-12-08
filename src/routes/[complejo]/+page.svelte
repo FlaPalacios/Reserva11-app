@@ -359,14 +359,19 @@
 		</ul>
 
 		<div class="acciones">
-			<a
-				class="accion sol"
-				href="https://wa.me/{data.complejo.whatsapp}"
-				target="_blank"
-				rel="noopener"
-			>
-				<Icono cual="whatsapp" />WhatsApp
-			</a>
+			{#if data.complejo.whatsapp}
+				<a
+					class="accion sol"
+					href="https://wa.me/{data.complejo.whatsapp}"
+					target="_blank"
+					rel="noopener"
+				>
+					<Icono cual="whatsapp" />WhatsApp
+				</a>
+			{/if}
+			{#if data.complejo.telefono2}
+				<a class="accion" href="tel:+51{data.complejo.telefono2}">Llamar al {data.complejo.telefono2}</a>
+			{/if}
 			{#if data.complejo.mapaUrl}
 				<a class="accion" href={data.complejo.mapaUrl} target="_blank" rel="noopener">
 					<Icono cual="mapa" />Cómo llegar
@@ -425,6 +430,7 @@
 </header>
 
 <main class="mx-auto max-w-3xl px-4" class:con-panel={cel}>
+	{#if data.reservable}
 	<section class="widget" aria-labelledby="titulo-horarios">
 		<div class="widget-techo">
 			<h2 id="titulo-horarios" class="marcador text-xl">Horarios libres</h2>
@@ -495,6 +501,12 @@
 			<li><i class="celda pasado"></i>Ya pasó</li>
 		</ul>
 	</section>
+	{:else}
+		<section class="widget" aria-labelledby="titulo-horarios">
+			<h2 id="titulo-horarios" class="marcador text-xl">Horarios libres</h2>
+			<p class="mt-2">Esta cancha todavía está armando su página. Pronto vas a poder reservar aquí.</p>
+		</section>
+	{/if}
 
 	<section class="tarjeta-local" aria-labelledby="titulo-local">
 		<h2 id="titulo-local" class="marcador text-xl">El local</h2>
@@ -555,7 +567,7 @@
 		</div>
 	</section>
 
-	<p class="mt-5 text-sm" style:color="var(--tenue)">
+	<p class="mt-5 text-sm" style:color="var(--tenue)" hidden={!data.complejo.whatsapp}>
 		Para cancelar o cambiar una reserva, escribe al
 		<a class="underline" href="https://wa.me/{data.complejo.whatsapp}" target="_blank" rel="noopener">
 			WhatsApp de la cancha

@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { conectar } from '#lib/server/db/index.ts';
-import { admins } from '#lib/server/db/schema.ts';
+import { conectar, type DB } from '#lib/server/db/index.ts';
+import { admins, complejos } from '#lib/server/db/schema.ts';
+import { faltantesDe } from '#lib/server/canchas.ts';
 import { salir } from '#lib/server/admin.ts';
 import { cambiarPassword } from '#lib/server/cuenta.ts';
 import { MIN_PASSWORD } from '#lib/server/sesion.ts';
@@ -17,10 +18,18 @@ async function quien(locals: App.Locals) {
 	return { db, admin };
 }
 
+// El dueño de una cancha a medio armar sigue al asistente: este es su paso 1. Si la cancha ya está
+// lista (por ejemplo, le repusieron la clave), entra directo.
+async function armando(db: DB, admin: { rol: string; complejoId: number | null }) {
+	if (admin.rol !== 'duenio' || !admin.complejoId) return false;
+	const [c] = await db.select().from(complejos).where(eq(complejos.id, admin.complejoId));
+	return !!c && (await faltantesDe(db, c)).length > 0;
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
-	const { admin } = await quien(locals);
+	const { db, admin } = await quien(locals);
 	if (!admin.debeCambiar) redirect(303, admin.rol === 'super' ? '/admin/complejos' : '/admin');
-	return { nombre: admin.nombre || admin.usuario, minPassword: MIN_PASSWORD };
+	return { nombre: admin.nombre || admin.usuario, minPassword: MIN_PASSWORD, asistente: await armando(db, admin) };
 };
 
 export const actions: Actions = {
@@ -38,6 +47,7 @@ export const actions: Actions = {
 			String(f.get('nueva') ?? '')
 		);
 		if ('error' in r) return fail(400, r);
+		if (await armando(db, admin)) redirect(303, '/admin/bienvenida');
 		redirect(303, admin.rol === 'super' ? '/admin/complejos' : '/admin');
 	}
 };

@@ -83,3 +83,19 @@ export const coordenadasDe = (url: string): string | null => {
 
 export const mapaIncrustado = (coordenadas: string) =>
 	`https://www.google.com/maps?q=${encodeURIComponent(coordenadas)}&z=16&hl=es&output=embed`;
+
+// Lo que le falta a una cancha para tomar reservas por la web. Vacío: ya está lista. Sin WhatsApp
+// el jugador no tiene a quién yapear; sin canchas o sin tarifas no hay horario que vender.
+export function faltantes(c: { whatsapp: string }, canchas: number, tarifas: number): string[] {
+	const falta: string[] = [];
+	if (!c.whatsapp) falta.push('tu WhatsApp');
+	if (!canchas) falta.push('tus canchas');
+	if (!tarifas) falta.push('tus tarifas');
+	return falta;
+}
+
+// Celular peruano como lo pega el dueño (+51 987 654 321, 987654321): devuelve los 9 dígitos o ''.
+export function celular(texto: string): string {
+	const d = texto.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
+	return /^9\d{8}$/.test(d) ? d : '';
+}

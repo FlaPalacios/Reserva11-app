@@ -28,7 +28,7 @@
 					autocapitalize="characters"
 					autocomplete="off"
 					spellcheck="false"
-					placeholder="R11-ABC234"
+					placeholder="{data.complejo.prefijo}-ABC234"
 					value={form?.codigo ?? ''}
 				/>
 			</label>

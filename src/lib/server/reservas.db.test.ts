@@ -5,7 +5,7 @@ import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from './db/schema.ts';
 import { analisisEnRango } from './analitica.ts';
-import { guardarAdelanto } from './canchas.ts';
+import { crearComplejo, guardarAdelanto } from './canchas.ts';
 import { listarClientes } from './clientes.ts';
 import {
 	activarCuenta,
@@ -19,6 +19,7 @@ import {
 import { estaCerrada, MAX_INTENTOS } from '../dominio/cuenta.ts';
 import { ahoraLima, sumarMinutos } from '../dominio/tiempo.ts';
 import {
+	ajustarTiempo,
 	cambiarTotal,
 	cerrarReserva,
 	cobrarSaldo,
@@ -46,9 +47,11 @@ const a = (hora: string) => `${HOY}T${hora}`;
 
 const complejo = {
 	id: 1,
-	slug: 'totogol',
-	nombre: 'Toto Gol',
+	slug: 'arena11',
+	prefijo: 'AR',
+	nombre: 'Arena 11',
 	whatsapp: '51900000000',
+	telefono2: null,
 	direccion: 'Cusco',
 	descripcion: null,
 	reglas: null,
@@ -191,6 +194,11 @@ describe('el jugador declara su Yape', () => {
 		const [r] = await db.select({ codigo: schema.reservas.codigo }).from(schema.reservas);
 		return r.codigo;
 	};
+
+	it('el código nuevo lleva el prefijo de la cancha', async () => {
+		await reservar(1, '14:00', '15:00');
+		expect(await codigoDe()).toMatch(/^AR-[A-Z2-9]{6}$/);
+	});
 
 	it('exige ocho dígitos', async () => {
 		await reservar(1, '14:00', '15:00');
@@ -791,7 +799,7 @@ describe('cuentas del panel', () => {
 	});
 
 	it('el dueño no toca al encargado de otra cancha', async () => {
-		await db.insert(schema.complejos).values({ ...complejo, id: 2, slug: 'otra', nombre: 'Otra' });
+		await db.insert(schema.complejos).values({ ...complejo, id: 2, slug: 'otra', prefijo: 'OT', nombre: 'Otra' });
 		await alta(2, 'ajeno');
 		const ajeno = await porUsuario('ajeno');
 
@@ -850,5 +858,88 @@ describe('cuentas del panel', () => {
 		expect(cuenta.debeCambiar).toBe(true);
 		expect(cuenta.bloqueadoHasta).toBe(null);
 		expect(cuenta.passwordHash).not.toBe(antes.passwordHash);
+	});
+});
+
+describe('alta de cancha desde el panel super', () => {
+	const datos = { nombre: 'Huracán', slug: 'huracan', prefijo: 'hj', usuario: 'dueno.hj', password: 'temporal-2026' };
+	// La cancha de prueba entra con id 1 a mano; el contador tiene que pasarla, como hace la semilla.
+	beforeEach(() => db.execute(sql.raw(`SELECT setval(pg_get_serial_sequence('complejos', 'id'), 10)`)));
+
+	it('crea la cancha vacía y su dueño, que debe cambiar la clave', async () => {
+		expect(await crearComplejo(db, datos)).toEqual({ usuario: 'dueno.hj', slug: 'huracan' });
+		const [c] = await db.select().from(schema.complejos).where(eq(schema.complejos.slug, 'huracan'));
+		expect(c.prefijo).toBe('HJ');
+		const [d] = await db.select().from(schema.admins).where(eq(schema.admins.usuario, 'dueno.hj'));
+		expect(d).toMatchObject({ complejoId: c.id, rol: 'duenio', debeCambiar: true, nombre: null });
+	});
+
+	it('no repite prefijo ni slug, y no deja una cancha huérfana si falla el dueño', async () => {
+		expect(await crearComplejo(db, { ...datos, slug: 'otra-mas', prefijo: 'AR' })).toEqual({
+			error: expect.stringContaining('ya los usa')
+		});
+		expect(await crearComplejo(db, { ...datos, usuario: 'X' })).toEqual({ error: expect.any(String) });
+		expect(await db.select().from(schema.complejos).where(eq(schema.complejos.slug, 'huracan'))).toEqual([]);
+		expect(await crearComplejo(db, { ...datos, slug: 'admin' })).toEqual({ error: expect.any(String) });
+	});
+});
+
+describe('ajuste de tiempo', () => {
+	// Manual en la cancha 1 de 14:00 a 15:00, confirmada, a S/ 50 la hora (tarifa de semana).
+	const confirmada = async (pagado = 0) => {
+		await crearDesdeAdmin(db, complejo, {
+			tipo: 'manual', canchaIds: [1], esGrande: false, inicio: a('14:00'), fin: a('15:00'),
+			nombre: 'Equipo', telefono: '', pagado, nota: ''
+		});
+		return laUnica();
+	};
+	const leer = async (id: number) => {
+		const [r] = await db.select().from(schema.reservas).where(eq(schema.reservas.id, id));
+		const bloques = await db
+			.select({ inicio: schema.reservaBloques.inicio })
+			.from(schema.reservaBloques)
+			.where(eq(schema.reservaBloques.reservaId, id))
+			.orderBy(schema.reservaBloques.inicio);
+		return { fin: r.fin, total: r.total, ajuste: r.minutosAjuste, bloques: bloques.map((b) => b.inicio.slice(11)) };
+	};
+
+	it('+15 corre el fin a y cuarto, cobra el cuarto y ocupa el bloque siguiente entero', async () => {
+		const id = await confirmada();
+		expect(await ajustarTiempo(db, complejo, id, 15)).toEqual({ ok: true });
+		expect(await leer(id)).toEqual({ fin: a('15:15'), total: 6250, ajuste: 15, bloques: ['14:00', '14:30', '15:00'] });
+		// El segundo cuarto cae en el mismo bloque: no ocupa nada nuevo.
+		expect(await ajustarTiempo(db, complejo, id, 15)).toEqual({ ok: true });
+		expect(await leer(id)).toEqual({ fin: a('15:30'), total: 7500, ajuste: 30, bloques: ['14:00', '14:30', '15:00'] });
+	});
+
+	it('+1 hora suma la tarifa de la hora', async () => {
+		const id = await confirmada();
+		expect(await ajustarTiempo(db, complejo, id, 60)).toEqual({ ok: true });
+		expect(await leer(id)).toMatchObject({ fin: a('16:00'), total: 10000, bloques: ['14:00', '14:30', '15:00', '15:30'] });
+	});
+
+	it('−15 solo quita lo que se sumó y libera el bloque que ya no usa', async () => {
+		const id = await confirmada();
+		expect(await ajustarTiempo(db, complejo, id, -15)).toEqual({ error: expect.stringContaining('por debajo') });
+		await ajustarTiempo(db, complejo, id, 15);
+		expect(await ajustarTiempo(db, complejo, id, -15)).toEqual({ ok: true });
+		expect(await leer(id)).toEqual({ fin: a('15:00'), total: 5000, ajuste: 0, bloques: ['14:00', '14:30'] });
+		// El bloque liberado se puede volver a reservar.
+		expect(await reservar(1, '15:00', '16:00')).toHaveProperty('codigo');
+	});
+
+	it('no suma si el bloque siguiente está ocupado', async () => {
+		const id = await confirmada();
+		await reservar(1, '15:00', '16:00');
+		expect(await ajustarTiempo(db, complejo, id, 15)).toEqual({ error: expect.stringContaining('ya está tomado') });
+		expect(await leer(id)).toMatchObject({ fin: a('15:00'), total: 5000, ajuste: 0 });
+	});
+
+	it('no quita tiempo ya pagado ni acepta otros minutos', async () => {
+		const id = await confirmada();
+		await ajustarTiempo(db, complejo, id, 15);
+		await db.update(schema.reservas).set({ pagado: 6250 }).where(eq(schema.reservas.id, id));
+		expect(await ajustarTiempo(db, complejo, id, -15)).toEqual({ error: expect.stringContaining('a cuenta') });
+		expect(await ajustarTiempo(db, complejo, id, 30)).toEqual({ error: expect.any(String) });
 	});
 });

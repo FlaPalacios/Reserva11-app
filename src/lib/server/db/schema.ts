@@ -17,8 +17,14 @@ export type Origen = (typeof ORIGENES)[number];
 export const complejos = pgTable('complejos', {
 	id: serial('id').primaryKey(),
 	slug: text('slug').notNull().unique(),
+	// 2 o 3 mayúsculas, único. Encabeza los códigos de reserva (AR-UY6GZK) y los usuarios de los
+	// encargados (ar-carlos). No se cambia después de crearla: hay códigos y usuarios que lo llevan.
+	prefijo: text('prefijo').notNull().unique(),
 	nombre: text('nombre').notNull(),
+	// Vacío en una cancha recién creada hasta que el dueño lo ponga en el asistente o en Mi página.
 	whatsapp: text('whatsapp').notNull(),
+	// Un segundo número para llamar, 9 dígitos sin el 51. Opcional.
+	telefono2: text('telefono_2'),
 	direccion: text('direccion').notNull(),
 	// Perfil público de la cancha. Vacíos hasta que el dueño los mande; la página los omite.
 	descripcion: text('descripcion'),
@@ -44,7 +50,7 @@ export const complejos = pgTable('complejos', {
 	activo: boolean('activo').notNull().default(true),
 	siguienteBoleta: integer('siguiente_boleta').notNull().default(1)
 	// shortcut: sin columna tema (logo, colores); el piloto usa la paleta fija. Agregar al abrir el segundo complejo.
-}).enableRLS();
+}, (t) => [check('ck_complejos_prefijo', sql`${t.prefijo} ~ '^[A-Z]{2,3}$'`)]).enableRLS();
 
 export const canchas = pgTable('canchas', {
 	id: serial('id').primaryKey(),
@@ -90,7 +96,11 @@ export const reservas = pgTable(
 		clienteNombre: text('cliente_nombre'),
 		clienteTelefono: text('cliente_telefono'),
 		inicio: text('inicio').notNull(),
+		// Puede caer a y cuarto tras un ajuste de tiempo; los bloques llegan hasta el de 30 siguiente.
 		fin: text('fin').notNull(),
+		// Minutos sumados o quitados desde el panel. Nunca baja de cero: no se le quita al jugador
+		// tiempo que reservó.
+		minutosAjuste: integer('minutos_ajuste').notNull().default(0),
 		total: integer('total').notNull().default(0),
 		adelanto: integer('adelanto').notNull().default(0),
 		pagado: integer('pagado').notNull().default(0),
