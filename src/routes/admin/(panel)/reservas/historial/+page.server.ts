@@ -65,7 +65,7 @@ export const actions: Actions = {
 			.trim()
 			.slice(0, 30);
 		const id = Number(f.get('id'));
-		const r = await confirmarReserva(ctx.db, ctx.complejo, id, operacion);
+		const r = await confirmarReserva(ctx.db, ctx.complejo, id, operacion, ctx.admin.usuario);
 		if ('error' in r) return fail(400, r);
 		await anotar(ctx, 'confirmar', `Confirmó el pago${operacion ? `, operación ${operacion}` : ''}`, id);
 		return r;

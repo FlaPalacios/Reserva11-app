@@ -137,6 +137,8 @@ type Insercion = {
 	total: number;
 	pagado: number;
 	nota: string | null;
+	// Usuario de la cuenta que la anotó; nulo en las de la web, que nacen esperando el pago.
+	por: string | null;
 };
 
 // Si un bloque ya está tomado, el índice único revierte la transacción entera, correlativo incluido.
@@ -165,7 +167,8 @@ async function insertar(db: DB, c: Complejo, d: Insercion): Resultado<{ codigo: 
 					nota: d.nota,
 					numeroBoleta: conBoleta ? await tomarBoleta(tx, c) : null,
 					creadaEn: ahora,
-					confirmadaEn: conBoleta ? ahora : null
+					confirmadaEn: conBoleta ? ahora : null,
+					confirmadaPor: conBoleta ? d.por : null
 				})
 				.returning({ id: reservas.id });
 			await tx.insert(reservaBloques).values(filasDeBloques(fila.id, d.ids, d.bloques));
@@ -300,7 +303,8 @@ export async function crearReserva(db: DB, c: Complejo, r: NuevaReserva): Result
 		telefono: r.telefono,
 		total,
 		pagado: 0,
-		nota: null
+		nota: null,
+		por: null
 	});
 }
 
@@ -370,6 +374,8 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 			numeroOperacion: reservas.numeroOperacion,
 			nota: reservas.nota,
 			creadaEn: reservas.creadaEn,
+			confirmadaEn: reservas.confirmadaEn,
+			confirmadaPor: reservas.confirmadaPor,
 			canchas: lista('k.numero'),
 			canchaIds: lista('k.id')
 		})
@@ -378,8 +384,8 @@ async function filasAdmin(db: DB, c: Complejo, condicion: ReturnType<typeof and>
 		.orderBy(reservas.inicio);
 
 	const numeros = (s: string | null) => (s ?? '').split(',').filter(Boolean).map(Number).sort((a, b) => a - b);
-	return filas.map(({ creadaEn, ...r }) => {
-		const venceEn = sumarMinutos(creadaEn, plazoDe(c, r.estado));
+	return filas.map((r) => {
+		const venceEn = sumarMinutos(r.creadaEn, plazoDe(c, r.estado));
 		const espera = r.estado === 'pendiente' || r.estado === 'por_verificar';
 		return {
 			...r,
@@ -496,6 +502,8 @@ export type DesdeAdmin = {
 	// Cobrar distinto en esta reserva. Sin esto manda la tarifa de la cancha.
 	total?: number; // céntimos
 	nota: string;
+	// Usuario de la cuenta que la anota: la manual nace confirmada por ella.
+	por: string;
 };
 
 // Lo que el dueño escribe a mano para cobrar distinto. Cero vale: a veces la casa invita. Lo que
@@ -526,7 +534,8 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 			nombre: null,
 			telefono: null,
 			total: 0,
-			pagado: 0
+			pagado: 0,
+			por: null
 		});
 
 	if (r.nombre.length < 2 || r.nombre.length > 60) return { error: 'Escribe el nombre del cliente.' };
@@ -550,7 +559,8 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 		nombre: r.nombre,
 		telefono: r.telefono || null,
 		total,
-		pagado: r.pagado
+		pagado: r.pagado,
+		por: r.por
 	});
 }
 
@@ -563,7 +573,13 @@ const confirmable = (c: Complejo, id: number) =>
 	);
 
 // Confirma una pendiente o recupera una expirada, y le pone el número de boleta correlativo.
-export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOperacion: string): Resultado<{ ok: true }> {
+export async function confirmarReserva(
+	db: DB,
+	c: Complejo,
+	id: number,
+	numeroOperacion: string,
+	usuario: string
+): Resultado<{ ok: true }> {
 	if (!idValido(id)) return { error: 'Esta reserva ya no se puede confirmar.' };
 	numeroOperacion = sinNulos(numeroOperacion);
 	let confirmada = false;
@@ -588,7 +604,8 @@ export async function confirmarReserva(db: DB, c: Complejo, id: number, numeroOp
 					// Si ya tuvo boleta (se confirmó y el dueño deshizo), conserva la suya.
 					numeroBoleta: fila.numeroBoleta ?? (await tomarBoleta(tx, c)),
 					numeroOperacion: numeroOperacion || sql`${reservas.numeroOperacion}`,
-					confirmadaEn: ahoraLima()
+					confirmadaEn: ahoraLima(),
+					confirmadaPor: usuario
 				})
 				.where(eq(reservas.id, id));
 			confirmada = true;
@@ -616,7 +633,7 @@ export async function desconfirmarReserva(db: DB, c: Complejo, id: number): Resu
 	if (!idValido(id)) return { error: 'Esta reserva ya no admite esa acción.' };
 	const filas = await db
 		.update(reservas)
-		.set({ estado: 'por_verificar', pagado: 0, confirmadaEn: null, creadaEn: ahoraLima() })
+		.set({ estado: 'por_verificar', pagado: 0, confirmadaEn: null, confirmadaPor: null, creadaEn: ahoraLima() })
 		.where(
 			and(
 				eq(reservas.id, id),

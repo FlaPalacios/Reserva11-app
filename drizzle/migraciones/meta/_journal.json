@@ -78,6 +78,20 @@
       "when": 1796763572286,
       "tag": "0010_ajuste_tiempo",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796771795639,
+      "tag": "0011_registro_y_confirmacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796771798272,
+      "tag": "0012_sin_quien",
+      "breakpoints": true
     }
   ]
 }

@@ -97,8 +97,8 @@ beforeEach(async () => {
 	await db.insert(schema.canchas).values([
 		{ id: 1, complejoId: 1, numero: 1, nombre: 'Cancha 1', tamano: 'mediana', orden: 1 },
 		{ id: 2, complejoId: 1, numero: 2, nombre: 'Cancha 2', tamano: 'mediana', orden: 2 },
-		{ id: 3, complejoId: 1, numero: 3, nombre: 'Cancha 3', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'media_grande', orden: 3 },
-		{ id: 4, complejoId: 1, numero: 4, nombre: 'Cancha 4', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'media_grande', orden: 4 }
+		{ id: 3, complejoId: 1, numero: 3, nombre: 'Cancha 3', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'grande', orden: 3 },
+		{ id: 4, complejoId: 1, numero: 4, nombre: 'Cancha 4', tamano: 'mediana', grupoGrande: 'Grande', tamanoGrande: 'grande', orden: 4 }
 	]);
 	await db.insert(schema.tarifas).values({
 		complejoId: 1,
@@ -168,8 +168,8 @@ describe('dos a la vez', () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
 		const r = await Promise.all([
-			confirmarReserva(db, complejo, id, '1'),
-			confirmarReserva(db, complejo, id, '2')
+			confirmarReserva(db, complejo, id, '1', 'beto'),
+			confirmarReserva(db, complejo, id, '2', 'beto')
 		]);
 		expect(r.filter((x) => 'ok' in x)).toHaveLength(1);
 		const [c] = await db.select({ n: schema.complejos.siguienteBoleta }).from(schema.complejos);
@@ -181,7 +181,7 @@ describe('dos a la vez', () => {
 		const id = await laUnica();
 		// Ya pasó la retención: cualquier escritura intentará expirarla por el camino.
 		vi.setSystemTime(new Date(LUNES_10AM.getTime() + 31 * 60_000));
-		await Promise.all([confirmarReserva(db, complejo, id, '1'), confirmarReserva(db, complejo, id, '2')]);
+		await Promise.all([confirmarReserva(db, complejo, id, '1', 'beto'), confirmarReserva(db, complejo, id, '2', 'beto')]);
 		const [r] = await db.select().from(schema.reservas);
 		const activos = await db.select().from(schema.reservaBloques).where(eq(schema.reservaBloques.activa, true));
 		expect(r.estado).toBe('confirmada');
@@ -277,7 +277,7 @@ describe('el jugador declara su Yape', () => {
 	it('confirmar sin escribir el código no borra el que puso el jugador', async () => {
 		await reservar(1, '14:00', '15:00');
 		await marcarPagada(db, complejo, await codigoDe(), '12345678');
-		await confirmarReserva(db, complejo, await laUnica(), '');
+		await confirmarReserva(db, complejo, await laUnica(), '', 'beto');
 		const [r] = await db.select().from(schema.reservas);
 		expect(r.numeroOperacion).toBe('12345678');
 	});
@@ -285,10 +285,12 @@ describe('el jugador declara su Yape', () => {
 	it('la cancha la confirma desde ahí y toma boleta', async () => {
 		await reservar(1, '14:00', '15:00');
 		await marcarPagada(db, complejo, await codigoDe(), '12345678');
-		expect(await confirmarReserva(db, complejo, await laUnica(), '12345678')).toEqual({ ok: true });
+		expect(await confirmarReserva(db, complejo, await laUnica(), '12345678', 'beto')).toEqual({ ok: true });
 		const [r] = await db.select().from(schema.reservas);
 		expect(r.estado).toBe('confirmada');
 		expect(r.numeroBoleta).toBe(1);
+		expect(r.confirmadaPor).toBe('beto');
+		expect(r.confirmadaEn).toEqual(expect.any(String));
 	});
 
 	it('cancelarla libera el horario', async () => {
@@ -325,7 +327,7 @@ describe('deshacer una confirmación', () => {
 	it('vuelve a esperar revisión sin soltar el horario', async () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
-		await confirmarReserva(db, complejo, id, '12345678');
+		await confirmarReserva(db, complejo, id, '12345678', 'beto');
 		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ ok: true });
 
 		expect((await estadoDe(id)).estado).toBe('por_verificar');
@@ -337,10 +339,10 @@ describe('deshacer una confirmación', () => {
 	it('al volver a confirmarla conserva su boleta', async () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
-		await confirmarReserva(db, complejo, id, '12345678');
+		await confirmarReserva(db, complejo, id, '12345678', 'beto');
 		const boleta = (await estadoDe(id)).boleta;
 		await desconfirmarReserva(db, complejo, id);
-		expect(await confirmarReserva(db, complejo, id, '')).toEqual({ ok: true });
+		expect(await confirmarReserva(db, complejo, id, '', 'beto')).toEqual({ ok: true });
 
 		expect((await estadoDe(id)).boleta).toBe(boleta);
 		const [c] = await db.select({ n: schema.complejos.siguienteBoleta }).from(schema.complejos);
@@ -358,6 +360,7 @@ describe('deshacer una confirmación', () => {
 	// dejaría vencer y les soltaría el horario. Para esas está cancelar.
 	it('no se deshace una que anotó la cancha a mano', async () => {
 		await crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'manual',
 			canchaIds: [1],
 			esGrande: false,
@@ -379,7 +382,7 @@ describe('deshacer una confirmación', () => {
 	it('no se deshace una que ya se jugó', async () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
-		await confirmarReserva(db, complejo, id, '12345678');
+		await confirmarReserva(db, complejo, id, '12345678', 'beto');
 		vi.setSystemTime(new Date('2026-03-16T21:00:00Z')); // 16:00 en Lima, ya terminó
 
 		expect(await desconfirmarReserva(db, complejo, id)).toEqual({ error: expect.any(String) });
@@ -392,8 +395,8 @@ describe('boletas', () => {
 		await reservar(1, '14:00', '15:00');
 		await reservar(2, '14:00', '15:00');
 		const ids = (await db.select({ id: schema.reservas.id }).from(schema.reservas).orderBy(schema.reservas.id)).map((r) => r.id);
-		expect(await confirmarReserva(db, complejo, ids[0], '111')).toEqual({ ok: true });
-		expect(await confirmarReserva(db, complejo, ids[1], '222')).toEqual({ ok: true });
+		expect(await confirmarReserva(db, complejo, ids[0], '111', 'beto')).toEqual({ ok: true });
+		expect(await confirmarReserva(db, complejo, ids[1], '222', 'beto')).toEqual({ ok: true });
 		const boletas = await db.select({ n: schema.reservas.numeroBoleta }).from(schema.reservas).orderBy(schema.reservas.id);
 		expect(boletas.map((b) => b.n)).toEqual([1, 2]);
 	});
@@ -401,14 +404,15 @@ describe('boletas', () => {
 	it('confirmar dos veces la misma no gasta otro número', async () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
-		await confirmarReserva(db, complejo, id, '');
-		expect(await confirmarReserva(db, complejo, id, '')).toEqual({ error: expect.any(String) });
+		await confirmarReserva(db, complejo, id, '', 'beto');
+		expect(await confirmarReserva(db, complejo, id, '', 'beto')).toEqual({ error: expect.any(String) });
 		const [c] = await db.select({ n: schema.complejos.siguienteBoleta }).from(schema.complejos);
 		expect(c.n).toBe(2);
 	});
 
 	it('un bloqueo no consume boleta', async () => {
 		await crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'bloqueo',
 			canchaIds: [1],
 			esGrande: false,
@@ -450,20 +454,21 @@ describe('lo que se le cobra a la cancha', () => {
 
 	it('cuenta al confirmarse', async () => {
 		await reservar(1, '14:00', '15:00');
-		await confirmarReserva(db, complejo, await laUnica(), '');
+		await confirmarReserva(db, complejo, await laUnica(), '', 'beto');
 		expect(await reservasDeLaWeb(db, complejo, mes)).toBe(1);
 	});
 
 	it('deja de contar si se cancela', async () => {
 		await reservar(1, '14:00', '15:00');
 		const id = await laUnica();
-		await confirmarReserva(db, complejo, id, '');
+		await confirmarReserva(db, complejo, id, '', 'beto');
 		await cerrarReserva(db, complejo, id, 'cancelar');
 		expect(await reservasDeLaWeb(db, complejo, mes)).toBe(0);
 	});
 
 	it('la que anotó la cancha por teléfono no se cobra', async () => {
 		await crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'manual',
 			canchaIds: [1],
 			esGrande: false,
@@ -479,7 +484,7 @@ describe('lo que se le cobra a la cancha', () => {
 
 	it('las de otro mes no entran', async () => {
 		await reservar(1, '14:00', '15:00');
-		await confirmarReserva(db, complejo, await laUnica(), '');
+		await confirmarReserva(db, complejo, await laUnica(), '', 'beto');
 		expect(await reservasDeLaWeb(db, complejo, '2026-02')).toBe(0);
 	});
 });
@@ -488,6 +493,7 @@ describe('cobrar distinto', () => {
 	// La tarifa de prueba son S/ 50 la hora, así que una hora sale 5000 céntimos.
 	const anotar = (extra: Partial<Parameters<typeof crearDesdeAdmin>[2]> = {}) =>
 		crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'manual',
 			canchaIds: [1],
 			esGrande: false,
@@ -571,6 +577,7 @@ describe('cobrar distinto', () => {
 describe('quitar bloqueos', () => {
 	const bloquear = (canchaIds: number[]) =>
 		crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'bloqueo',
 			canchaIds,
 			esGrande: false,
@@ -869,7 +876,7 @@ describe('alta de cancha desde el panel super', () => {
 	it('crea la cancha vacía y su dueño, que debe cambiar la clave', async () => {
 		expect(await crearComplejo(db, datos)).toEqual({ usuario: 'dueno.hj', slug: 'huracan' });
 		const [c] = await db.select().from(schema.complejos).where(eq(schema.complejos.slug, 'huracan'));
-		expect(c.prefijo).toBe('HJ');
+		expect(c).toMatchObject({ prefijo: 'HJ', horaApertura: '09:00', horaCierre: '22:00' });
 		const [d] = await db.select().from(schema.admins).where(eq(schema.admins.usuario, 'dueno.hj'));
 		expect(d).toMatchObject({ complejoId: c.id, rol: 'duenio', debeCambiar: true, nombre: null });
 	});
@@ -888,6 +895,7 @@ describe('ajuste de tiempo', () => {
 	// Manual en la cancha 1 de 14:00 a 15:00, confirmada, a S/ 50 la hora (tarifa de semana).
 	const confirmada = async (pagado = 0) => {
 		await crearDesdeAdmin(db, complejo, {
+			por: 'beto',
 			tipo: 'manual', canchaIds: [1], esGrande: false, inicio: a('14:00'), fin: a('15:00'),
 			nombre: 'Equipo', telefono: '', pagado, nota: ''
 		});

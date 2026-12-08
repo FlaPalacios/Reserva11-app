@@ -23,7 +23,7 @@ export const complejos = pgTable('complejos', {
 	nombre: text('nombre').notNull(),
 	// Vacío en una cancha recién creada hasta que el dueño lo ponga en el asistente o en Mi página.
 	whatsapp: text('whatsapp').notNull(),
-	// Un segundo número para llamar, 9 dígitos sin el 51. Opcional.
+	// Un segundo WhatsApp, 9 dígitos sin el 51. Opcional; la página lo muestra solo como texto.
 	telefono2: text('telefono_2'),
 	direccion: text('direccion').notNull(),
 	// Perfil público de la cancha. Vacíos hasta que el dueño los mande; la página los omite.
@@ -62,7 +62,7 @@ export const canchas = pgTable('canchas', {
 	tamano: text('tamano', { enum: TAMANOS }).notNull().default('mediana'),
 	// Las canchas con el mismo grupo se alquilan juntas como "cancha grande".
 	grupoGrande: text('grupo_grande'),
-	// Tamaño que resulta al juntar el grupo: dos medianas arman una media grande.
+	// Tamaño que resulta al juntar el grupo: dos medianas arman una grande.
 	tamanoGrande: text('tamano_grande', { enum: TAMANOS }),
 	orden: integer('orden').notNull()
 }).enableRLS();
@@ -111,7 +111,10 @@ export const reservas = pgTable(
 		origen: text('origen', { enum: ORIGENES }).notNull().default('admin'),
 		nota: text('nota'),
 		creadaEn: text('creada_en').notNull(),
-		confirmadaEn: text('confirmada_en')
+		// Cuándo se confirmó el pago y el usuario de la cuenta que lo hizo. Las que anota la cancha
+		// nacen confirmadas por quien las anotó. Nulos en las que todavía esperan el pago.
+		confirmadaEn: text('confirmada_en'),
+		confirmadaPor: text('confirmada_por')
 	},
 	(t) => [
 		index('ix_reservas_complejo_inicio').on(t.complejoId, t.inicio),
@@ -178,8 +181,8 @@ export const admins = pgTable(
 	]
 ).enableRLS();
 
-// Quién hizo qué en una cancha. Lo lee el dueño; el encargado no entra aquí. `quien` queda copiado
-// del nombre del momento: si después se renombra la cuenta, el registro sigue diciendo quién fue.
+// Quién hizo qué en una cancha. Lo lee el dueño; el encargado no entra aquí. Guarda el usuario,
+// que no cambia nunca; el nombre se lee de la cuenta al mostrarlo.
 export const registros = pgTable(
 	'registros',
 	{
@@ -190,7 +193,7 @@ export const registros = pgTable(
 		adminId: integer('admin_id')
 			.notNull()
 			.references(() => admins.id),
-		quien: text('quien').notNull(),
+		usuario: text('usuario').notNull(),
 		rol: text('rol', { enum: ROLES }).notNull(),
 		accion: text('accion').notNull(),
 		detalle: text('detalle').notNull(),

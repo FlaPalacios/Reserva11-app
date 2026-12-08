@@ -55,7 +55,7 @@
 						<label>
 							Tamaño
 							<select class="claro" name="tamano" value={c.tamano}>
-								{#each TAMANOS as t (t)}<option value={t}>{TAMANO[t].nombre}</option>{/each}
+								{#each TAMANOS as t (t)}<option value={t}>{TAMANO[t].nombre} ({TAMANO[t].ideal})</option>{/each}
 							</select>
 						</label>
 						<button class="guardar">Guardar</button>
@@ -83,7 +83,7 @@
 				<label>
 					Tamaño
 					<select class="claro" name="tamano">
-						{#each TAMANOS as t (t)}<option value={t}>{TAMANO[t].nombre}</option>{/each}
+						{#each TAMANOS as t (t)}<option value={t}>{TAMANO[t].nombre} ({TAMANO[t].ideal})</option>{/each}
 					</select>
 				</label>
 				<button class="boton-sol">Agregar</button>

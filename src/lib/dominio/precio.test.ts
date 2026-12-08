@@ -70,26 +70,26 @@ describe('adelanto y formato', () => {
 	});
 });
 
-// Las cuatro canchas de la muestra: dos medianas sueltas y dos mitades que arman la media grande.
+// Las cuatro canchas de la muestra: dos medianas sueltas y dos mitades que arman la grande.
 const canchasArena = [
 	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
 	{ tamano: 'mediana', grupoGrande: null, tamanoGrande: null },
-	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'media_grande' },
-	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'media_grande' }
+	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'grande' },
+	{ tamano: 'mediana', grupoGrande: 'Cancha grande', tamanoGrande: 'grande' }
 ] as const;
 
 describe('desde cuánto sale cada tamaño', () => {
 	it('entre semana toma la franja más barata de cada columna', () => {
 		expect(desdePorTamano(arena, [...canchasArena], '2026-11-17')).toEqual([
 			{ tamano: 'mediana', desde: 3000 },
-			{ tamano: 'media_grande', desde: 6000 }
+			{ tamano: 'grande', desde: 6000 }
 		]);
 	});
 
 	it('el fin de semana el piso sube', () => {
 		expect(desdePorTamano(arena, [...canchasArena], '2026-11-21')).toEqual([
 			{ tamano: 'mediana', desde: 4000 },
-			{ tamano: 'media_grande', desde: 8000 }
+			{ tamano: 'grande', desde: 8000 }
 		]);
 	});
 

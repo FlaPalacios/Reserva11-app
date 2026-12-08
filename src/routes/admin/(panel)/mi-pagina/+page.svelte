@@ -72,9 +72,9 @@
 	</label>
 
 	<label>
-		Otro teléfono, si tienes
+		Segundo WhatsApp, si tienes
 		<input name="telefono2" inputmode="tel" maxlength="20" placeholder="Opcional" value={p.telefono2} />
-		<small>Sale en tu página para que te llamen.</small>
+		<small>Sale escrito en tu página. El botón de WhatsApp sigue yendo al de arriba.</small>
 	</label>
 
 	<label>

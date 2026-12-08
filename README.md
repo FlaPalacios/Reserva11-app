@@ -24,7 +24,11 @@ Escribe la conexión en `.dev.vars`, que es de donde la leen la app, las migraci
 
 ```bash
 echo "DATABASE_URL=postgres://postgres@localhost:5433/reserva11" >> .dev.vars
+echo "SEED_SUPER_PASS=una-clave-tuya" >> .dev.vars
+echo "SEED_TOKO_PASS=otra-clave-tuya" >> .dev.vars
 ```
+
+Las dos últimas son las contraseñas de las cuentas que crea la semilla, de al menos 10 caracteres.
 
 Después, cada vez:
 
@@ -32,8 +36,10 @@ Después, cada vez:
 npm run db:start && node drizzle/secreto.mjs && npm run db:reset && npm run dev
 ```
 
-Queda en `http://localhost:5173/arena11`. El panel está en `/admin`, con el correo y la contraseña
-de prueba que define `drizzle/seed.mjs`.
+Queda en `http://localhost:5173/arena11`. El panel está en `/admin`: el super entra como
+`flaspeed` y el dueño de Arena 11 como `toko`, con las claves de `.dev.vars`. La semilla no crea
+encargados ni reservas; las reservas de muestra de octubre en adelante están en
+`docs/reservas-demo.sql` y se cargan a mano con `psql "<DATABASE_URL>" -f docs/reservas-demo.sql`.
 
 | Comando | Para qué |
 |---|---|
@@ -42,7 +48,7 @@ de prueba que define `drizzle/seed.mjs`.
 | `npm run check` | Tipos y plantillas |
 | `npm run db:start` | Levanta el Postgres del proyecto en el puerto 5433 |
 | `npm run db:stop` | Lo apaga |
-| `npm run db:reset` | Vacía la base, migra y siembra datos de prueba |
+| `npm run db:reset` | Vacía la base y las fotos locales, migra y siembra las dos cuentas |
 | `npm run db:generate` | Crea una migración tras cambiar el esquema |
 | `npm run db:migrate` | Aplica las migraciones pendientes |
 
@@ -50,6 +56,8 @@ Las pruebas de `reservas.db.test.ts` usan la base `reserva11_pruebas` y la vací
 Si el clúster no está levantado, fallan diciendo qué comando correr.
 
 `npm run db:reset` vacía la base, así que se niega a correr contra algo que no sea localhost.
+Con `npm run dev` abierto no puede borrar las fotos locales y se detiene antes de tocar la base:
+ciérralo primero.
 El clúster local usa la colación `C` y Supabase usa `en_US.UTF-8`. No afecta a este código porque
 todas las comparaciones de texto son sobre fechas de ancho fijo, pero conviene recordarlo antes de
 ordenar por un campo con tildes.
@@ -86,8 +94,7 @@ Ese comando ya compila, así que no hace falta `npm run build` aparte.
 
 La base remota queda vacía. Sin esto no hay cuadrícula ni forma de entrar al panel. `drizzle/seed.mjs`
 sirve de modelo para armar los INSERT del complejo, sus canchas, sus tarifas y la cuenta del
-administrador, con dos diferencias: no cargues las reservas de prueba y genera otra contraseña,
-porque la de ese archivo es solo para la base local.
+administrador; las contraseñas salen de variables, así que pon unas propias de producción.
 
 ### Probar la instalación
 

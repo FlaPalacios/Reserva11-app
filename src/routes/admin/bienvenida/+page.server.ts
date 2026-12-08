@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		horario: `${complejo.horaApertura} a ${complejo.horaCierre}`,
 		canchas: await listarCanchas(db, complejo),
 		hayTarifas: (await listarTarifas(db, complejo)).length > 0,
-		tamanos: TAMANOS.map((t) => ({ clave: t, nombre: TAMANO[t].nombre })),
+		tamanos: TAMANOS.map((t) => ({ clave: t, nombre: `${TAMANO[t].nombre} (${TAMANO[t].ideal})` })),
 		maxCanchas: MAX_CANCHAS
 	};
 };
@@ -37,7 +37,7 @@ export const actions: Actions = {
 		const telefono2 = celular(otro);
 		if (nombre.length < 2 || nombre.length > 60) return fail(400, { error: 'Escribe el nombre de tu cancha.' });
 		if (!whatsapp) return fail(400, { error: 'El WhatsApp debe tener 9 dígitos y empezar con 9.' });
-		if (otro && !telefono2) return fail(400, { error: 'El segundo teléfono debe tener 9 dígitos y empezar con 9.' });
+		if (otro && !telefono2) return fail(400, { error: 'El segundo WhatsApp debe tener 9 dígitos y empezar con 9.' });
 		await db
 			.update(complejos)
 			// Se guarda con el 51 delante porque así va en los enlaces de wa.me, igual que en Mi página.

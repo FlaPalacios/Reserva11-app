@@ -1,5 +1,5 @@
 import { soloDuenio } from '#lib/server/admin.ts';
-import { listarRegistros } from '#lib/server/registro.ts';
+import { listarRegistros, usuariosDelRegistro } from '#lib/server/registro.ts';
 import { ahoraLima, rangoDeDias, sumarDias } from '#lib/dominio/tiempo.ts';
 import type { PageServerLoad } from './$types';
 
@@ -14,5 +14,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		url.searchParams.get('hasta') ?? '',
 		[sumarDias(hoy, -DIAS_ATRAS), hoy]
 	);
-	return { hoy, desde, hasta, registros: await listarRegistros(db, complejo.id, desde, hasta) };
+	const usuario = url.searchParams.get('usuario') ?? '';
+	const [registros, usuarios] = await Promise.all([
+		listarRegistros(db, complejo.id, desde, hasta, usuario),
+		usuariosDelRegistro(db, complejo.id)
+	]);
+	return { hoy, desde, hasta, usuario, usuarios, registros };
 };

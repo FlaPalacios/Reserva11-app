@@ -231,7 +231,7 @@
 				{#each tamanos as t (t.nombre)}
 					<li>
 						<img src={t.src} alt="" width={t.ancho} height={t.alto} loading="lazy" />
-						<span><strong>{t.nombre}</strong><small>{t.ideal}</small></span>
+						<span><strong>{t.nombre}</strong><small>{t.ideal}, {t.medidas}</small></span>
 					</li>
 				{/each}
 			</ul>

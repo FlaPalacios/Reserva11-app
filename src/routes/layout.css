@@ -42,6 +42,13 @@
 	--franja: color-mix(in srgb, var(--tinta) 4%, transparent);
 	--franja-libre: color-mix(in srgb, var(--tinta) 4%, var(--color-blanco));
 	--bloque-fondo: var(--color-blanco);
+	/* Excepción consciente a la paleta: los bloques del calendario del panel se pintan por estado con
+	   el verde y el naranja de la etiqueta. Solo se usan en las reglas de .celda de abajo; el bloque
+	   libre sigue blanco y el bloqueo, negro. */
+	--celda-confirmada: var(--estado-verde);
+	--celda-pendiente: var(--estado-naranja);
+	/* El bloqueo es la tinta: dentro de la tarjeta del calendario siempre es el negro. */
+	--celda-bloqueo: var(--tinta);
 }
 
 :root {
@@ -155,23 +162,24 @@ body {
 	color: var(--color-blanco);
 }
 :is(.celda, .mitad).confirmada {
-	background: var(--tinta);
-	border-color: var(--tinta);
-	color: var(--papel);
+	background: var(--celda-confirmada);
+	border-color: var(--celda-confirmada);
+	color: var(--color-noche);
 }
 :is(.celda, .mitad).pendiente {
-	background: repeating-linear-gradient(135deg, var(--tinta) 0 2px, transparent 2px 7px);
-	border-color: var(--tinta);
+	background: repeating-linear-gradient(135deg, var(--celda-pendiente) 0 3px, transparent 3px 7px);
+	border-color: var(--celda-pendiente);
 }
-/* El jugador ya declaró su Yape: el dueño todavía tiene que revisarlo. */
+/* El jugador ya declaró su Yape: el dueño todavía tiene que revisarlo. Sigue esperando el pago,
+   así que es naranja como la pendiente, pero lleno. */
 :is(.celda, .mitad).por_verificar {
-	background: var(--color-sol);
-	border-color: var(--color-cafe);
+	background: var(--celda-pendiente);
+	border-color: var(--celda-pendiente);
 	color: var(--color-noche);
 }
 :is(.celda, .mitad).bloqueo {
-	background: var(--tenue);
-	border-color: var(--tenue);
+	background: var(--celda-bloqueo);
+	border-color: var(--celda-bloqueo);
 	color: var(--papel);
 }
 :is(.celda, .mitad).pasado {

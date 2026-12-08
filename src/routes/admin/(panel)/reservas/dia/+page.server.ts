@@ -39,7 +39,8 @@ export const actions: Actions = {
 			pagado: Math.round(Number(texto('pagado') || 0) * 100),
 			// Vacío quiere decir "lo que dice la tarifa"; con monto, se cobra eso en esta reserva.
 			total: texto('total') === '' ? undefined : Math.round(Number(texto('total')) * 100),
-			nota: texto('nota')
+			nota: texto('nota'),
+			por: ctx.admin.usuario
 		});
 		if ('error' in r) return fail(400, r);
 		await anotar(

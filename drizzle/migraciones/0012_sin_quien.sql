@@ -1,0 +1,1 @@
+ALTER TABLE "registros" DROP COLUMN "quien";

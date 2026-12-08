@@ -4,7 +4,7 @@ Lo que hay que saber de la plataforma antes de cambiar algo, y dónde mirar cuan
 Las reglas de trabajo con Claude están en `CLAUDE.md`, cómo correrlo en local en `README.md`, y
 lo que queda para después en `FUTURO.md` (esta misma carpeta).
 
-Última revisión: 8 de diciembre de 2026, versión `R11-v1.11`.
+Última revisión: 8 de diciembre de 2026, versión `R11-v1.12`.
 
 ## 1. Qué es
 
@@ -15,6 +15,16 @@ panel. No hay app que instalar ni cuenta de jugador.
 La cancha de la semilla es **Arena 11** (slug `arena11`, prefijo `AR`), con datos de muestra que no
 son de ningún local real. Sirve para que un dueño vea cómo quedaría su página. El código ya no
 nombra a ninguna cancha real.
+
+**Base local desde cero** (`npm run db:reset`: `drizzle/reset.mjs`, migraciones y
+`drizzle/seed.mjs`). Se niega si `DATABASE_URL` no apunta a localhost. Borra todo, también las
+fotos locales de `.wrangler/state/v3/r2` (si `npm run dev` está abierto, se detiene antes de tocar
+la base). Crea solo dos cuentas: el super `flaspeed` (Flavio Palacios) y el dueño de Arena 11
+`toko` (Toko Arena 11). Las contraseñas salen de `SEED_SUPER_PASS` y `SEED_TOKO_PASS` en
+`.dev.vars`, nunca del código. Arena 11 nace con WhatsApp, cuatro canchas y tarifas, así que Toko
+no pasa por el asistente. No hay encargados ni reservas: las reservas de muestra del 1 de octubre
+al 8 de diciembre de 2026 (confirmadas, pendientes y bloqueos) están en `docs/reservas-demo.sql`,
+que se corre a mano una vez sobre la base recién sembrada.
 
 | Parte | Ruta | Quién la usa |
 |---|---|---|
@@ -43,7 +53,8 @@ Dónde vive cada cosa:
 | `src/lib/server/` | Base de datos y lógica con efectos: reservas, cuentas, canchas, registro, sesión |
 | `src/lib/server/db/schema.ts` | Las tablas. Cambiarlo pide `npm run db:generate` |
 | `drizzle/migraciones/` | SQL que se aplica en orden. Nunca se edita una ya aplicada |
-| `drizzle/seed.mjs` | Datos de prueba y cuentas de prueba locales |
+| `drizzle/seed.mjs` | Arena 11 y las dos cuentas locales (claves en `.dev.vars`) |
+| `docs/reservas-demo.sql` | Reservas de muestra de Arena 11, se corren a mano |
 | `src/routes/` | Páginas y acciones de formulario |
 
 ## 3. Reglas que no se rompen
@@ -156,8 +167,13 @@ Tres roles en la tabla `admins`:
   una regla de Cloudflare sobre `/admin/login` (pendiente, ver `FUTURO.md`).
 - El ingreso dice cuándo una cuenta está desactivada, cerrada por intentos o su cancha suspendida.
   Revela que el usuario existe, pero solo después de acertar la contraseña.
-- Todo lo que toca plata o reservas queda en `registros`, con quién lo hizo (nombre copiado del
-  momento). Lo lee el dueño, no el encargado. Se escribe después de que la acción salió bien.
+- Todo lo que toca plata o reservas queda en `registros`, con el **usuario** de quien lo hizo (no
+  el nombre, que se puede cambiar). La pantalla lo muestra como "Nombre (@usuario)", con el
+  nombre de hoy de esa cuenta, y filtra por usuario (por defecto "Todos"). Lo lee el dueño, no el
+  encargado. Se escribe después de que la acción salió bien.
+- La reserva guarda quién confirmó el pago y cuándo (`confirmada_por` con el usuario,
+  `confirmada_en`). Las que anota la cancha nacen confirmadas por quien las anotó; deshacer la
+  confirmación borra los dos. La ficha de la reserva lo muestra como "Pago confirmado".
 - La sesión vieja sigue valiendo hasta 7 días aunque se cambie la clave; desactivar la cuenta sí
   corta al instante, porque el rol y el estado se leen de la base en cada petición.
 
@@ -166,13 +182,15 @@ Tres roles en la tabla `admins`:
 - **Alta de cancha** (formulario "Nueva cancha" en `/admin/complejos`, `crearComplejo()` en
   `src/lib/server/canchas.ts`): el super escribe nombre provisional, slug, prefijo, y usuario y
   contraseña temporal del dueño. Se crea el complejo vacío (sin WhatsApp, dirección, canchas ni
-  tarifas, horario de 09:00 a 23:00) y el dueño sin nombre. Si el dueño no se puede crear, la
+  tarifas, horario por defecto de 09:00 a 22:00) y el dueño sin nombre. El panel todavía no tiene
+  dónde cambiar el horario: por ahora se cambia en la base. Si el dueño no se puede crear, la
   cancha se borra. Al terminar muestra el enlace de ingreso para copiar y el usuario.
 - El slug no puede repetir una ruta (`admin`, `planes`, `fotos`, `como-reservar`): quedaría tapado.
 - **Asistente del primer ingreso.** Paso 1: cambiar la contraseña temporal (`/admin/clave`, con
   barra de avance). Si a su cancha le falta algo, después sigue a `/admin/bienvenida`:
-  2) nombre de la cancha y hasta 2 teléfonos (WhatsApp y `telefono_2`, que sale en su página para
-  llamar); 3) cuántas canchas y el tamaño de cada una; 4) una tarifa básica por hora para todo el
+  2) nombre de la cancha, WhatsApp y un segundo WhatsApp opcional (`telefono_2`, también en Mi
+  página; la página pública lo muestra solo como texto en los datos de contacto y el botón de
+  WhatsApp sigue yendo al principal); 3) cuántas canchas y el tamaño de cada una; 4) una tarifa básica por hora para todo el
   horario, semana y fin de semana. Del 2 al 4 tienen "Omitir"; el 3 y el 4 tienen "Atrás" (el 2 no,
   porque el 1 ya quedó hecho). Volver a un paso con datos no los duplica: muestra lo que hay.
 - **Una cancha sin WhatsApp, sin canchas o sin tarifas no toma reservas** (`faltantes()` en
@@ -202,7 +220,13 @@ Tres roles en la tabla `admins`:
 - **Excepción a propósito a la regla de colores de `CLAUDE.md`:** los botones de ajuste de tiempo
   de la ficha de la reserva son verdes los que suman y rojo el que resta, con los mismos tokens
   `--estado-verde` y `--estado-rojo`, aguados como la etiqueta. Fuera de esos dos lugares, los
-  colores de estado no se usan.
+  colores de estado no se usan, salvo en los bloques del calendario.
+- **Otra excepción consciente: los bloques del calendario del panel** (día, semana, configuración)
+  se pintan por estado: confirmada verde, pendiente naranja rayado, Yape por revisar naranja lleno,
+  bloqueo el negro de la tinta y libre el blanco. Los colores viven en un solo sitio, los tokens
+  `--celda-confirmada`, `--celda-pendiente` y `--celda-bloqueo` de `src/routes/layout.css`, que
+  usan las reglas de `.celda`. En el Resumen, "Lo que tienes que atender" muestra la fecha y hora
+  en que el cliente separó (TODO: evaluar la hora en que escribió el número de Yape).
 - Toko es el personaje de la marca. Cualquier ilustración nueva es él.
 
 ## 9. Base de datos: cómo se cambia sin romper
@@ -233,7 +257,8 @@ Columnas nuevas: siempre con valor por defecto o nulas, para que las filas vieja
 | Un jugador no encuentra su código viejo | Debe empezar con `R11-`; `codigosPosibles()` |
 | Un encargado ve algo del negocio | Esa ruta no llama a `soloDuenio()` |
 | Se ven datos de otra cancha | Una consulta sin filtro por `complejo_id` |
-| `db:reset` borró las claves de fotos pero los archivos siguen | Normal: viven en `.wrangler` |
+| `db:reset` dice que las fotos están en uso | Cerrar `npm run dev` y volver a correrlo |
+| `db:seed` dice "Falta SEED_..." | Poner `SEED_SUPER_PASS` y `SEED_TOKO_PASS` en `.dev.vars`, 10 caracteres o más |
 
 Las pruebas (`npm test`) cubren precio, tiempo, estados, sesión, cuentas, adelanto, códigos con
 prefijo, alta de cancha, ajuste de tiempo y la doble reserva contra la base real. `npm run check` revisa tipos y plantillas. Las dos deben pasar antes
@@ -243,7 +268,10 @@ de cada commit.
 
 - La base pasó de D1 a Postgres (1 de diciembre de 2026) por transacciones reales y reportes.
 - Cada cancha vive en una ruta, no en un subdominio: no necesita DNS comodín.
-- Las canchas se nombran por tamaño (pequeña, mediana, media grande, grande), no por formato.
+- Las canchas se nombran por tamaño, no por formato, y son tres (`src/lib/dominio/tamano.ts`):
+  pequeña (5v5, 25 a 40 m por 15 a 20 m), mediana (6v6 a 8v8, 45 a 65 m por 25 a 45 m) y grande
+  (9v9 a 11v11, 70 a 105 m por 45 a 68 m). "Media grande" se quitó en la migración 0011: la cancha
+  suelta de 7 pasó a mediana y dos canchas juntas pasan a grande.
 - El calendario del jugador va por días, no por canchas; se elige la cancha después de la hora.
 - Las fotos van a R2, no a Cloudinary como decía el plan original.
 - El encargado ve los montos de cada reserva (revisa el Yape y cobra), pero no el Resumen de la

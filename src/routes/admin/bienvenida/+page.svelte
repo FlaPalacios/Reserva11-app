@@ -34,7 +34,7 @@
 					<small>Al que te escriben los jugadores y al que te yapean el adelanto.</small>
 				</label>
 				<label class="mt-3 block text-sm">
-					Otro teléfono, si tienes
+					Segundo WhatsApp, si tienes
 					<input name="telefono2" inputmode="tel" maxlength="20" placeholder="Opcional" value={data.telefono2} />
 				</label>
 				{@render error()}

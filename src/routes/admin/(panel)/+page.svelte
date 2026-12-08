@@ -45,6 +45,8 @@
 							<span class="quien">
 								<strong>{r.nombre}</strong>
 								<small>{fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</small>
+								<!-- TODO: evaluar cambiarlo por la hora en que escribió el número de Yape. -->
+								<small>Separó el {fechaCorta(r.creadaEn)}, {horaDe(r.creadaEn)}</small>
 							</span>
 							<span class="plata">
 								<strong class="marcador">{soles(r.adelanto)}</strong>

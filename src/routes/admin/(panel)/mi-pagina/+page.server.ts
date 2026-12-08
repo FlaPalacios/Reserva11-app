@@ -92,7 +92,7 @@ export const actions: Actions = {
 			return fail(400, { error: 'El WhatsApp debe tener 9 dígitos y empezar con 9.' });
 		const otro = limpio(f, 'telefono2');
 		if (otro && !celular(otro))
-			return fail(400, { error: 'El segundo teléfono debe tener 9 dígitos y empezar con 9.' });
+			return fail(400, { error: 'El segundo WhatsApp debe tener 9 dígitos y empezar con 9.' });
 		if (mapa && !enlaceValido(mapa))
 			return fail(400, {
 				error: `El enlace de la ubicación tiene que empezar con https:// y no pasar de ${MAX_ENLACE} caracteres.`

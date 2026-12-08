@@ -6,6 +6,10 @@
 
 	let { data }: PageProps = $props();
 
+	// Así se nombra una cuenta en el registro: el nombre que tiene hoy y el usuario, que no cambia.
+	const cuenta = (u: { nombre: string | null; usuario: string }) =>
+		u.nombre ? `${u.nombre} (@${u.usuario})` : `@${u.usuario}`;
+
 	// Un título por día, para no repetir la fecha en cada línea.
 	const dia = (iso: string) => iso.slice(0, 10);
 </script>
@@ -23,10 +27,20 @@
 		</p>
 	</header>
 
-	<RangoFechas desde={data.desde} hasta={data.hasta} hoy={data.hoy} />
+	<RangoFechas desde={data.desde} hasta={data.hasta} hoy={data.hoy}>
+		<label class="quien">
+			Usuario
+			<select name="usuario" value={data.usuario}>
+				<option value="">Todos</option>
+				{#each data.usuarios as u (u.usuario)}<option value={u.usuario}>{cuenta(u)}</option>{/each}
+			</select>
+		</label>
+	</RangoFechas>
 
 	{#if !data.registros.length}
-		<p class="vacio">Entre esas fechas no se movió nada.</p>
+		<p class="vacio">
+			{data.usuario ? `@${data.usuario} no movió nada entre esas fechas.` : 'Entre esas fechas no se movió nada.'}
+		</p>
 	{/if}
 
 	<ol class="lineas">
@@ -37,7 +51,7 @@
 			<li class="linea">
 				<span class="hora">{horaDe(r.creadoEn)}</span>
 				<span class="que">
-					<strong>{r.quien}</strong>
+					<strong>{cuenta(r)}</strong>
 					<small>{ROL_TEXTO[r.rol] ?? r.rol}</small>
 					<span class="detalle">{r.detalle}</span>
 				</span>
@@ -61,6 +75,14 @@
 		max-width: 60ch;
 		color: var(--tenue);
 		font-size: 0.95rem;
+	}
+	/* Como las fechas de al lado, que llevan su estilo dentro del rango. */
+	.quien {
+		display: grid;
+		gap: 0.2rem;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--tenue);
 	}
 	.lineas {
 		display: grid;

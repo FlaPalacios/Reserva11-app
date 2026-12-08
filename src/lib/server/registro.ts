@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt } from 'drizzle-orm';
 import type { DB } from './db';
-import { registros, type Rol } from './db/schema';
+import { admins, registros, type Rol } from './db/schema';
 import { ahoraLima, sumarDias } from '../dominio/tiempo';
 
 // Quién hizo qué en la cancha. Se anota después de que la acción salió bien: el registro cuenta lo
@@ -27,8 +27,8 @@ function insertar(ctx: Actor, accion: string, detalle: string, reservaId?: numbe
 	return ctx.db.insert(registros).values({
 		complejoId: ctx.complejo.id,
 		adminId: ctx.admin.id,
-		// Copiado, no unido: si mañana la cuenta se renombra, el registro sigue diciendo quién fue.
-		quien: ctx.admin.nombre || ctx.admin.usuario,
+		// El usuario y no el nombre: el nombre de perfil se cambia, el usuario no.
+		usuario: ctx.admin.usuario,
 		rol: ctx.admin.rol,
 		accion,
 		detalle,
@@ -40,16 +40,37 @@ function insertar(ctx: Actor, accion: string, detalle: string, reservaId?: numbe
 // shortcut: trae las 300 más nuevas del rango; cuando una cancha llene eso en un mes, paginar.
 const LIMITE = 300;
 
-export const listarRegistros = (db: DB, complejoId: number, desde: string, hasta: string) =>
+// Vacío trae a todos; un usuario trae solo lo que hizo esa cuenta.
+export const listarRegistros = (db: DB, complejoId: number, desde: string, hasta: string, usuario: string) =>
 	db
-		.select()
+		.select({
+			id: registros.id,
+			usuario: registros.usuario,
+			nombre: admins.nombre,
+			rol: registros.rol,
+			detalle: registros.detalle,
+			reservaId: registros.reservaId,
+			creadoEn: registros.creadoEn
+		})
 		.from(registros)
+		.innerJoin(admins, eq(admins.id, registros.adminId))
 		.where(
 			and(
 				eq(registros.complejoId, complejoId),
 				gte(registros.creadoEn, `${desde}T00:00`),
-				lt(registros.creadoEn, `${sumarDias(hasta, 1)}T00:00`)
+				lt(registros.creadoEn, `${sumarDias(hasta, 1)}T00:00`),
+				usuario ? eq(registros.usuario, usuario) : undefined
 			)
 		)
 		.orderBy(desc(registros.creadoEn))
 		.limit(LIMITE);
+
+// Los que alguna vez anotaron algo en esta cancha, para el filtro. El super también aparece si
+// entró a tocar algo.
+export const usuariosDelRegistro = (db: DB, complejoId: number) =>
+	db
+		.selectDistinct({ usuario: registros.usuario, nombre: admins.nombre })
+		.from(registros)
+		.innerJoin(admins, eq(admins.id, registros.adminId))
+		.where(eq(registros.complejoId, complejoId))
+		.orderBy(asc(registros.usuario));

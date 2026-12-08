@@ -204,7 +204,8 @@ const RUTAS_PROPIAS = ['admin', 'planes', 'fotos', 'como-reservar'];
 // Alta de una cancha nueva desde el panel super: el complejo vacío y su dueño. El dueño completa lo
 // demás (teléfonos, canchas, tarifas) en el asistente de su primer ingreso; mientras le falten
 // canchas o tarifas, su página no toma reservas.
-// shortcut: el horario nace de 09:00 a 23:00 y solo se cambia en la base, igual que hoy en el panel.
+// shortcut: el horario nace de 09:00 a 22:00, el acordado, y por ahora solo se cambia en la base:
+// el panel todavía no tiene dónde editarlo. Sumar ese campo a Mi página cuando una cancha lo pida.
 export async function crearComplejo(
 	db: DB,
 	d: { nombre: string; slug: string; prefijo: string; usuario: string; password: string }
@@ -223,7 +224,7 @@ export async function crearComplejo(
 	// Los únicos de slug y prefijo deciden: dos altas a la vez no se quedan con el mismo.
 	const [nuevo] = await db
 		.insert(complejos)
-		.values({ slug, prefijo, nombre, whatsapp: '', direccion: '', horaApertura: '09:00', horaCierre: '23:00' })
+		.values({ slug, prefijo, nombre, whatsapp: '', direccion: '', horaApertura: '09:00', horaCierre: '22:00' })
 		.onConflictDoNothing()
 		.returning({ id: complejos.id });
 	if (!nuevo) return { error: 'Ese enlace o ese prefijo ya los usa otra cancha.' };

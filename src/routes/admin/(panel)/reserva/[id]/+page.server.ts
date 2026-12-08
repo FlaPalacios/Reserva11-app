@@ -1,4 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
+import { admins } from '#lib/server/db/schema.ts';
 import { contexto } from '#lib/server/admin.ts';
 import {
 	cambiarTotal,
@@ -20,8 +22,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const { db, complejo } = await contexto(locals);
 	const reserva = await reservaAdmin(db, complejo, Number(params.id));
 	if (!reserva) error(404, 'No encontramos esta reserva.');
+	// El nombre de hoy de quien confirmó; la reserva guarda su usuario, que no cambia.
+	const [confirmador] = reserva.confirmadaPor
+		? await db.select({ nombre: admins.nombre }).from(admins).where(eq(admins.usuario, reserva.confirmadaPor))
+		: [];
 	return {
 		reserva,
+		confirmador: confirmador?.nombre ?? null,
 		ahora: ahoraLima(),
 		puedeNoLlego: reserva.estado === 'confirmada' && reserva.inicio <= limiteNoLlego(complejo),
 		puedeDesconfirmar: desconfirmable(reserva)

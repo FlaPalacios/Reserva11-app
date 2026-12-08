@@ -49,6 +49,17 @@
 		{#if r.numeroBoleta}<div><dt>Boleta</dt><dd>{String(r.numeroBoleta).padStart(6, '0')}</dd></div>{/if}
 		<div><dt>Código</dt><dd>{r.codigo}</dd></div>
 		{#if r.numeroOperacion}<div><dt>Operación Yape</dt><dd>{r.numeroOperacion}</dd></div>{/if}
+		{#if r.confirmadaEn}
+			<div>
+				<dt>Pago confirmado</dt>
+				<dd>
+					{fechaCorta(r.confirmadaEn)}, {horaDe(r.confirmadaEn)}
+					{#if r.confirmadaPor}
+						por {data.confirmador ? `${data.confirmador} (@${r.confirmadaPor})` : `@${r.confirmadaPor}`}
+					{/if}
+				</dd>
+			</div>
+		{/if}
 		{#if r.telefono}<div><dt>Celular</dt><dd>{r.telefono}</dd></div>{/if}
 	</dl>
 {/if}

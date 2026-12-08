@@ -356,6 +356,10 @@
 			{#if desdeTodo !== null}
 				<li>Desde <strong>{soles(desdeTodo)}</strong> la hora</li>
 			{/if}
+			<!-- Solo texto: el botón de WhatsApp de abajo va siempre al número principal. -->
+			{#if data.complejo.telefono2}
+				<li>Otro WhatsApp: <strong>{data.complejo.telefono2}</strong></li>
+			{/if}
 		</ul>
 
 		<div class="acciones">
@@ -368,9 +372,6 @@
 				>
 					<Icono cual="whatsapp" />WhatsApp
 				</a>
-			{/if}
-			{#if data.complejo.telefono2}
-				<a class="accion" href="tel:+51{data.complejo.telefono2}">Llamar al {data.complejo.telefono2}</a>
 			{/if}
 			{#if data.complejo.mapaUrl}
 				<a class="accion" href={data.complejo.mapaUrl} target="_blank" rel="noopener">
@@ -554,10 +555,10 @@
 				{:else}
 					<div class="vacio">
 						<img
-							src={DIBUJO.media_grande.src}
+							src={DIBUJO.mediana.src}
 							alt=""
-							width={DIBUJO.media_grande.ancho}
-							height={DIBUJO.media_grande.alto}
+							width={DIBUJO.mediana.ancho}
+							height={DIBUJO.mediana.alto}
 							loading="lazy"
 						/>
 						<p>Esta cancha todavía no subió fotos del local.</p>
