@@ -31,6 +31,9 @@ export async function contexto(locals: App.Locals) {
 	if (!id) redirect(303, '/admin/complejos');
 	const [complejo] = await db.select().from(complejos).where(eq(complejos.id, id));
 	if (!complejo) error(404, 'Complejo no encontrado.');
+	// Una cancha suspendida por Reserva11 cierra el panel a su gente; el super sigue entrando.
+	if (!complejo.activo && admin.rol !== 'super')
+		error(410, 'Tu cancha está suspendida.');
 	return { db, complejo, admin };
 }
 

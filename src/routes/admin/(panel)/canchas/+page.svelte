@@ -8,6 +8,12 @@
 
 	let { data, form }: PageProps = $props();
 
+	// Arranca en lo que la cancha tiene guardado, y vuelve a eso después de guardar.
+	let modo = $state<'porcentaje' | 'fijo'>('porcentaje');
+	$effect.pre(() => {
+		modo = data.adelanto.adelantoFijo === null ? 'porcentaje' : 'fijo';
+	});
+
 	const DIAS = { semana: 'Lunes a viernes', finde: 'Sábado y domingo' } as const;
 	type TipoDia = keyof typeof DIAS;
 
@@ -31,7 +37,7 @@
 	</header>
 
 	{#if form && 'error' in form}<p class="aviso error" role="alert">{form.error}</p>{/if}
-	{#if form && 'ok' in form}<p class="aviso" role="status">Listo, se guardó.</p>{/if}
+	{#if form && ('ok' in form || 'adelanto' in form)}<p class="aviso" role="status">Listo, se guardó.</p>{/if}
 
 	<section class="caja">
 		<h2 class="marcador text-xl">Canchas que alquilas ({data.canchas.length})</h2>
@@ -145,6 +151,63 @@
 				desde {soles(Math.min(...data.tarifas.map((t) => t.precioMedia)))}.
 			{:else}
 				sin precio cargado.
+			{/if}
+		</p>
+	</section>
+
+	<section class="caja">
+		<h2 class="marcador text-xl">Adelanto por Yape</h2>
+		<p class="entrada">
+			Lo que el jugador yapea para separar su horario. Vale para todas tus canchas y para las
+			reservas que entren desde ahora; las que ya existen se quedan con el adelanto que tenían.
+		</p>
+
+		<form method="POST" action="?/adelanto" use:enhance class="adelanto">
+			<fieldset>
+				<legend class="sr-only">Cómo se calcula el adelanto</legend>
+				<label class="opcion">
+					<input type="radio" name="modo" value="porcentaje" bind:group={modo} />
+					Un porcentaje del total
+				</label>
+				<label class="opcion">
+					<input type="radio" name="modo" value="fijo" bind:group={modo} />
+					Un monto fijo
+				</label>
+			</fieldset>
+
+			{#if modo === 'porcentaje'}
+				<label>
+					Porcentaje
+					<select class="claro" name="porcentaje" value={data.adelanto.porcentajeAdelanto}>
+						{#each data.adelanto.opciones as p (p)}
+							<option value={p}>{p}%{p === 50 ? ' (como viene)' : ''}</option>
+						{/each}
+					</select>
+				</label>
+			{:else}
+				<label>
+					Monto en soles
+					<input
+						class="claro"
+						name="fijo"
+						type="number"
+						min="1"
+						max="500"
+						step="0.5"
+						value={data.adelanto.adelantoFijo === null ? '' : enSoles(data.adelanto.adelantoFijo)}
+						placeholder="20"
+						required
+					/>
+				</label>
+			{/if}
+			<button class="guardar">Guardar</button>
+		</form>
+		<p class="pie-nota">
+			{#if data.adelanto.adelantoFijo === null}
+				Hoy pides el {data.adelanto.porcentajeAdelanto}% del total.
+			{:else}
+				Hoy pides {soles(data.adelanto.adelantoFijo)} por reserva, o el total si la reserva cuesta
+				menos.
 			{/if}
 		</p>
 	</section>
@@ -294,6 +357,28 @@
 	.boton-linea,
 	.boton-sol {
 		width: auto;
+	}
+
+	.adelanto {
+		display: flex;
+		align-items: end;
+		flex-wrap: wrap;
+		gap: 0.9rem;
+		margin-top: 0.9rem;
+	}
+	fieldset {
+		display: grid;
+		gap: 0.35rem;
+	}
+	.opcion {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.9rem;
+		color: var(--tinta);
+	}
+	.opcion input {
+		accent-color: var(--tinta);
 	}
 
 	.pie-nota {

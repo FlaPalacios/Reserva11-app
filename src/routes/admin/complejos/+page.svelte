@@ -56,7 +56,7 @@
 		{#each data.canchas as c (c.id)}
 			<article class="tarjeta">
 				<div class="flex items-baseline justify-between gap-3">
-					<h2 class="font-bold">{c.nombre}</h2>
+					<h2 class="font-bold">{c.nombre}{#if !c.activo}<small class="suspendida">Suspendida</small>{/if}</h2>
 					<span class="marcador text-xl">{c.cobrables}</span>
 				</div>
 				<p class="text-sm" style:color="var(--tenue)">
@@ -104,6 +104,19 @@
 						<button class="boton-sol">Entrar al panel</button>
 					</form>
 					<a class="boton-linea" href="/{c.slug}">Ver su web</a>
+					<form method="POST" action="?/suspender">
+						<input type="hidden" name="complejoId" value={c.id} />
+						<input type="hidden" name="activo" value={c.activo ? 'no' : 'si'} />
+						<button
+							class="boton-linea"
+							onclick={(e) =>
+								!c.activo ||
+								confirm(`¿Suspender ${c.nombre}? Su web deja de tomar reservas y su gente no entra al panel. No se borra nada.`) ||
+								e.preventDefault()}
+						>
+							{c.activo ? 'Suspender' : 'Reactivar'}
+						</button>
+					</form>
 				</div>
 			</article>
 		{/each}
@@ -164,6 +177,14 @@
 	}
 	.tarjeta h2 {
 		font-size: 1.05rem;
+	}
+	.suspendida {
+		margin-left: 0.5rem;
+		padding: 0.1rem 0.45rem;
+		border-radius: 0.3rem;
+		background: var(--linea);
+		font-size: 0.75rem;
+		font-weight: 600;
 	}
 	.duenos li {
 		display: flex;

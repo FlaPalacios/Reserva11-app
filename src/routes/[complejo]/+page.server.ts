@@ -11,6 +11,7 @@ async function buscarComplejo(slug: string) {
 	const db = conectar();
 	const [complejo] = await db.select().from(complejos).where(eq(complejos.slug, slug));
 	if (!complejo) error(404, 'No encontramos esta cancha.');
+	if (!complejo.activo) error(410, 'Esta cancha no está tomando reservas por ahora.');
 	return { db, complejo };
 }
 
@@ -20,7 +21,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const pedida = url.searchParams.get('fecha') ?? '';
 	const fecha = dias.includes(pedida) ? pedida : dias[0];
 	const { nombre, direccion, descripcion, whatsapp } = complejo;
-	const { horaApertura, horaCierre, porcentajeAdelanto, minutosRetencion } = complejo;
+	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo, minutosRetencion } = complejo;
 
 	return {
 		complejo: {
@@ -37,6 +38,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			horaApertura,
 			horaCierre,
 			porcentajeAdelanto,
+			adelantoFijo,
 			minutosRetencion,
 			reglas: complejo.reglas
 		},

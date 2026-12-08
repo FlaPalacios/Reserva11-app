@@ -9,7 +9,7 @@
 	const salida = $derived(
 		dentroDeCancha
 			? { href: `/${page.params.complejo}`, texto: 'Ver horarios libres' }
-			: page.url.pathname.startsWith('/admin')
+			: page.url.pathname.startsWith('/admin') && page.status !== 410
 				? { href: '/admin', texto: 'Volver al panel' }
 				: { href: '/', texto: 'Ir al inicio' }
 	);
@@ -24,7 +24,7 @@
 	);
 	// Un titular no lleva punto final; el mensaje del servidor sí viene con uno.
 	const titulo = $derived(
-		page.status === 404
+		page.status === 404 || page.status === 410
 			? (propio || 'No encontramos esta página').replace(/\.$/, '')
 			: page.status === 403
 				? 'Esta parte no es para tu cuenta'
@@ -34,18 +34,23 @@
 						? 'Esta pantalla no se pudo abrir'
 						: 'Algo falló de nuestro lado'
 	);
+	// 410 es una cancha que Reserva11 suspendió: no hay enlace que revisar.
 	const ayuda = $derived(
-		page.status === 404
+		page.status === 410
 			? enPanel
-				? 'Esa dirección del panel ya no existe. Entra de nuevo desde el menú.'
-				: 'Revisa el enlace. Si te lo pasaron por WhatsApp, pide que te lo manden de nuevo.'
-			: page.status === 403
-				? 'Si crees que deberías entrar aquí, escribe a Reserva11.'
-				: page.status === 400 || page.status === 409
-					? 'Cambia lo que pediste y vuelve a intentarlo.'
-					: enPanel
-						? 'Tus reservas están a salvo. Vuelve a entrar; si sigue igual, avísale a Reserva11.'
-						: 'Vuelve a intentarlo en un momento.'
+				? 'Escríbele a Reserva11 para volver a activarla. Tus reservas y tus datos siguen guardados.'
+				: 'Mientras tanto, para reservar escríbele a la cancha por WhatsApp.'
+			: page.status === 404
+				? enPanel
+					? 'Esa dirección del panel ya no existe. Entra de nuevo desde el menú.'
+					: 'Revisa el enlace. Si te lo pasaron por WhatsApp, pide que te lo manden de nuevo.'
+				: page.status === 403
+					? 'Si crees que deberías entrar aquí, escribe a Reserva11.'
+					: page.status === 400 || page.status === 409
+						? 'Cambia lo que pediste y vuelve a intentarlo.'
+						: enPanel
+							? 'Tus reservas están a salvo. Vuelve a entrar; si sigue igual, avísale a Reserva11.'
+							: 'Vuelve a intentarlo en un momento.'
 	);
 </script>
 

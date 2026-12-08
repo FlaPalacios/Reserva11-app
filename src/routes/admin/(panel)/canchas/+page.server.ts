@@ -3,6 +3,7 @@ import { soloDuenio } from '#lib/server/admin.ts';
 import {
 	crearCancha,
 	editarCancha,
+	guardarAdelanto,
 	guardarFranja,
 	listarCanchas,
 	listarTarifas,
@@ -10,12 +11,12 @@ import {
 	quitarFranja
 } from '#lib/server/canchas.ts';
 import { anotar } from '#lib/server/registro.ts';
-import { horasSinPrecio, soles } from '#lib/dominio/precio.ts';
+import { horasSinPrecio, PORCENTAJES_ADELANTO, soles } from '#lib/dominio/precio.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo } = await soloDuenio(locals);
-	const { horaApertura, horaCierre } = complejo;
+	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo } = complejo;
 	const [listaCanchas, tarifas] = await Promise.all([
 		listarCanchas(db, complejo),
 		listarTarifas(db, complejo)
@@ -30,6 +31,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		horario: { horaApertura, horaCierre },
 		canchas: listaCanchas,
 		tarifas,
+		adelanto: { porcentajeAdelanto, adelantoFijo, opciones: PORCENTAJES_ADELANTO },
 		sinPrecio: { semana: faltan('semana'), finde: faltan('finde') }
 	};
 };
@@ -91,6 +93,22 @@ export const actions: Actions = {
 			`${id ? 'Cambió' : 'Agregó'} la tarifa de ${String(f.get('horaInicio') ?? '')} a ${String(f.get('horaFin') ?? '')}: ${soles(centimos(f.get('precioMedia')))} la media y ${soles(centimos(f.get('precioGrande')))} la grande`
 		);
 		return r;
+	},
+
+	adelanto: async ({ request, locals }) => {
+		const ctx = await soloDuenio(locals);
+		const f = await request.formData();
+		const modo = String(f.get('modo') ?? '');
+		const porcentaje = Number(f.get('porcentaje'));
+		const fijo = centimos(f.get('fijo'));
+		const r = await guardarAdelanto(ctx.db, ctx.complejo, modo, porcentaje, fijo);
+		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			'adelanto',
+			modo === 'fijo' ? `Puso el adelanto fijo en ${soles(fijo)}` : `Puso el adelanto en ${porcentaje}% del total`
+		);
+		return { adelanto: true };
 	},
 
 	quitarFranja: async ({ request, locals }) => {

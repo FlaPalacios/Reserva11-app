@@ -5,12 +5,14 @@ import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from './db/schema.ts';
 import { analisisEnRango } from './analitica.ts';
+import { guardarAdelanto } from './canchas.ts';
 import { listarClientes } from './clientes.ts';
 import {
 	activarCuenta,
 	anotarFallo,
 	buscarParaEntrar,
 	crearCuenta,
+	hayLugarParaEncargado,
 	listarEncargados,
 	restablecerClave
 } from './cuenta.ts';
@@ -60,6 +62,8 @@ const complejo = {
 	minutosRetencion: 30,
 	minutosTolerancia: 15,
 	porcentajeAdelanto: 50,
+	adelantoFijo: null,
+	activo: true,
 	siguienteBoleta: 1
 } satisfies Complejo;
 
@@ -732,6 +736,25 @@ describe('clientes y análisis', () => {
 
 // Las cuentas del panel: quién puede tocar a quién. El TRUNCATE de arriba se lleva `admins` por el
 // CASCADE de `complejos`, así que cada caso empieza sin nadie.
+describe('adelanto de la cancha', () => {
+	it('con monto fijo la reserva nueva pide ese monto', async () => {
+		expect(await guardarAdelanto(db, complejo, 'fijo', 0, 2000)).toEqual({ ok: true });
+		const [c] = await db.select().from(schema.complejos);
+		await crearReserva(db, c, { canchaId: 1, esGrande: false, inicio: a('14:00'), fin: a('15:00'), ...jugador });
+		const [r] = await db.select({ adelanto: schema.reservas.adelanto }).from(schema.reservas);
+		expect(r.adelanto).toBe(2000);
+	});
+
+	it('el porcentaje solo va de 10 a 50 de 5 en 5 y borra el monto fijo', async () => {
+		expect(await guardarAdelanto(db, complejo, 'porcentaje', 12, 0)).toHaveProperty('error');
+		expect(await guardarAdelanto(db, complejo, 'porcentaje', 55, 0)).toHaveProperty('error');
+		await guardarAdelanto(db, complejo, 'fijo', 0, 2000);
+		expect(await guardarAdelanto(db, complejo, 'porcentaje', 30, 0)).toEqual({ ok: true });
+		const [c] = await db.select().from(schema.complejos);
+		expect(c).toMatchObject({ porcentajeAdelanto: 30, adelantoFijo: null });
+	});
+});
+
 describe('cuentas del panel', () => {
 	const clave = 'temporal-2026';
 	const alta = (complejoId: number, usuario: string, rol: 'encargado' | 'duenio' = 'encargado') =>
@@ -741,6 +764,17 @@ describe('cuentas del panel', () => {
 		const [a] = await db.select().from(schema.admins).where(eq(schema.admins.usuario, usuario));
 		return a;
 	};
+
+	it('la cancha tiene lugar para dos encargados activos, y uno desactivado no ocupa', async () => {
+		await alta(1, 'jhon');
+		expect(await hayLugarParaEncargado(db, 1)).toBe(true);
+		await alta(1, 'rosa');
+		expect(await hayLugarParaEncargado(db, 1)).toBe(false);
+		// Volver a activar a uno que ya está activo no choca contra el tope.
+		expect(await hayLugarParaEncargado(db, 1, (await porUsuario('rosa')).id)).toBe(true);
+		await activarCuenta(db, (await porUsuario('rosa')).id, 'encargado', false, 1);
+		expect(await hayLugarParaEncargado(db, 1)).toBe(true);
+	});
 
 	it('la cuenta nueva nace para cambiar la contraseña y entra con su usuario', async () => {
 		expect(await alta(1, 'jhon')).toEqual({ usuario: 'jhon', nombre: 'Jhon Quispe' });
@@ -785,7 +819,7 @@ describe('cuentas del panel', () => {
 		expect((await porUsuario('beto')).activo).toBe(false);
 	});
 
-	it('al quinto intento fallido la cuenta queda cerrada un rato', async () => {
+	it('al tercer intento fallido la cuenta queda cerrada un rato', async () => {
 		await alta(1, 'jhon');
 		const ahora = ahoraLima();
 		let cuenta = await porUsuario('jhon');
@@ -794,6 +828,10 @@ describe('cuentas del panel', () => {
 			cuenta = await porUsuario('jhon');
 			expect(estaCerrada(cuenta, ahora)).toBe(false);
 		}
+		await anotarFallo(db, cuenta.id, ahora);
+		cuenta = await porUsuario('jhon');
+		expect(estaCerrada(cuenta, ahora)).toBe(true);
+		// Seguir fallando durante el cierre no lo levanta.
 		await anotarFallo(db, cuenta.id, ahora);
 		cuenta = await porUsuario('jhon');
 		expect(estaCerrada(cuenta, ahora)).toBe(true);

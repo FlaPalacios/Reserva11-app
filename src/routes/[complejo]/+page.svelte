@@ -246,7 +246,7 @@
 	const fin = $derived(cel ? sumarMinutos(cel.inicio, minutos) : '');
 	const idsSel = $derived(cel && opcion ? canchasDeReserva(data.canchas, opcion.canchaId, opcion.grande) : []);
 	const total = $derived((cel && opcion && precio(opcion.canchaId, cel.inicio, minutos, opcion.grande)) || 0);
-	const adelanto = $derived(adelantoDe(total, data.complejo.porcentajeAdelanto));
+	const adelanto = $derived(adelantoDe(total, data.complejo));
 	// Se mide sobre el bloque elegido: alargar media hora solo vale si las canchas de esa opción
 	// siguen libres hasta el nuevo final.
 	// shortcut: la opción quedó atada a una cancha concreta, la más barata de su tamaño. Si esa se

@@ -157,7 +157,7 @@
 		const puesto = Math.round(Number(cobro) * 100);
 		return cobro !== '' && Number.isFinite(puesto) && puesto >= 0 ? puesto : tarifa;
 	});
-	const sugerido = $derived(adelantoDe(total, data.horario.porcentajeAdelanto) / 100);
+	const sugerido = $derived(adelantoDe(total, data.horario) / 100);
 </script>
 
 <svelte:head>
@@ -334,7 +334,7 @@
 					<input class="claro" name="pagado" type="number" min="0" max={total / 100} step="0.01" value={sugerido} />
 				{/key}
 			</label>
-			<p class="nota">Viene puesta la mitad del total; cámbiala si recibió otro monto.</p>
+			<p class="nota">Viene puesto el adelanto que pide tu cancha; cámbialo si recibió otro monto.</p>
 		{:else}
 			<label>Motivo<input class="claro" name="nota" maxlength="120" placeholder="Mantenimiento, torneo, evento" /></label>
 		{/if}

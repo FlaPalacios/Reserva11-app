@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import type { DB } from './db';
-import { canchas, reservaBloques, tarifas } from './db/schema';
+import { canchas, complejos, reservaBloques, tarifas } from './db/schema';
 import { idValido, type Complejo } from './reservas';
-import { MAX_PRECIO, MIN_PRECIO } from '../dominio/precio';
+import { MAX_ADELANTO_FIJO, MAX_PRECIO, MIN_PRECIO, PORCENTAJES_ADELANTO } from '../dominio/precio';
 import { TAMANOS, type Tamano } from '../dominio/tamano';
 import { esHora } from '../dominio/tiempo';
 
@@ -159,4 +159,31 @@ export async function quitarFranja(db: DB, c: Complejo, id: number): Resultado<{
 
 	await db.delete(tarifas).where(and(eq(tarifas.id, id), eq(tarifas.complejoId, c.id)));
 	return { ok: true };
+}
+
+// El adelanto se elige para toda la cancha: un porcentaje de la lista o un monto fijo en céntimos.
+// Solo toca las reservas que vengan; las que ya existen guardan el adelanto con el que nacieron.
+export async function guardarAdelanto(
+	db: DB,
+	c: Complejo,
+	modo: string,
+	porcentaje: number,
+	fijo: number
+): Resultado<{ ok: true }> {
+	if (modo === 'porcentaje') {
+		if (!PORCENTAJES_ADELANTO.includes(porcentaje))
+			return { error: 'El porcentaje va de 10% a 50%, de 5 en 5.' };
+		await db
+			.update(complejos)
+			.set({ porcentajeAdelanto: porcentaje, adelantoFijo: null })
+			.where(eq(complejos.id, c.id));
+		return { ok: true };
+	}
+	if (modo === 'fijo') {
+		if (!Number.isInteger(fijo) || fijo < 100 || fijo > MAX_ADELANTO_FIJO)
+			return { error: `El monto fijo va de S/ 1.00 a S/ ${MAX_ADELANTO_FIJO / 100}.00.` };
+		await db.update(complejos).set({ adelantoFijo: fijo }).where(eq(complejos.id, c.id));
+		return { ok: true };
+	}
+	return { error: 'Elige porcentaje o monto fijo.' };
 }

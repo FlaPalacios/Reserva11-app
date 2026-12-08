@@ -10,6 +10,7 @@ async function buscar(slug: string) {
 	const db = conectar();
 	const [complejo] = await db.select().from(complejos).where(eq(complejos.slug, slug));
 	if (!complejo) error(404, 'No encontramos esta cancha.');
+	if (!complejo.activo) error(410, 'Esta cancha no está tomando reservas por ahora.');
 	return { db, complejo };
 }
 

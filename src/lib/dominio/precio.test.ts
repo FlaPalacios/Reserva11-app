@@ -59,7 +59,11 @@ describe('precioReserva', () => {
 
 describe('adelanto y formato', () => {
 	it('50% de 7500 es 3750', () => {
-		expect(adelantoDe(7500, 50)).toBe(3750);
+		expect(adelantoDe(7500, { porcentajeAdelanto: 50, adelantoFijo: null })).toBe(3750);
+	});
+	it('el monto fijo manda sobre el porcentaje y nunca pasa del total', () => {
+		expect(adelantoDe(7500, { porcentajeAdelanto: 50, adelantoFijo: 2000 })).toBe(2000);
+		expect(adelantoDe(1500, { porcentajeAdelanto: 50, adelantoFijo: 2000 })).toBe(1500);
 	});
 	it('formatea soles', () => {
 		expect(soles(8000)).toBe('S/ 80.00');

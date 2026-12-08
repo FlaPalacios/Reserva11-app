@@ -11,11 +11,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const { db, complejo } = await contexto(locals);
 	const pedida = url.searchParams.get('fecha') ?? '';
 	const fecha = esFecha(pedida) ? pedida : ahoraLima().slice(0, 10);
-	const { horaApertura, horaCierre, porcentajeAdelanto } = complejo;
+	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo } = complejo;
 	return {
 		fecha,
 		ahora: ahoraLima(),
-		horario: { horaApertura, horaCierre, porcentajeAdelanto },
+		horario: { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo },
 		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)),
 		agenda: await agenda(db, complejo, fecha, fecha)

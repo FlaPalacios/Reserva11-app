@@ -159,7 +159,7 @@ async function insertar(db: DB, c: Complejo, d: Insercion): Resultado<{ codigo: 
 					inicio: d.inicio,
 					fin: d.fin,
 					total: d.total,
-					adelanto: adelantoDe(d.total, c.porcentajeAdelanto),
+					adelanto: adelantoDe(d.total, c),
 					pagado: d.pagado,
 					nota: d.nota,
 					numeroBoleta: conBoleta ? await tomarBoleta(tx, c) : null,
@@ -418,11 +418,12 @@ export async function resumenSaas(db: DB, mes: string) {
 			id: complejos.id,
 			slug: complejos.slug,
 			nombre: complejos.nombre,
+			activo: complejos.activo,
 			cobrables: sql<number>`count(${reservas.id})::int`
 		})
 		.from(complejos)
 		.leftJoin(reservas, and(eq(reservas.complejoId, complejos.id), esCobrable(mes)))
-		.groupBy(complejos.id, complejos.slug, complejos.nombre)
+		.groupBy(complejos.id, complejos.slug, complejos.nombre, complejos.activo)
 		.orderBy(complejos.nombre);
 }
 
@@ -698,7 +699,7 @@ export async function cambiarTotal(db: DB, c: Complejo, id: number, total: numbe
 	// y el saldo saldría en negativo. Si algo cambió entre la lectura y el update, no se toca nada.
 	const filas = await db
 		.update(reservas)
-		.set({ total, adelanto: adelantoDe(total, c.porcentajeAdelanto) })
+		.set({ total, adelanto: adelantoDe(total, c) })
 		.where(
 			and(
 				eq(reservas.id, id),

@@ -86,42 +86,49 @@
 		</article>
 	{/each}
 
-	<form method="POST" action="?/crear" class="tarjeta alta" use:enhance>
-		<p class="marcador text-lg">Dar de alta un encargado</p>
+	{#if data.encargados.filter((e) => e.activo).length >= data.maxEncargados}
 		<p class="dato">
-			Le pones una contraseña y se la pasas por WhatsApp. Al entrar, el panel le pide que elija la
-			suya.
+			Ya tienes {data.maxEncargados} encargados activos, que es el máximo. Para dar de alta a otro,
+			desactiva primero a uno.
 		</p>
-		<div class="campos">
-			<label>Nombre<input class="claro" name="nombre" required maxlength="60" placeholder="Jhon Quispe" /></label>
-			<label>
-				Usuario
-				<input
-					class="claro"
-					name="usuario"
-					required
-					minlength={data.usuario.min}
-					maxlength={data.usuario.max}
-					placeholder="jhon"
-				/>
-			</label>
-			<label>Correo, si tiene<input class="claro" name="email" type="email" maxlength="120" placeholder="Opcional" /></label>
-			<label>Celular<input class="claro" name="telefono" maxlength="15" placeholder="Opcional" /></label>
-			<label>
-				Contraseña temporal
-				<input
-					class="claro"
-					name="password"
-					type="text"
-					required
-					minlength={data.minPassword}
-					maxlength="72"
-					placeholder="Al menos {data.minPassword} caracteres"
-				/>
-			</label>
-		</div>
-		<button class="boton-sol">Crear la cuenta</button>
-	</form>
+	{:else}
+		<form method="POST" action="?/crear" class="tarjeta alta" use:enhance>
+			<p class="marcador text-lg">Dar de alta un encargado</p>
+			<p class="dato">
+				Le pones una contraseña y se la pasas por WhatsApp. Al entrar, el panel le pide que elija la
+				suya.
+			</p>
+			<div class="campos">
+				<label>Nombre<input class="claro" name="nombre" required maxlength="60" placeholder="Jhon Quispe" /></label>
+				<label>
+					Usuario
+					<input
+						class="claro"
+						name="usuario"
+						required
+						minlength={data.usuario.min}
+						maxlength={data.usuario.max}
+						placeholder="jhon"
+					/>
+				</label>
+				<label>Correo, si tiene<input class="claro" name="email" type="email" maxlength="120" placeholder="Opcional" /></label>
+				<label>Celular<input class="claro" name="telefono" maxlength="15" placeholder="Opcional" /></label>
+				<label>
+					Contraseña temporal
+					<input
+						class="claro"
+						name="password"
+						type="text"
+						required
+						minlength={data.minPassword}
+						maxlength="72"
+						placeholder="Al menos {data.minPassword} caracteres"
+					/>
+				</label>
+			</div>
+			<button class="boton-sol">Crear la cuenta</button>
+		</form>
+	{/if}
 </div>
 
 <style>

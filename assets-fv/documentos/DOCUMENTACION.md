@@ -1,0 +1,197 @@
+# Documentación de Reserva11
+
+Lo que hay que saber de la plataforma antes de cambiar algo, y dónde mirar cuando algo no cuadra.
+Las reglas de trabajo con Claude están en `CLAUDE.md`, cómo correrlo en local en `README.md`, y
+lo que queda para después en `FUTURO.md` (esta misma carpeta).
+
+Última revisión: 8 de diciembre de 2026, versión `R11-v1.10`.
+
+## 1. Qué es
+
+Una web donde cada cancha de fútbol tiene su página de reservas (`reserva11.com/totogol`). El
+jugador ve los horarios libres, separa uno y yapea el adelanto; el dueño confirma el Yape desde su
+panel. No hay app que instalar ni cuenta de jugador. Piloto: Toto Gol, Cusco (en la semilla local
+se llama "Arena 11").
+
+| Parte | Ruta | Quién la usa |
+|---|---|---|
+| Portada | `/`, `/planes`, `/como-reservar` | Dueños que evalúan contratar |
+| Página de la cancha | `/[complejo]` | Jugadores |
+| Consulta y boleta | `/[complejo]/reserva`, `/[complejo]/reserva/[codigo]` | Jugadores |
+| Panel de la cancha | `/admin/...` | Dueño y encargado |
+| Panel interno | `/admin/complejos` | Reserva11 (super) |
+| Fotos | `/fotos/[clave]` | Sirve las fotos del bucket R2 |
+
+## 2. Piezas técnicas
+
+- SvelteKit (Svelte 5, TypeScript) + Tailwind, desplegado en Cloudflare Workers.
+- PostgreSQL con Drizzle. En local, clúster propio en `.postgres` (puerto 5433); en producción,
+  Supabase (proyecto `Reserva11-DB`, todavía sin conectar).
+- Fotos del local en el bucket R2 `reserva11-fotos` (binding `FOTOS`). La base guarda solo la clave.
+- Sesión del panel en una cookie firmada con `SESSION_SECRET`.
+- Sin cron: lo que vence (reservas separadas) se marca al escribir y se ignora al leer.
+
+Dónde vive cada cosa:
+
+| Carpeta | Qué hay |
+|---|---|
+| `src/lib/dominio/` | Reglas puras con sus pruebas: precio, adelanto, bloques, estados, cuentas, tiempo |
+| `src/lib/server/` | Base de datos y lógica con efectos: reservas, cuentas, canchas, registro, sesión |
+| `src/lib/server/db/schema.ts` | Las tablas. Cambiarlo pide `npm run db:generate` |
+| `drizzle/migraciones/` | SQL que se aplica en orden. Nunca se edita una ya aplicada |
+| `drizzle/seed.mjs` | Datos de prueba y cuentas de prueba locales |
+| `src/routes/` | Páginas y acciones de formulario |
+
+## 3. Reglas que no se rompen
+
+**La plata se guarda en céntimos, como número entero.** S/ 50.00 son 5000. Nunca con decimales:
+los decimales de punto flotante pierden céntimos al sumar. `soles()` los muestra.
+
+**Todo el tiempo es texto de Lima, nunca un objeto Date con zona.** Las fechas viajan como
+`'2026-12-05T20:00'`. En cuanto se construye un `Date` con la zona del servidor, Cloudflare (que
+corre en UTC) corre un día las reservas de la noche. La hora de ahora es `ahoraLima()`.
+
+**La doble reserva la impide la base, no el código.** Cada reserva guarda una fila por cancha y
+bloque de 30 minutos en `reserva_bloques`, y el índice único parcial `ux_bloque_activo` no deja
+dos filas activas iguales. Si alguna vez se cambia cómo se guardan los bloques, ese índice es lo
+primero que hay que conservar.
+
+**Nunca sale el nombre ni el celular del jugador en una ruta pública.** La boleta muestra la
+reserva, no a quién pertenece. En el calendario, un bloque ocupado dice "ocupado" y nada más.
+
+**Cada consulta filtra por `complejo_id` a mano.** No hay RLS: la app entra a Postgres como dueña
+de la base. La separación entre canchas vive en `contexto()`, `soloDuenio()` y `soloSuper()`
+(`src/lib/server/admin.ts`). El complejo sale siempre de la sesión, nunca de la URL.
+
+**`reservas.origen` decide el cobro a la cancha.** Vale `web` si la hizo el jugador y `admin` si
+la anotó la cancha. Nace en `admin` por defecto para que una fila sin decirlo nunca cobre de más,
+y no se toca después de crear la reserva.
+
+**Toda regla de negocio vive en la base o en `src/lib/dominio`.** Nunca copiada en un componente.
+Ejemplo: el adelanto sale siempre de `adelantoDe()`, la usan el servidor, la página del jugador y
+la reserva manual.
+
+## 4. Reservas
+
+Estados (`src/lib/dominio/reserva.ts`):
+
+- `pendiente` (separada): vence sola a los 15 minutos (`minutos_retencion`).
+- `por_verificar`: el jugador escribió el número de operación de Yape. Ya no vence; espera al
+  dueño. Nadie comprueba el número contra Yape: la espera que ve el jugador es solo visual.
+- `confirmada`: el dueño vio el Yape. Recibe número de boleta correlativo.
+- `expirada`, `rechazada`, `cancelada`: ya no ocupan la cancha.
+- `no_show`: nadie llegó. Sí ocupó la cancha: el adelanto se queda en el local y el saldo ya no se
+  cobra.
+- `bloqueo`: la cancha cerrada por el dueño (mantenimiento, torneo), sin cliente.
+
+**El cliente no es una tabla, es un celular.** Se identifica por el número normalizado; el nombre
+cambia de una reserva a otra. Si algún día hace falta un cliente de verdad (notas, lista negra),
+recién ahí se crea la tabla.
+
+**El adelanto se congela al crear la reserva.** Se guarda en `reservas.adelanto`. Cambiar el
+adelanto de la cancha solo afecta a las reservas que vengan. Si el dueño corrige el total de una
+reserva, el adelanto se recalcula con la regla vigente.
+
+## 5. Precio y adelanto
+
+- Las tarifas van por franja horaria y tipo de día (`semana`, `finde`), con precio de media y de
+  grande. Una cancha suelta cobra media; un grupo de canchas juntas cobra grande.
+- Los feriados se cobran como día de semana. No hay tabla de feriados (decidido: manual).
+- El adelanto se elige en **Canchas → Adelanto por Yape**, igual para todas las canchas:
+  - Porcentaje del total, de 10% a 50% de 5 en 5. Viene en 50%.
+  - O un monto fijo (`complejos.adelanto_fijo`, en céntimos). Si la reserva cuesta menos que ese
+    monto, se pide el total. Elegir porcentaje borra el monto fijo.
+- La regla está en `adelantoDe()` y `PORCENTAJES_ADELANTO` (`src/lib/dominio/precio.ts`).
+
+## 6. Cuentas, roles y seguridad
+
+Tres roles en la tabla `admins`:
+
+| Rol | Qué hace |
+|---|---|
+| `super` | La cuenta de Reserva11. Ve todas las canchas, entra a cualquier panel, crea dueños, suspende canchas |
+| `duenio` | Administra su cancha: todo el panel, incluidos Análisis, Clientes, Canchas, Mi página, Encargados y Registro |
+| `encargado` | Atiende: reservas y cobros completos. No ve el negocio. Lo cierra `soloDuenio()` en el servidor, no el menú |
+
+- **Sin registro público.** Reserva11 crea al dueño desde `/admin/complejos`; el dueño crea a sus
+  encargados.
+- **Máximo 2 encargados activos por cancha** (`MAX_ENCARGADOS`). Los desactivados no cuentan.
+- Se entra con usuario o correo. El usuario es único en todo Reserva11, no por cancha.
+- La cuenta nace con contraseña temporal y la cambia en su primer ingreso. Restablecerla la hace
+  el rol de arriba. No hay recuperación por correo.
+- Las cuentas se desactivan, no se borran: lo que hicieron tiene que seguir en el registro.
+- **Ingreso: 3 fallos seguidos cierran la cuenta 15 minutos** (`MAX_INTENTOS`, `MINUTOS_CIERRE` en
+  `src/lib/dominio/cuenta.ts`). Se abre sola. Seguir fallando durante el cierre no lo levanta.
+- El límite es por cuenta, no por quien prueba. Frenar al que prueba muchas cuentas es trabajo de
+  una regla de Cloudflare sobre `/admin/login` (pendiente, ver `FUTURO.md`).
+- El ingreso dice cuándo una cuenta está desactivada, cerrada por intentos o su cancha suspendida.
+  Revela que el usuario existe, pero solo después de acertar la contraseña.
+- Todo lo que toca plata o reservas queda en `registros`, con quién lo hizo (nombre copiado del
+  momento). Lo lee el dueño, no el encargado. Se escribe después de que la acción salió bien.
+- La sesión vieja sigue valiendo hasta 7 días aunque se cambie la clave; desactivar la cuenta sí
+  corta al instante, porque el rol y el estado se leen de la base en cada petición.
+
+## 7. Canchas (complejos) y el panel interno
+
+- **Una cancha nueva se da de alta a mano en la base** (insert en `complejos`, `canchas` y
+  `tarifas`, como en `drizzle/seed.mjs`). Después, desde `/admin/complejos`, se le crea el dueño.
+- El slug no puede repetir una ruta (`admin`, `planes`, `fotos`, `como-reservar`): quedaría tapado.
+- **Suspender una cancha** (botón en `/admin/complejos`) pone `complejos.activo` en falso: su web
+  responde "no está tomando reservas" (410), su gente no entra al panel ni puede ingresar, y no se
+  borra nada. El super sigue pudiendo entrar a su panel. Reactivar la deja como estaba.
+- La prueba gratis de 14 días no la controla el sistema. Al terminar, Flavio decide y suspende la
+  cancha o desactiva al dueño.
+- Lo que se le cobra a la cancha: reservas con origen `web` en estado `confirmada` o `no_show`,
+  contadas por el día de juego. Planes en `src/lib/planes.ts`; contacto de Reserva11 en
+  `src/lib/marca.ts`.
+
+## 8. Diseño
+
+- Paleta en tokens de `:root` (ver `CLAUDE.md`). El rojo `#B3261E` es solo para "ocupado" en el
+  calendario del jugador; los avisos del panel van con el amarillo de la marca.
+- La etiqueta de estado del panel (`Estado.svelte`) es lo único que usa verde, naranja y rojo.
+- Toko es el personaje de la marca. Cualquier ilustración nueva es él.
+
+## 9. Base de datos: cómo se cambia sin romper
+
+1. Se cambia `src/lib/server/db/schema.ts`.
+2. `npx drizzle-kit generate --name <que-cambio>` crea el SQL en `drizzle/migraciones/`.
+3. `npm run db:migrate` lo aplica en local. Las pruebas lo aplican solas sobre `reserva11_pruebas`.
+4. En producción se corre el mismo `npm run db:migrate` con `DATABASE_URL` apuntando a Supabase.
+   Drizzle anota qué migraciones ya aplicó y solo corre las nuevas, así que se puede seguir
+   desarrollando en local y subir los cambios a Supabase cuando toque.
+
+Columnas nuevas: siempre con valor por defecto o nulas, para que las filas viejas sigan valiendo.
+
+## 10. Cuando algo se rompe
+
+| Síntoma | Dónde mirar |
+|---|---|
+| Las pruebas de base fallan con "No hay base de pruebas" | `npm run db:start` |
+| Error de columna que no existe | Falta `npm run db:migrate` |
+| El panel rebota al login sin parar | Falta `SESSION_SECRET` en `.dev.vars` (`node drizzle/secreto.mjs`) |
+| Las fotos no suben en local | Reiniciar `npm run dev` después de tocar `wrangler.jsonc` |
+| Una reserva salió con un día corrido | Alguien armó un `Date` con zona; usar el texto de Lima |
+| El adelanto sale raro | `adelantoDe()` y las columnas `porcentaje_adelanto`, `adelanto_fijo` de la cancha |
+| Un dueño no puede entrar | `admins.activo`, `bloqueado_hasta`, y `complejos.activo` de su cancha |
+| Un encargado ve algo del negocio | Esa ruta no llama a `soloDuenio()` |
+| Se ven datos de otra cancha | Una consulta sin filtro por `complejo_id` |
+| `db:reset` borró las claves de fotos pero los archivos siguen | Normal: viven en `.wrangler` |
+
+Las pruebas (`npm test`) cubren precio, tiempo, estados, sesión, cuentas, adelanto y la doble
+reserva contra la base real. `npm run check` revisa tipos y plantillas. Las dos deben pasar antes
+de cada commit.
+
+## 11. Decisiones que conviene recordar
+
+- La base pasó de D1 a Postgres (1 de diciembre de 2026) por transacciones reales y reportes.
+- Cada cancha vive en una ruta, no en un subdominio: no necesita DNS comodín.
+- Las canchas se nombran por tamaño (pequeña, mediana, media grande, grande), no por formato.
+- El calendario del jugador va por días, no por canchas; se elige la cancha después de la hora.
+- Las fotos van a R2, no a Cloudinary como decía el plan original.
+- El encargado ve los montos de cada reserva (revisa el Yape y cobra), pero no el Resumen de la
+  web ni el negocio.
+- Configuración (tema, tamaño de texto) es de cada cuenta, no de la cancha.
+- La consulta por código no cuenta intentos: con 32^6 combinaciones no vale la pena todavía.
+- Los atajos con límite conocido están en el código como `shortcut: <límite>, <cuándo mejorar>`.
+  Para verlos todos: `grep -rn "shortcut:" src`.

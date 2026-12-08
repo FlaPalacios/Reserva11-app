@@ -38,6 +38,10 @@ export const complejos = pgTable('complejos', {
 	minutosRetencion: integer('minutos_retencion').notNull().default(15),
 	minutosTolerancia: integer('minutos_tolerancia').notNull().default(15),
 	porcentajeAdelanto: integer('porcentaje_adelanto').notNull().default(50),
+	// Monto fijo de adelanto en céntimos, igual para todas las canchas. Nulo: manda el porcentaje.
+	adelantoFijo: integer('adelanto_fijo'),
+	// Lo apaga Reserva11 cuando una cancha deja el servicio: se cierran su web y su panel.
+	activo: boolean('activo').notNull().default(true),
 	siguienteBoleta: integer('siguiente_boleta').notNull().default(1)
 	// shortcut: sin columna tema (logo, colores); el piloto usa la paleta fija. Agregar al abrir el segundo complejo.
 }).enableRLS();

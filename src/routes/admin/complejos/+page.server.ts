@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { salir, soloSuper } from '#lib/server/admin.ts';
 import type { DB } from '#lib/server/db/index.ts';
 import { complejos } from '#lib/server/db/schema.ts';
-import { duenosPorCancha, resumenSaas } from '#lib/server/reservas.ts';
+import { duenosPorCancha, idValido, resumenSaas } from '#lib/server/reservas.ts';
 import { activarCuenta, crearCuenta, restablecerClave } from '#lib/server/cuenta.ts';
 import { crearSesion, DIAS_SESION } from '#lib/server/sesion.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
@@ -75,6 +75,25 @@ export const actions: Actions = {
 		const activo = f.get('activo') === 'si';
 		const r = await activarCuenta(db, Number(f.get('id')), 'duenio', activo);
 		return 'error' in r ? fail(400, r) : { movido: `${r.quien} ${activo ? 'vuelve a entrar' : 'ya no entra'}` };
+	},
+
+	// Suspender cierra la web y el panel de esa cancha sin borrar nada; reactivarla los abre igual
+	// que estaban.
+	// shortcut: no queda en `registros`, que es el diario de cada cancha y lo lee su dueño; anotarlo
+	// cuando exista un registro propio de Reserva11.
+	suspender: async ({ request, locals }) => {
+		const { db } = await soloSuper(locals);
+		const f = await request.formData();
+		const id = Number(f.get('complejoId'));
+		if (!idValido(id)) return fail(400, { error: 'Esa cancha ya no está.' });
+		const activo = f.get('activo') === 'si';
+		const [c] = await db
+			.update(complejos)
+			.set({ activo })
+			.where(eq(complejos.id, id))
+			.returning({ nombre: complejos.nombre });
+		if (!c) return fail(400, { error: 'Esa cancha ya no está.' });
+		return { movido: `${c.nombre} ${activo ? 'vuelve a recibir reservas' : 'quedó suspendida: su web y su panel están cerrados'}` };
 	},
 
 	salir

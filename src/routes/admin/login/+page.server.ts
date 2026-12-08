@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { conectar } from '#lib/server/db/index.ts';
-import { admins } from '#lib/server/db/schema.ts';
+import { admins, complejos } from '#lib/server/db/schema.ts';
 import { anotarFallo, buscarParaEntrar, limpiarIntentos } from '#lib/server/cuenta.ts';
 import { crearSesion, DIAS_SESION, verificarPassword } from '#lib/server/sesion.ts';
 import { estaCerrada, MINUTOS_CIERRE } from '#lib/dominio/cuenta.ts';
@@ -27,7 +27,7 @@ const HASH_DE_RELLENO = `pbkdf2$100000$${'A'.repeat(24)}$${'A'.repeat(44)}`;
 
 export const actions: Actions = {
 	// shortcut: el freno de intentos es por cuenta, así que no para a quien prueba una clave contra
-	// muchas cuentas, y deja cerrar quince minutos la cuenta de otro fallando cinco veces a
+	// muchas cuentas, y deja cerrar quince minutos la cuenta de otro fallando tres veces a
 	// propósito. Las dos cosas las tapa una regla de rate limiting de Cloudflare sobre /admin/login.
 	default: async ({ request, cookies }) => {
 		const f = await request.formData();
@@ -60,6 +60,14 @@ export const actions: Actions = {
 				usuario,
 				error: `Demasiados intentos seguidos. Prueba de nuevo en ${MINUTOS_CIERRE} minutos.`
 			});
+		if (admin.complejoId) {
+			const [cancha] = await db
+				.select({ activo: complejos.activo })
+				.from(complejos)
+				.where(eq(complejos.id, admin.complejoId));
+			if (!cancha?.activo)
+				return fail(400, { usuario, error: 'Tu cancha está suspendida. Escríbele a Reserva11 para volver a activarla.' });
+		}
 		if (admin.intentos || admin.bloqueadoHasta) await limpiarIntentos(db, admin.id);
 
 		// El super no es dueño de ninguna cancha: entra sin complejo y elige uno de la lista.

@@ -34,9 +34,19 @@ export function precioReserva(
 	return total;
 }
 
-export function adelantoDe(total: number, porcentaje: number): number {
-	return Math.round((total * porcentaje) / 100);
+// El adelanto que se le pide al jugador: un monto fijo si la cancha lo eligió (nunca más que el
+// total), o si no un porcentaje del total.
+export function adelantoDe(
+	total: number,
+	c: { porcentajeAdelanto: number; adelantoFijo: number | null }
+): number {
+	if (c.adelantoFijo !== null) return Math.min(c.adelantoFijo, total);
+	return Math.round((total * c.porcentajeAdelanto) / 100);
 }
+
+// Lo que el dueño puede elegir para el adelanto: de 10% a 50% de 5 en 5, o un monto fijo.
+export const PORCENTAJES_ADELANTO = [10, 15, 20, 25, 30, 35, 40, 45, 50];
+export const MAX_ADELANTO_FIJO = 50000;
 
 export function soles(centimos: number): string {
 	return `S/ ${(centimos / 100).toFixed(2)}`;

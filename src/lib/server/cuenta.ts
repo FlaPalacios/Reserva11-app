@@ -1,9 +1,10 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, ne, or, sql } from 'drizzle-orm';
 import type { DB } from './db';
 import { admins, type Rol } from './db/schema';
 import { hashPassword, MIN_PASSWORD, verificarPassword } from './sesion';
 import {
 	esUsuario,
+	MAX_ENCARGADOS,
 	MAX_INTENTOS,
 	MAX_USUARIO,
 	MIN_USUARIO,
@@ -179,6 +180,19 @@ export const listarEncargados = (db: DB, complejoId: number) =>
 		.where(and(eq(admins.complejoId, complejoId), eq(admins.rol, 'encargado')))
 		.orderBy(admins.nombre);
 
+// Los encargados que hoy pueden entrar. Los desactivados no cuentan para el tope: siguen en la base
+// por el registro, pero ya no ocupan lugar. `aparte` es la cuenta que se va a activar: si ya estaba
+// activa, no se cuenta contra sí misma.
+// shortcut: contar y luego escribir no es atómico; dos altas al mismo tiempo pueden dejar tres. Con
+// un solo dueño por panel no pasa; meterlo en una transacción si algún día lo usan varios a la vez.
+export async function hayLugarParaEncargado(db: DB, complejoId: number, aparte = 0) {
+	const [fila] = await db
+		.select({ total: sql<number>`count(*)::int` })
+		.from(admins)
+		.where(and(eq(admins.complejoId, complejoId), eq(admins.rol, 'encargado'), eq(admins.activo, true), ne(admins.id, aparte)));
+	return (fila?.total ?? 0) < MAX_ENCARGADOS;
+}
+
 // --- Ingreso ---
 
 // Se entra con el usuario o con el correo: el dueño se acuerda de uno de los dos.
@@ -192,15 +206,15 @@ export async function buscarParaEntrar(db: DB, texto: string) {
 	return admin;
 }
 
-// Un fallo más. Al quinto la cuenta queda cerrada un rato y el contador vuelve a empezar. La cuenta
+// Un fallo más. Al tercero la cuenta queda cerrada un rato y el contador vuelve a empezar. La cuenta
 // se lleva en la base y no en memoria: con dos pedidos a la vez, leer y después escribir dejaría el
-// contador en uno y el freno no saltaría nunca.
+// contador en uno y el freno no saltaría nunca. Un fallo durante el cierre no lo levanta.
 export const anotarFallo = (db: DB, id: number, ahora: string) =>
 	db
 		.update(admins)
 		.set({
 			intentos: sql`CASE WHEN ${admins.intentos} + 1 >= ${MAX_INTENTOS} THEN 0 ELSE ${admins.intentos} + 1 END`,
-			bloqueadoHasta: sql`CASE WHEN ${admins.intentos} + 1 >= ${MAX_INTENTOS} THEN ${sumarMinutos(ahora, MINUTOS_CIERRE)} ELSE NULL END`
+			bloqueadoHasta: sql`CASE WHEN ${admins.intentos} + 1 >= ${MAX_INTENTOS} THEN ${sumarMinutos(ahora, MINUTOS_CIERRE)} WHEN ${admins.bloqueadoHasta} > ${ahora} THEN ${admins.bloqueadoHasta} ELSE NULL END`
 		})
 		.where(eq(admins.id, id));
 

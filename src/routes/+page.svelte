@@ -82,7 +82,7 @@
 		},
 		{
 			p: '¿Puedo cambiar mis precios?',
-			r: 'Nos escribes y los cambiamos el mismo día, igual que los horarios y el adelanto que pides. El panel para cambiarlos tú mismo está en camino.'
+			r: 'Sí, desde tu panel y cuando quieras: los precios de cada franja y el adelanto que pides por Yape. El horario de atención nos lo pides por WhatsApp y lo cambiamos el mismo día.'
 		},
 		{
 			p: '¿Qué pasa si alguien no llega?',

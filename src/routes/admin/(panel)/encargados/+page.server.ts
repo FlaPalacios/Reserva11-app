@@ -1,18 +1,29 @@
 import { fail } from '@sveltejs/kit';
 import { soloDuenio } from '#lib/server/admin.ts';
-import { activarCuenta, crearCuenta, listarEncargados, restablecerClave } from '#lib/server/cuenta.ts';
+import {
+	activarCuenta,
+	crearCuenta,
+	hayLugarParaEncargado,
+	listarEncargados,
+	restablecerClave
+} from '#lib/server/cuenta.ts';
 import { anotar } from '#lib/server/registro.ts';
 import { MIN_PASSWORD } from '#lib/server/sesion.ts';
-import { MAX_USUARIO, MIN_USUARIO } from '#lib/dominio/cuenta.ts';
+import { MAX_ENCARGADOS, MAX_USUARIO, MIN_USUARIO } from '#lib/dominio/cuenta.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo } = await soloDuenio(locals);
 	return {
 		encargados: await listarEncargados(db, complejo.id),
+		maxEncargados: MAX_ENCARGADOS,
 		minPassword: MIN_PASSWORD,
 		usuario: { min: MIN_USUARIO, max: MAX_USUARIO }
 	};
+};
+
+const LLENO = {
+	error: `Tu cancha puede tener hasta ${MAX_ENCARGADOS} encargados activos. Desactiva uno para dar de alta a otro.`
 };
 
 export const actions: Actions = {
@@ -20,6 +31,7 @@ export const actions: Actions = {
 		const ctx = await soloDuenio(locals);
 		const f = await request.formData();
 		const texto = (campo: string) => String(f.get(campo) ?? '');
+		if (!(await hayLugarParaEncargado(ctx.db, ctx.complejo.id))) return fail(400, LLENO);
 		const r = await crearCuenta(ctx.db, {
 			complejoId: ctx.complejo.id,
 			rol: 'encargado',
@@ -39,6 +51,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const id = Number(f.get('id'));
 		const activo = f.get('activo') === 'si';
+		if (activo && !(await hayLugarParaEncargado(ctx.db, ctx.complejo.id, id))) return fail(400, LLENO);
 		const r = await activarCuenta(ctx.db, id, 'encargado', activo, ctx.complejo.id);
 		if ('error' in r) return fail(400, r);
 		await anotar(
