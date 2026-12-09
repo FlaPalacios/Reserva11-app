@@ -1,13 +1,14 @@
-import { and, eq } from 'drizzle-orm';
+import { and, countDistinct, eq, gte, ne } from 'drizzle-orm';
 import type { DB } from './db';
-import { canchas, complejos, reservaBloques, tarifas } from './db/schema';
+import { canchas, complejos, reservaBloques, reservas, tarifas } from './db/schema';
 import { crearCuenta } from './cuenta';
 import { idValido, type Complejo } from './reservas';
 import { esPrefijo } from '../dominio/codigo';
 import { faltantes } from '../dominio/perfil';
+import { soloActivas } from '../dominio/reserva';
 import { MAX_ADELANTO_FIJO, MAX_PRECIO, MIN_PRECIO, PORCENTAJES_ADELANTO } from '../dominio/precio';
 import { TAMANOS, type Tamano } from '../dominio/tamano';
-import { esHora } from '../dominio/tiempo';
+import { ahoraLima, esHora } from '../dominio/tiempo';
 
 type Resultado<T> = Promise<T | { error: string }>;
 
@@ -18,6 +19,42 @@ const MAX_FRANJAS = 8;
 
 export const listarCanchas = (db: DB, c: Complejo) =>
 	db.select().from(canchas).where(eq(canchas.complejoId, c.id)).orderBy(canchas.orden);
+
+// Las que se ofrecen hoy en los selectores y calendarios; `listarCanchas` trae también las apagadas.
+export const canchasActivas = async (db: DB, c: Complejo) => soloActivas(await listarCanchas(db, c));
+
+// Cuántas reservas por jugar tiene cada cancha, sin contar bloqueos: lo que el dueño tiene que
+// saber antes de apagar una.
+export async function futurasPorCancha(db: DB, c: Complejo): Promise<Map<number, number>> {
+	const filas = await db
+		.select({ canchaId: reservaBloques.canchaId, cuantas: countDistinct(reservaBloques.reservaId) })
+		.from(reservaBloques)
+		.innerJoin(reservas, eq(reservas.id, reservaBloques.reservaId))
+		.where(
+			and(
+				eq(reservas.complejoId, c.id),
+				ne(reservas.estado, 'bloqueo'),
+				eq(reservaBloques.activa, true),
+				gte(reservaBloques.inicio, ahoraLima())
+			)
+		)
+		.groupBy(reservaBloques.canchaId);
+	return new Map(filas.map((f) => [f.canchaId, f.cuantas]));
+}
+
+// Apagar o volver a prender una cancha. Sus reservas no se tocan: las futuras se juegan igual.
+export async function activarCancha(db: DB, c: Complejo, id: number, activa: boolean): Resultado<{ nombre: string }> {
+	if (!idValido(id)) return { error: 'Esa cancha ya no está.' };
+	const mias = await listarCanchas(db, c);
+	if (!activa && mias.filter((x) => x.activa && x.id !== id).length === 0)
+		return { error: 'Tiene que quedarte al menos una cancha activa.' };
+	const [fila] = await db
+		.update(canchas)
+		.set({ activa })
+		.where(and(eq(canchas.id, id), eq(canchas.complejoId, c.id)))
+		.returning({ nombre: canchas.nombre });
+	return fila ?? { error: 'Esa cancha ya no está.' };
+}
 
 export const listarTarifas = (db: DB, c: Complejo) =>
 	db
@@ -82,7 +119,7 @@ export async function editarCancha(
 }
 
 // Borrar una cancha con historial rompería sus reservas y sus boletas, así que no se borra: se
-// avisa. shortcut: sin "archivar" una cancha que dejó de alquilarse; agregarlo si alguna la cierra.
+// avisa, y para dejar de alquilarla está el interruptor de activa (`activarCancha`).
 export async function quitarCancha(db: DB, c: Complejo, id: number): Resultado<{ ok: true }> {
 	if (!idValido(id)) return { error: 'Esa cancha ya no está.' };
 	const mias = await listarCanchas(db, c);
@@ -96,7 +133,8 @@ export async function quitarCancha(db: DB, c: Complejo, id: number): Resultado<{
 		.from(reservaBloques)
 		.where(eq(reservaBloques.canchaId, id))
 		.limit(1);
-	if (usada) return { error: 'Esta cancha ya tiene reservas anotadas, así que no se puede borrar.' };
+	if (usada)
+		return { error: 'Esta cancha ya tiene reservas anotadas, así que no se puede borrar. Puedes desactivarla.' };
 
 	await db.delete(canchas).where(and(eq(canchas.id, id), eq(canchas.complejoId, c.id)));
 	return { ok: true };

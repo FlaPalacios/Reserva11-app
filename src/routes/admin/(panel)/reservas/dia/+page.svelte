@@ -40,7 +40,12 @@
 		if (!data.canchas.some((c) => c.id === canchaId)) canchaId = data.canchas[0]?.id ?? 0;
 	});
 
+	// Sin nada elegido la cuadrícula no pinta amarillo; el formulario conserva lo que tenía y lo
+	// vuelve a pintar en cuanto se toca un bloque o se cambia la cancha o la hora.
+	let suelto = $state(false);
+
 	function elegirInicio(b: string) {
+		suelto = false;
 		tocado = b;
 		hasta = finTras(b);
 	}
@@ -64,7 +69,7 @@
 
 	function celda(id: number, b: string) {
 		const r = ocupacion.get(`${id}|${b}`);
-		if (!r) return { estado: id === canchaId && inicio <= b && b < fin ? 'elegido' : 'libre' };
+		if (!r) return { estado: !suelto && id === canchaId && inicio <= b && b < fin ? 'elegido' : 'libre' };
 		return {
 			estado: r.estado,
 			texto: b === r.inicio ? (r.nombre ?? r.nota ?? 'Bloqueo') : ''
@@ -134,7 +139,7 @@
 		if (!marca) return;
 		tipo = 'manual';
 		canchaId = canchasMarcadas[0];
-		tocado = marca.inicio;
+		elegirInicio(marca.inicio);
 		hasta = marca.fin;
 		soltar();
 		formulario?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -188,6 +193,7 @@
 				{bloques}
 				{celda}
 				alTocar={tocar}
+				alSoltar={() => (suelto = true)}
 				bind:seleccion
 			/>
 		</div>
@@ -275,7 +281,7 @@
 		{#if tipo === 'manual'}
 			<label>
 				Cancha
-				<select name="canchas" bind:value={canchaId}>
+				<select name="canchas" bind:value={canchaId} onchange={() => (suelto = false)}>
 					{#each data.canchas as c (c.id)}<option value={c.id}>{c.nombre}</option>{/each}
 				</select>
 			</label>
@@ -299,7 +305,7 @@
 			</label>
 			<label>
 				Termina
-				<select name="fin" value={fin} onchange={(e) => (hasta = e.currentTarget.value)}>
+				<select name="fin" value={fin} onchange={(e) => ((hasta = e.currentTarget.value), (suelto = false))}>
 					{#each finales as f (f)}<option value={f}>{horaDe(f)}</option>{/each}
 				</select>
 			</label>

@@ -4,6 +4,7 @@ import { conectar } from '#lib/server/db/index.ts';
 import { canchas, complejos, tarifas } from '#lib/server/db/schema.ts';
 import { crearReserva, diasReservables, ocupacionEntre } from '#lib/server/reservas.ts';
 import { ahoraLima } from '#lib/dominio/tiempo.ts';
+import { soloActivas } from '#lib/dominio/reserva.ts';
 import { clavesDe, enlaceValido, faltantes, mapaIncrustado, serviciosDe } from '#lib/dominio/perfil.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,7 +24,9 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const { nombre, direccion, descripcion, whatsapp } = complejo;
 	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo, minutosRetencion } = complejo;
 
-	const lasCanchas = await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden);
+	const lasCanchas = soloActivas(
+		await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden)
+	);
 	const lasTarifas = await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)).orderBy(tarifas.horaInicio);
 
 	return {
@@ -40,6 +43,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			mapa: complejo.coordenadas ? mapaIncrustado(complejo.coordenadas) : null,
 			servicios: serviciosDe(complejo.servicios),
 			fotos: clavesDe(complejo.fotos),
+			fotoPerfil: complejo.fotoPerfil,
+			fotoPortada: complejo.fotoPortada,
 			whatsapp,
 			telefono2: complejo.telefono2,
 			horaApertura,

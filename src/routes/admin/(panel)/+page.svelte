@@ -1,11 +1,41 @@
 <script lang="ts">
 	import Estado from '#lib/Estado.svelte';
 	import Icono from '#lib/Icono.svelte';
+	import { franjasDelComplejo } from '#lib/dominio/huecos.ts';
 	import { soles } from '#lib/dominio/precio.ts';
-	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
+	import { ESTADO_TEXTO, type Estado as EstadoReserva } from '#lib/dominio/reserva.ts';
+	import { bloquesEntre, bloquesOcupados, fechaCorta, horaDe, porHoras, sumarMinutos } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// Calendario de los próximos días: columnas por día, una fila por hora, del complejo entero.
+	const cal = $derived(data.calendario);
+	const franjas = $derived(franjasDelComplejo(cal.reservas, new Set(cal.canchas.map((c) => c.id))));
+	// Todos los días abren igual: las horas son las mismas para cada columna.
+	const horas = $derived(
+		porHoras(bloquesEntre(`${cal.dias[0]}T${cal.apertura}`, `${cal.dias[0]}T${cal.cierre}`)).map((par) =>
+			par.map((b) => b.slice(11))
+		)
+	);
+	function franja(dia: string, par: string[]) {
+		const medias = par.map((h) => ({ h, estado: franjas.get(`${dia}T${h}`) ?? 'libre' }));
+		return { medias, unida: medias.every((m) => m.estado === medias[0].estado), libre: medias.every((m) => m.estado === 'libre') };
+	}
+
+	// La hora tocada: qué tiene cada cancha en esos 60 minutos.
+	let abierta = $state<{ dia: string; par: string[] } | null>(null);
+	const enLaHora = $derived.by(() => {
+		if (!abierta) return [];
+		const { dia, par } = abierta;
+		const bloques = par.map((h) => `${dia}T${h}`);
+		return cal.canchas.map((c) => ({
+			...c,
+			reservas: cal.reservas.filter(
+				(r) => r.canchaIds.includes(c.id) && bloquesOcupados(r.inicio, r.fin).some((b) => bloques.includes(b))
+			)
+		}));
+	});
 
 	const totalHuecos = (dia: (typeof data.dias)[number]) =>
 		dia.canchas.reduce((n, c) => n + c.huecos.length, 0);
@@ -56,6 +86,78 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+	</section>
+
+	<section class="caja">
+		<div class="techo">
+			<h2 class="marcador text-xl">Los próximos {cal.dias.length} días</h2>
+			<a class="todas" href="/admin/reservas/semana">Ver la semana</a>
+		</div>
+		<p class="vacio">Una hora se pinta si al menos una cancha tiene algo. Toca una pintada para ver cuáles.</p>
+
+		<ul class="leyenda" aria-label="Significado de los colores">
+			{#each ['libre', 'confirmada', 'pendiente', 'bloqueo'] as e (e)}
+				<li><i class="celda {e}"></i>{ESTADO_TEXTO[e]}</li>
+			{/each}
+		</ul>
+
+		<div class="semana" style:--dias={cal.dias.length}>
+			<div class="fila techo-cal">
+				<span class="hora"></span>
+				{#each cal.dias as dia, i (dia)}
+					<span class="dia" data-col={i}>{i === 0 ? 'Hoy' : fechaCorta(dia)}</span>
+				{/each}
+			</div>
+			{#each horas as par (par[0])}
+				<div class="fila">
+					<span class="hora">{par[0]}</span>
+					{#each cal.dias as dia, i (dia)}
+						{@const f = franja(dia, par)}
+						<button
+							type="button"
+							data-col={i}
+							class="celda {f.unida ? f.medias[0].estado : 'partida'}"
+							class:abierta={abierta?.dia === dia && abierta.par[0] === par[0]}
+							disabled={f.libre}
+							aria-label="{fechaCorta(dia)}, {par[0]}: {f.libre ? 'libre' : f.medias.map((m) => ESTADO_TEXTO[m.estado] ?? m.estado).join(' y ')}"
+							onclick={() => (abierta = { dia, par })}
+						>
+							{#if !f.unida}
+								{#each f.medias as m, k (m.h)}<i class="mitad {m.estado} {k ? 'abajo' : 'arriba'}"></i>{/each}
+							{/if}
+						</button>
+					{/each}
+				</div>
+			{/each}
+		</div>
+
+		{#if abierta}
+			<div class="hora-abierta" role="region" aria-label="Canchas a esa hora">
+				<div class="techo">
+					<p class="marcador text-lg">
+						{fechaCorta(abierta.dia)}, {abierta.par[0]} a {horaDe(sumarMinutos(`${abierta.dia}T${abierta.par[0]}`, 60))}
+					</p>
+					<button type="button" class="todas" onclick={() => (abierta = null)}>Cerrar</button>
+				</div>
+				<p class="vacio">
+					{enLaHora.filter((c) => !c.reservas.length).length} de {enLaHora.length} canchas libres a esa hora.
+				</p>
+				<ul class="ocupadas">
+					{#each enLaHora.filter((c) => c.reservas.length) as c (c.id)}
+						<li>
+							<strong>{c.nombre}</strong>
+							{#each c.reservas as r (r.id)}
+								<a href="/admin/reserva/{r.id}">
+									{horaDe(r.inicio)} a {horaDe(r.fin)}, {r.nombre ?? r.nota ?? 'Bloqueo'}
+									<Estado estado={r.estado as EstadoReserva} />
+								</a>
+							{/each}
+						</li>
+					{/each}
+				</ul>
+				<a class="todas" href="/admin/reservas/dia?fecha={abierta.dia}">Abrir ese día en Reservas</a>
+			</div>
 		{/if}
 	</section>
 
@@ -150,6 +252,92 @@
 		margin-top: 0.7rem;
 		color: var(--tenue);
 		font-size: 0.95rem;
+	}
+
+	/* Calendario de los próximos días. Las celdas toman los colores de estado de layout.css. */
+	.leyenda {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 1rem;
+		margin-top: 0.7rem;
+		font-size: 0.8rem;
+	}
+	.leyenda li {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.leyenda .celda {
+		width: 1rem;
+		height: 1rem;
+	}
+	.semana {
+		margin-top: 0.8rem;
+	}
+	.semana .fila {
+		display: grid;
+		grid-template-columns: 2.6rem repeat(var(--dias), minmax(0, 1fr));
+		gap: 4px;
+		margin-top: 4px;
+	}
+	.techo-cal {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--superficie);
+		font-size: 0.78rem;
+		font-weight: 700;
+		text-align: center;
+	}
+	.semana .hora {
+		align-self: center;
+		font-size: 0.75rem;
+		color: var(--tenue);
+	}
+	.semana .celda {
+		position: relative;
+		height: max(var(--alto-celda), 2.6rem);
+	}
+	.semana .celda:not(:disabled) {
+		cursor: pointer;
+	}
+	.semana .celda.abierta {
+		outline: 3px solid var(--color-sol);
+		outline-offset: -3px;
+	}
+	/* En el celular caben tres días, como en el calendario del jugador. */
+	@media (max-width: 40rem) {
+		.semana {
+			--dias: 3 !important;
+		}
+		.semana [data-col='3'],
+		.semana [data-col='4'] {
+			display: none;
+		}
+	}
+	.hora-abierta {
+		margin-top: 0.9rem;
+		padding: 0.9rem 1rem;
+		border-radius: 0.6rem;
+		background: var(--linea);
+	}
+	.ocupadas {
+		display: grid;
+		gap: 0.5rem;
+		margin-block: 0.6rem;
+	}
+	.ocupadas li {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.9rem;
+	}
+	.ocupadas a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.pendientes {

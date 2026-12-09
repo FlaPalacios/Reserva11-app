@@ -1,11 +1,10 @@
-// Cómo quiere ver el panel quien entra: tamaño de letra y de bloques, tema y accesibilidad.
+// Cómo quiere ver el panel quien entra: tamaño de letra y de bloques, tema y animaciones.
 // Viaja en una cookie corta para que el servidor ya mande el HTML con todo puesto; así no hay
 // parpadeo al cargar ni hace falta esperar a que corra nada en el navegador.
 export const OPCIONES = {
 	texto: ['normal', 'grande', 'enorme'],
 	bloques: ['compacto', 'mediano', 'grande'],
 	tema: ['claro', 'oscuro'],
-	contraste: ['normal', 'alto'],
 	animaciones: ['si', 'no']
 } as const;
 
@@ -16,7 +15,6 @@ export const POR_DEFECTO: Preferencias = {
 	texto: 'normal',
 	bloques: 'compacto',
 	tema: 'claro',
-	contraste: 'normal',
 	animaciones: 'si'
 };
 

@@ -183,13 +183,6 @@
 		return null;
 	});
 
-	// Solo hoy hay horas pasadas que saltar; en otro día la cuadrícula se lee entera desde arriba.
-	const ancla = $derived.by(() => {
-		if (visibles[0] !== data.dias[0]) return undefined;
-		const h = filas.find((x) => `${data.dias[0]}T${x}` >= data.ahora);
-		return h === filas[0] ? undefined : h;
-	});
-
 	let tira: HTMLElement | undefined = $state();
 	// Se centra el día elegido moviendo solo la tira. Con scrollIntoView la página entera subía
 	// hasta ella y el jugador perdía de vista el horario que estaba mirando.
@@ -201,12 +194,6 @@
 				hoy.getBoundingClientRect().left -
 				tira.getBoundingClientRect().left -
 				(tira.clientWidth - hoy.offsetWidth) / 2;
-	});
-
-	let caja: HTMLElement | undefined = $state();
-	afterNavigate(({ from, to }) => {
-		if (from?.route.id === to?.route.id) return;
-		caja?.querySelector<HTMLElement>('[data-ancla]')?.scrollIntoView({ block: 'start' });
 	});
 
 	let panel: HTMLElement | undefined = $state();
@@ -292,9 +279,14 @@
 	const duracion = (min: number) => (min % 60 ? `${Math.floor(min / 60)} h 30 min` : `${min / 60} h`);
 	const tarifasDelDia = $derived(data.tarifas.filter((t) => t.tipoDia === tipoDia(data.fecha)));
 
-	// La portada es la primera foto que subió el dueño; mientras no suba ninguna, la de siempre.
+	// La portada que subió el dueño; si no subió una, la primera foto del local, y si tampoco, la
+	// de siempre.
 	const portada = $derived(
-		data.complejo.fotos[0] ? `/fotos/${data.complejo.fotos[0]}` : atardecer
+		data.complejo.fotoPortada
+			? `/fotos/${data.complejo.fotoPortada}`
+			: data.complejo.fotos[0]
+				? `/fotos/${data.complejo.fotos[0]}`
+				: atardecer
 	);
 	const iniciales = $derived(
 		data.complejo.nombre
@@ -331,13 +323,22 @@
 </svelte:head>
 
 <header class="perfil">
-	<div class="portada" style:--foto="url({portada})"></div>
-	<a class="mi-reserva" href="/{data.complejo.slug}/reserva">
-		<Icono cual="pagina" />Mi reserva
-	</a>
-	<div class="mx-auto max-w-3xl px-4">
+	<!-- La misma foto, difuminada, llena los costados en pantallas anchas. -->
+	<div class="escenario" style:--foto="url({portada})">
+		<div class="portada">
+			<img src={portada} alt="Portada de {data.complejo.nombre}" />
+			<a class="mi-reserva" href="/{data.complejo.slug}/reserva">
+				<Icono cual="pagina" />Mi reserva
+			</a>
+		</div>
+	</div>
+	<div class="cabeza px-4">
 		<div class="identidad">
-			<p class="avatar marcador" aria-hidden="true">{iniciales}</p>
+			{#if data.complejo.fotoPerfil}
+				<img class="avatar" src="/fotos/{data.complejo.fotoPerfil}" alt="" />
+			{:else}
+				<p class="avatar marcador" aria-hidden="true">{iniciales}</p>
+			{/if}
 			<div>
 				<h1 class="marcador text-3xl">{data.complejo.nombre}</h1>
 				<p class="oficio">Cancha de fútbol &middot; {data.complejo.direccion}</p>
@@ -375,7 +376,7 @@
 			{/if}
 			{#if data.complejo.mapaUrl}
 				<a class="accion" href={data.complejo.mapaUrl} target="_blank" rel="noopener">
-					<Icono cual="mapa" />Cómo llegar
+					<Icono cual="mapa" />Ubicación
 				</a>
 			{/if}
 			{#if data.complejo.fotos.length}
@@ -459,7 +460,7 @@
 			{/each}
 		</nav>
 
-		<div class="calendario" bind:this={caja}>
+		<div class="calendario">
 			<div class="techo">
 				<div class="hora"></div>
 				{#each visibles as dia (dia)}
@@ -471,7 +472,7 @@
 			</div>
 
 			{#each horas as par, j (par[0])}
-				<div class="fila" class:franja={j % 4 >= 2} data-ancla={par.includes(ancla ?? '') ? '' : undefined}>
+				<div class="fila" class:franja={j % 4 >= 2}>
 					<div class="hora">{par[0]}</div>
 					{#each visibles as dia (dia)}
 						{@const d = bloque(dia, par)}
@@ -527,7 +528,7 @@
 						<Icono cual="mapa" />
 						<p>
 							{data.complejo.mapaUrl
-								? 'Mira la ubicación con el botón "Cómo llegar" de arriba.'
+								? 'Mira la ubicación con el botón "Ubicación" de arriba.'
 								: 'Esta cancha todavía no cargó su ubicación en el mapa.'}
 						</p>
 					</div>
@@ -610,8 +611,14 @@
 	</div>
 </footer>
 
+<!-- Tocar fuera de un bloque o de la hoja de reserva suelta lo elegido, igual que Esc. Con una
+	 ventana abierta encima, el toque es de ella. -->
 <svelte:window
 	onkeydown={(e) => e.key === 'Escape' && !visor?.open && !confirmacion?.open && cel && (cel = null)}
+	onpointerdown={(e) => {
+		if (!cel || visor?.open || confirmacion?.open) return;
+		if (!(e.target as Element | null)?.closest('.calendario .celda:not(:disabled), [data-hoja]')) cel = null;
+	}}
 />
 
 <dialog
@@ -637,6 +644,7 @@
 		 abrir la siguiente. Revisar cuando suba la versión de Svelte. -->
 	<div
 		class="panel fondo-cafe"
+		data-hoja
 		transition:fly={{ y: '100%', opacity: 1, duration: quieto() ? 0 : 300, easing: cubicOut }}
 		role="dialog"
 		aria-label="Reservar {nombreDia(cel.dia)} a las {horaDe(cel.inicio)}"
@@ -893,17 +901,57 @@
 	.mi-reserva:focus-visible {
 		background: var(--color-noche);
 	}
+	/* Portada 3:1 recortada al centro, nunca estirada. En el celular ocupa todo el ancho; desde
+	   48rem es un rectángulo redondeado del ancho del contenido y a sus costados va la misma foto
+	   difuminada, que se apaga hacia abajo hasta el blanco de la cabecera. */
+	.escenario {
+		position: relative;
+		overflow: hidden;
+	}
 	.portada {
-		height: 9.5rem;
-		background-image:
-			linear-gradient(
-				200deg,
-				color-mix(in srgb, var(--color-cafe) 20%, transparent),
-				color-mix(in srgb, var(--color-noche) 55%, transparent)
-			),
-			var(--foto);
-		background-size: cover;
-		background-position: 50% 45%;
+		position: relative;
+		max-width: 68.75rem;
+		margin-inline: auto;
+		aspect-ratio: 3 / 1;
+		overflow: hidden;
+		background: var(--color-cafe);
+	}
+	.portada img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center;
+	}
+	@media (min-width: 48rem) {
+		.escenario {
+			padding: 1rem 1rem 0;
+		}
+		.escenario::before {
+			content: '';
+			position: absolute;
+			inset: -3rem;
+			background: var(--foto) center / cover;
+			filter: blur(48px) saturate(1.2);
+			opacity: 0.85;
+			mask-image: linear-gradient(to bottom, #000 35%, transparent 92%);
+		}
+		.portada {
+			border-radius: 1rem;
+		}
+	}
+	/* Nombre, datos y botones al ancho de la portada, con la foto redonda sobre su esquina. */
+	.cabeza {
+		max-width: 68.75rem;
+		margin-inline: auto;
+	}
+	@media (min-width: 48rem) {
+		.cabeza {
+			padding-inline: 2rem;
+		}
+	}
+	.detalles .cuerpo {
+		max-width: 48rem;
 	}
 	/* En el celular la foto va arriba y el nombre debajo, como en el perfil de una red. Solo la
 	   foto se mete dentro de la portada: el nombre siempre arranca por debajo de ella. */
@@ -919,6 +967,7 @@
 		}
 	}
 	.avatar {
+		position: relative;
 		justify-self: start;
 		margin-top: -2.6rem;
 		flex: none;
@@ -926,11 +975,20 @@
 		place-items: center;
 		width: 5.2rem;
 		height: 5.2rem;
+		object-fit: cover;
 		border-radius: 50%;
 		border: 4px solid var(--color-blanco);
 		background: linear-gradient(160deg, var(--color-cafe), var(--color-noche));
 		color: var(--color-sol);
 		font-size: 1.55rem;
+	}
+	@media (min-width: 48rem) {
+		.avatar {
+			width: 7.5rem;
+			height: 7.5rem;
+			margin-top: -3.75rem;
+			font-size: 2.2rem;
+		}
 	}
 	.oficio {
 		margin-top: 0.15rem;
@@ -1272,9 +1330,6 @@
 		flex: 0 0 2.6rem;
 		font-size: 0.7rem;
 		color: var(--tenue);
-	}
-	[data-ancla] {
-		scroll-margin-top: 4rem;
 	}
 	.calendario .celda {
 		position: relative;

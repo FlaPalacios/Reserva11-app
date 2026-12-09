@@ -1,7 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { soloDuenio } from '#lib/server/admin.ts';
 import {
+	activarCancha,
 	crearCancha,
+	futurasPorCancha,
 	editarCancha,
 	guardarAdelanto,
 	guardarFranja,
@@ -17,9 +19,10 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo } = await soloDuenio(locals);
 	const { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo } = complejo;
-	const [listaCanchas, tarifas] = await Promise.all([
+	const [listaCanchas, tarifas, futuras] = await Promise.all([
 		listarCanchas(db, complejo),
-		listarTarifas(db, complejo)
+		listarTarifas(db, complejo),
+		futurasPorCancha(db, complejo)
 	]);
 	const faltan = (tipo: 'semana' | 'finde') =>
 		horasSinPrecio(
@@ -29,7 +32,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		);
 	return {
 		horario: { horaApertura, horaCierre },
-		canchas: listaCanchas,
+		canchas: listaCanchas.map((c) => ({ ...c, futuras: futuras.get(c.id) ?? 0 })),
 		tarifas,
 		adelanto: { porcentajeAdelanto, adelantoFijo, opciones: PORCENTAJES_ADELANTO },
 		sinPrecio: { semana: faltan('semana'), finde: faltan('finde') }
@@ -64,6 +67,20 @@ export const actions: Actions = {
 		if ('error' in r) return fail(400, r);
 		await anotar(ctx, 'cancha_editada', `Cambió la cancha ${nombre.trim()}`);
 		return r;
+	},
+
+	activar: async ({ request, locals }) => {
+		const ctx = await soloDuenio(locals);
+		const f = await request.formData();
+		const activa = f.get('activa') === 'si';
+		const r = await activarCancha(ctx.db, ctx.complejo, Number(f.get('id')), activa);
+		if ('error' in r) return fail(400, r);
+		await anotar(
+			ctx,
+			activa ? 'cancha_activada' : 'cancha_desactivada',
+			`${activa ? 'Volvió a activar' : 'Desactivó'} la cancha ${r.nombre}`
+		);
+		return { ok: true };
 	},
 
 	quitar: async ({ request, locals }) => {

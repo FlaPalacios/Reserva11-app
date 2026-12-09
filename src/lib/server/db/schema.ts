@@ -35,6 +35,10 @@ export const complejos = pgTable('complejos', {
 	servicios: text('servicios'),
 	// Hasta tres claves del bucket de fotos, una por línea.
 	fotos: text('fotos'),
+	// Claves del bucket para la foto redonda y la portada 3:1 de la página. Nulas: la página usa lo
+	// de siempre (las iniciales y la primera foto del local o la foto de muestra).
+	fotoPerfil: text('foto_perfil'),
+	fotoPortada: text('foto_portada'),
 	// Lo que el jugador tiene que saber antes de reservar (lluvia, zapatillas, cancelaciones) y el
 	// recado que el dueño le deja en la boleta. Vacíos hasta que los escriba; la página los omite.
 	reglas: text('reglas'),
@@ -64,7 +68,10 @@ export const canchas = pgTable('canchas', {
 	grupoGrande: text('grupo_grande'),
 	// Tamaño que resulta al juntar el grupo: dos medianas arman una grande.
 	tamanoGrande: text('tamano_grande', { enum: TAMANOS }),
-	orden: integer('orden').notNull()
+	orden: integer('orden').notNull(),
+	// Apagada por el dueño: no se ofrece en ningún selector ni calendario, pero no se borra porque
+	// sus reservas siguen en el historial y los reportes.
+	activa: boolean('activa').notNull().default(true)
 }).enableRLS();
 
 export const tarifas = pgTable('tarifas', {

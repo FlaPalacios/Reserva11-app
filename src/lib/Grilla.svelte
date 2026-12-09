@@ -16,9 +16,17 @@
 		// Lo marcado, en claves `canchaId|bloque`, siempre de media hora: la pantalla que usa la
 		// grilla lee eso para saber sobre qué actuar; aquí vive el cómo se marca.
 		seleccion?: SvelteSet<string>;
+		// Tocar fuera de la cuadrícula o apretar Esc: la pantalla suelta también lo que pintó amarillo.
+		alSoltar?: () => void;
 	};
-	let { canchas, bloques, celda, alTocar, seleccion = $bindable(new SvelteSet<string>()) }: Props =
-		$props();
+	let {
+		canchas,
+		bloques,
+		celda,
+		alTocar,
+		seleccion = $bindable(new SvelteSet<string>()),
+		alSoltar
+	}: Props = $props();
 
 	const clave = (id: number, b: string) => `${id}|${b}`;
 	const filas = $derived(porHoras(bloques));
@@ -161,8 +169,15 @@
 	// Un clic en cualquier otra parte suelta lo marcado. El formulario de al lado y la tira de
 	// acciones trabajan sobre la marca, así que se avisan con `data-marcado`.
 	function afuera(e: PointerEvent) {
-		if (!seleccion.size) return;
-		if (!(e.target as Element | null)?.closest('[data-grilla], [data-marcado]')) seleccion.clear();
+		if ((e.target as Element | null)?.closest('[data-grilla], [data-marcado]')) return;
+		seleccion.clear();
+		alSoltar?.();
+	}
+
+	function soltarTodo(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		seleccion.clear();
+		alSoltar?.();
 	}
 </script>
 
@@ -172,7 +187,7 @@
 	onpointerdown={afuera}
 	onpointerup={dejarDeArrastrar}
 	onpointercancel={dejarDeArrastrar}
-	onkeydown={(e) => e.key === 'Escape' && seleccion.clear()}
+	onkeydown={soltarTodo}
 />
 
 <div class="tabla" data-grilla>

@@ -29,3 +29,26 @@ export function bloquesTomados(
 			}
 	return tomados;
 }
+
+// Qué tan urgente es cada estado para el calendario del Resumen: lo que espera el pago manda
+// sobre lo pagado, y lo pagado sobre un bloqueo. Yape por revisar también espera el pago.
+const PRIORIDAD = { pendiente: 3, por_verificar: 3, confirmada: 2, bloqueo: 1 } as const;
+type Pinta = 'pendiente' | 'confirmada' | 'bloqueo';
+
+// Cómo se pinta cada media hora del complejo entero: basta que una cancha activa tenga algo para
+// que el bloque deje de estar libre, y si hay varios estados se queda el más urgente.
+export function franjasDelComplejo(
+	reservas: { estado: string; inicio: string; fin: string; canchaIds: number[] }[],
+	activas: Set<number>
+): Map<string, Pinta> {
+	const franjas = new Map<string, Pinta>();
+	for (const r of reservas) {
+		if (!(r.estado in PRIORIDAD) || !r.canchaIds.some((id) => activas.has(id))) continue;
+		const estado: Pinta = r.estado === 'por_verificar' ? 'pendiente' : (r.estado as Pinta);
+		for (const b of bloquesOcupados(r.inicio, r.fin)) {
+			const previa = franjas.get(b);
+			if (!previa || PRIORIDAD[estado] > PRIORIDAD[previa]) franjas.set(b, estado);
+		}
+	}
+	return franjas;
+}

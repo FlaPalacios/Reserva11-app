@@ -82,6 +82,16 @@ export function canchasDeReserva<C extends { id: number; grupoGrande: string | n
 	return esGrande && grupo ? canchas.filter((c) => c.grupoGrande === grupo).map((c) => c.id) : [canchaId];
 }
 
+// Las canchas que hoy se alquilan. Una cancha inactiva no se ofrece en ningún selector, pero sus
+// reservas siguen en el historial. Si una mitad de la cancha grande está apagada, la grande ya no
+// se arma y la otra mitad queda como cancha suelta.
+export function soloActivas<C extends { activa: boolean; grupoGrande: string | null }>(canchas: C[]): C[] {
+	const rotos = new Set(canchas.filter((c) => !c.activa && c.grupoGrande).map((c) => c.grupoGrande));
+	return canchas
+		.filter((c) => c.activa)
+		.map((c) => (c.grupoGrande && rotos.has(c.grupoGrande) ? { ...c, grupoGrande: null } : c));
+}
+
 // Cuantas canchas anuncia el perfil: las sueltas mas cada grupo, que se juega como una sola.
 // Las dos mitades de una cancha grande son una cancha para el que pregunta cuantas hay.
 export function cuantasCanchas(canchas: { grupoGrande: string | null }[]): number {

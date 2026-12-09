@@ -220,8 +220,7 @@ body {
 	background: var(--bloque-hover);
 }
 /* La diagonal misma, para que las dos medias horas se lean como un corte y no como una sombra.
-   El gris va escrito aquí y no en `--borde-celda`: con alto contraste ese borde se vuelve tinta y
-   la raya desaparecía encima de una reserva, que también es tinta. */
+   El gris va escrito aquí y no en `--borde-celda`, que encima de un bloqueo negro desaparecía. */
 .celda.partida::after {
 	content: '';
 	position: absolute;
@@ -339,18 +338,6 @@ html[data-bloques='grande'] {
 	--franja: color-mix(in srgb, var(--color-niebla) 5%, transparent);
 	--franja-libre: color-mix(in srgb, var(--color-niebla) 16%, var(--color-cafe));
 }
-/* Alto contraste: los bordes dejan de insinuarse y los grises se acercan a la tinta. El
-   calendario se nombra aparte porque vuelve a declarar esos mismos grises para quedarse claro. */
-[data-contraste='alto'],
-[data-contraste='alto'] :is(.tabla, .muestra, .leyenda) {
-	--linea: color-mix(in srgb, var(--tinta) 45%, var(--papel));
-	--borde-celda: var(--tinta);
-	--tenue: color-mix(in srgb, var(--tinta) 88%, var(--papel));
-}
-[data-contraste='alto'] :is(.boton-linea, .claro, select, .celda) {
-	border-width: 2px;
-}
-
 /* Menos movimiento, para quien lo pidió en el panel sin pedirlo en todo el teléfono. */
 html[data-animaciones='no'] *,
 html[data-animaciones='no'] *::before,

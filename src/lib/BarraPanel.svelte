@@ -17,7 +17,8 @@
 	}: {
 		titulo: string;
 		chip?: string;
-		cuenta: { nombre: string; rol: string };
+		// Con `href`, el bloque de la cuenta lleva a su perfil. El panel super no tiene uno.
+		cuenta: { nombre: string; rol: string; href?: string };
 		nav: Snippet;
 		pie: Snippet;
 		children: Snippet;
@@ -54,13 +55,13 @@
 
 			<nav aria-label="Secciones">{@render nav()}</nav>
 
-			<div class="cuenta">
+			<svelte:element this={cuenta.href ? 'a' : 'div'} class="cuenta" href={cuenta.href}>
 				<span class="avatar marcador" aria-hidden="true">{dosLetras(cuenta.nombre)}</span>
 				<span class="quien">
 					<strong>{cuenta.nombre}</strong>
 					<small>{cuenta.rol}</small>
 				</span>
-			</div>
+			</svelte:element>
 
 			<div class="pie">{@render pie()}</div>
 		</details>
@@ -105,6 +106,16 @@
 		min-width: 0;
 		padding-top: 0.9rem;
 		border-top: 1px solid color-mix(in srgb, var(--color-niebla) 18%, transparent);
+	}
+	a.cuenta {
+		margin-inline: -0.5rem;
+		padding: 0.9rem 0.5rem 0.5rem;
+		border-radius: 0 0 0.5rem 0.5rem;
+		transition: background 0.16s ease;
+	}
+	a.cuenta:hover,
+	a.cuenta:focus-visible {
+		background: color-mix(in srgb, var(--color-niebla) 12%, transparent);
 	}
 	.avatar {
 		display: grid;

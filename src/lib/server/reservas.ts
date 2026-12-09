@@ -3,7 +3,7 @@ import type { DB } from './db';
 import { admins, canchas, complejos, reservaBloques, reservas, tarifas, type Estado, type Origen } from './db/schema';
 import { nuevoCodigo } from '../dominio/codigo';
 import { adelantoDe, AJUSTES_TIEMPO, MAX_TOTAL, precioReserva, precioTramo, soles } from '../dominio/precio';
-import { ALQUILADAS, canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN } from '../dominio/reserva';
+import { ALQUILADAS, canchasDeReserva, ESPERAN_PAGO, MINUTOS_MAX, MINUTOS_MIN, soloActivas } from '../dominio/reserva';
 import {
 	ahoraLima,
 	alBloque,
@@ -284,7 +284,8 @@ export async function crearReserva(db: DB, c: Complejo, r: NuevaReserva): Result
 	)
 		return HORARIO_INVALIDO;
 
-	const delComplejo = await db.select().from(canchas).where(eq(canchas.complejoId, c.id));
+	// Una cancha apagada no toma reservas nuevas, ni de la web ni a mano.
+	const delComplejo = soloActivas(await db.select().from(canchas).where(eq(canchas.complejoId, c.id)));
 	const cancha = delComplejo.find((x) => x.id === r.canchaId);
 	if (!cancha || (r.esGrande && !cancha.grupoGrande)) return { error: 'La cancha elegida no es válida.' };
 
@@ -519,9 +520,12 @@ export async function crearDesdeAdmin(db: DB, c: Complejo, r: DesdeAdmin): Resul
 	const fecha = r.inicio.slice(0, 10);
 	if (!bloques || fecha < hoy || fecha > sumarDias(hoy, DIAS_RESERVA_ADMIN)) return HORARIO_INVALIDO;
 
-	const delComplejo = await db.select().from(canchas).where(eq(canchas.complejoId, c.id));
+	// Una cancha apagada no toma reservas nuevas, ni de la web ni a mano.
+	const delComplejo = soloActivas(await db.select().from(canchas).where(eq(canchas.complejoId, c.id)));
 	const elegidas = [...new Set(r.canchaIds)].filter((id) => delComplejo.some((x) => x.id === id));
 	if (!elegidas.length) return { error: 'Elige al menos una cancha.' };
+	// Un formulario abierto de antes puede traer una cancha que el dueño apagó mientras tanto.
+	if (elegidas.length !== new Set(r.canchaIds).size) return { error: 'Una de esas canchas ya no está activa.' };
 	const base = { bloques, inicio: r.inicio, fin: r.fin, nota: r.nota.slice(0, 120) || null };
 
 	if (r.tipo === 'bloqueo')

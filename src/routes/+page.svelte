@@ -426,12 +426,20 @@
 			width: 9.5rem;
 		}
 	}
+	/* En el celular el logo achica y el espacio entre botones se mide para que los tres entren en
+	   375 px; con pantalla ancha se separan más. */
 	.cabecera nav {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 1.1rem;
+	}
+	@media (min-width: 40rem) {
+		.cabecera nav {
+			gap: 2rem;
+		}
 	}
 	.cabecera nav a:not(.boton-sol) {
+		padding-block: 0.5rem;
 		font-size: 0.9rem;
 		font-weight: 600;
 	}

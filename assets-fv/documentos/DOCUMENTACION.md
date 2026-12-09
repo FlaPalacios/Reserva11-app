@@ -4,7 +4,7 @@ Lo que hay que saber de la plataforma antes de cambiar algo, y dónde mirar cuan
 Las reglas de trabajo con Claude están en `CLAUDE.md`, cómo correrlo en local en `README.md`, y
 lo que queda para después en `FUTURO.md` (esta misma carpeta).
 
-Última revisión: 8 de diciembre de 2026, versión `R11-v1.12`.
+Última revisión: 9 de diciembre de 2026, versión `R11-v1.13`.
 
 ## 1. Qué es
 
@@ -210,6 +210,22 @@ Tres roles en la tabla `admins`:
   contadas por el día de juego. Planes en `src/lib/planes.ts`; contacto de Reserva11 en
   `src/lib/marca.ts`.
 
+- **Cancha activa o inactiva** (`canchas.activa`, interruptor junto a "Quitar" en Canchas, con
+  los colores de `Estado.svelte`). Una inactiva no se ofrece en la página pública, en el
+  formulario y la cuadrícula de Reservas / Día ni en el calendario del Resumen (`soloActivas()` en
+  `src/lib/dominio/reserva.ts`; `crearReserva` y `crearDesdeAdmin` también la rechazan). Sus
+  reservas no se tocan y siguen en el historial, el registro y los reportes. Antes de apagarla, el
+  panel avisa cuántas reservas por jugar tiene (`futurasPorCancha()`). Si una mitad de la cancha
+  grande se apaga, la grande deja de ofrecerse y la otra mitad queda suelta. Siempre queda al menos
+  una activa. Se vuelve a prender con el mismo interruptor.
+- **Calendario del Resumen**: los próximos 5 días (3 en el celular), una fila por hora del horario
+  de atención. Una media hora se pinta si al menos una cancha activa tiene algo, con prioridad
+  pendiente > confirmada > bloqueo (`franjasDelComplejo()` en `src/lib/dominio/huecos.ts`), y se
+  parte en diagonal como en el selector. Tocar una hora pintada abre qué tiene cada cancha.
+- **Desmarcar**: en el selector público y en Reservas / Día, tocar fuera de un bloque o apretar
+  Esc suelta lo elegido en amarillo. En Día el formulario conserva sus valores y vuelve a pintarse
+  al tocar un bloque o cambiar cancha u hora.
+
 ## 8. Diseño
 
 - Paleta en tokens de `:root` (ver `CLAUDE.md`). El rojo `#B3261E` es solo para "ocupado" en el
@@ -227,6 +243,16 @@ Tres roles en la tabla `admins`:
   `--celda-confirmada`, `--celda-pendiente` y `--celda-bloqueo` de `src/routes/layout.css`, que
   usan las reglas de `.celda`. En el Resumen, "Lo que tienes que atender" muestra la fecha y hora
   en que el cliente separó (TODO: evaluar la hora en que escribió el número de Yape).
+- **Portada y foto de perfil de la cancha** (`complejos.foto_portada` y `foto_perfil`): se suben en
+  Perfil, solo el dueño (y el super desde su panel), con el bucket `FOTOS` y las mismas reglas que
+  las fotos de Mi página. La vista previa (`src/lib/Recorte.svelte`) marca la zona que se ve;
+  recomendado 1500 × 500 y 400 × 400. En la página pública la portada es 3:1 recortada al centro
+  con `object-fit: cover`. Desde 48rem es un rectángulo redondeado de hasta 1100 px con la misma
+  foto difuminada a los costados; en el celular va a todo el ancho y sin difuminado. Sin portada,
+  la primera foto del local o la foto de muestra; sin foto de perfil, las iniciales.
+- La página pública abre desde arriba: ya no baja sola a la hora actual. El botón del mapa se
+  llama "Ubicación". En el panel, el bloque de la cuenta de la barra lleva a Perfil. El ajuste de
+  Contraste de Configuración se quitó; las cookies viejas con ese valor se ignoran.
 - Toko es el personaje de la marca. Cualquier ilustración nueva es él.
 
 ## 9. Base de datos: cómo se cambia sin romper

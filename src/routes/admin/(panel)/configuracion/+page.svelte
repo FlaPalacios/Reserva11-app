@@ -41,15 +41,6 @@
 			]
 		},
 		{
-			clave: 'contraste',
-			titulo: 'Contraste',
-			ayuda: 'Marca más los bordes y oscurece los textos chicos.',
-			opciones: [
-				['normal', 'Normal'],
-				['alto', 'Alto']
-			]
-		},
-		{
 			clave: 'animaciones',
 			titulo: 'Animaciones',
 			ayuda: 'Quita los movimientos del panel si marean o si el equipo va lento.',

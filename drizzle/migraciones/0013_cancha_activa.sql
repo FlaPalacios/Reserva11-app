@@ -1,0 +1,1 @@
+ALTER TABLE "canchas" ADD COLUMN "activa" boolean DEFAULT true NOT NULL;

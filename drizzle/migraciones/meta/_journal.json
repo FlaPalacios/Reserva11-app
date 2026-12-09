@@ -92,6 +92,20 @@
       "when": 1796771798272,
       "tag": "0012_sin_quien",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796841277906,
+      "tag": "0013_cancha_activa",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796841480744,
+      "tag": "0014_foto_perfil_portada",
+      "breakpoints": true
     }
   ]
 }

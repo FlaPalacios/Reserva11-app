@@ -5,7 +5,7 @@ import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from './db/schema.ts';
 import { analisisEnRango } from './analitica.ts';
-import { crearComplejo, guardarAdelanto } from './canchas.ts';
+import { activarCancha, crearComplejo, futurasPorCancha, guardarAdelanto } from './canchas.ts';
 import { listarClientes } from './clientes.ts';
 import {
 	activarCuenta,
@@ -60,6 +60,8 @@ const complejo = {
 	coordenadas: null,
 	servicios: null,
 	fotos: null,
+	fotoPerfil: null,
+	fotoPortada: null,
 	horaApertura: '09:00',
 	horaCierre: '23:00',
 	minutosRetencion: 30,
@@ -949,5 +951,34 @@ describe('ajuste de tiempo', () => {
 		await db.update(schema.reservas).set({ pagado: 6250 }).where(eq(schema.reservas.id, id));
 		expect(await ajustarTiempo(db, complejo, id, -15)).toEqual({ error: expect.stringContaining('a cuenta') });
 		expect(await ajustarTiempo(db, complejo, id, 30)).toEqual({ error: expect.any(String) });
+	});
+});
+
+describe('cancha inactiva', () => {
+	const manual = (canchaIds: number[], esGrande = false) =>
+		crearDesdeAdmin(db, complejo, {
+			por: 'beto',
+			tipo: 'manual', canchaIds, esGrande, inicio: a('18:00'), fin: a('19:00'),
+			nombre: 'Equipo', telefono: '', pagado: 0, nota: ''
+		});
+
+	it('avisa sus reservas por jugar, la apaga sin tocarlas y no toma nuevas', async () => {
+		await manual([1]);
+		expect((await futurasPorCancha(db, complejo)).get(1)).toBe(1);
+		expect(await activarCancha(db, complejo, 1, false)).toEqual({ nombre: 'Cancha 1' });
+		expect(await db.select().from(schema.reservas)).toHaveLength(1);
+		expect(await manual([1])).toEqual({ error: expect.any(String) });
+		expect(await activarCancha(db, complejo, 1, true)).toEqual({ nombre: 'Cancha 1' });
+	});
+
+	it('con una mitad apagada no se alquila la grande', async () => {
+		await activarCancha(db, complejo, 4, false);
+		expect(await manual([3], true)).toEqual({ error: expect.any(String) });
+		expect(await manual([3])).toEqual({ codigo: expect.any(String) });
+	});
+
+	it('no deja apagar la última activa', async () => {
+		for (const id of [1, 2, 3]) await activarCancha(db, complejo, id, false);
+		expect(await activarCancha(db, complejo, 4, false)).toEqual({ error: expect.any(String) });
 	});
 });

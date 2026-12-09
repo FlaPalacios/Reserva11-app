@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Estado from '#lib/Estado.svelte';
 	import Icono from '#lib/Icono.svelte';
 	import { DIBUJO } from '#lib/dibujos.ts';
 	import { soles } from '#lib/dominio/precio.ts';
@@ -16,6 +17,14 @@
 
 	const DIAS = { semana: 'Lunes a viernes', finde: 'Sábado y domingo' } as const;
 	type TipoDia = keyof typeof DIAS;
+
+	// Apagar una cancha con partidos por jugar no los cancela, pero el dueño tiene que saberlo.
+	function avisoApagar(e: MouseEvent, c: (typeof data.canchas)[number]) {
+		if (!c.activa || !c.futuras) return;
+		const n = c.futuras === 1 ? '1 reserva por jugar' : `${c.futuras} reservas por jugar`;
+		if (!confirm(`${c.nombre} tiene ${n}. Se mantienen, pero la cancha deja de ofrecerse. ¿Desactivarla?`))
+			e.preventDefault();
+	}
 
 	const deDia = (tipo: TipoDia) => data.tarifas.filter((t) => t.tipoDia === tipo);
 	const enSoles = (centimos: number) => (centimos / 100).toFixed(2);
@@ -59,6 +68,20 @@
 							</select>
 						</label>
 						<button class="guardar">Guardar</button>
+					</form>
+					<form method="POST" action="?/activar" use:enhance>
+						<input type="hidden" name="id" value={c.id} />
+						<input type="hidden" name="activa" value={c.activa ? 'no' : 'si'} />
+						<button
+							class="interruptor"
+							role="switch"
+							aria-checked={c.activa}
+							aria-label="{c.nombre} {c.activa ? 'activa' : 'inactiva'}"
+							title={c.activa ? 'Desactivar' : 'Volver a activar'}
+							onclick={(e) => avisoApagar(e, c)}
+						>
+							<Estado activo={c.activa} texto={['Activa', 'Inactiva']} />
+						</button>
 					</form>
 					<form method="POST" action="?/quitar" use:enhance>
 						<input type="hidden" name="id" value={c.id} />
@@ -314,6 +337,15 @@
 	}
 	.quitar:hover {
 		color: var(--tinta);
+	}
+	/* El interruptor es la propia etiqueta de estado: verde activa, roja inactiva. */
+	.interruptor {
+		padding: 0.2rem;
+		border-radius: 1rem;
+		line-height: 1;
+	}
+	.interruptor:hover {
+		filter: brightness(0.95);
 	}
 
 	.alta {

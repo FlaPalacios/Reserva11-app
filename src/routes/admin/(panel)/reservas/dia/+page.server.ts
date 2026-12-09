@@ -2,7 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { contexto } from '#lib/server/admin.ts';
 import { anotar } from '#lib/server/registro.ts';
-import { canchas, tarifas } from '#lib/server/db/schema.ts';
+import { tarifas } from '#lib/server/db/schema.ts';
+import { canchasActivas } from '#lib/server/canchas.ts';
 import { agenda, crearDesdeAdmin, quitarBloqueos } from '#lib/server/reservas.ts';
 import { ahoraLima, esFecha } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -16,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		fecha,
 		ahora: ahoraLima(),
 		horario: { horaApertura, horaCierre, porcentajeAdelanto, adelantoFijo },
-		canchas: await db.select().from(canchas).where(eq(canchas.complejoId, complejo.id)).orderBy(canchas.orden),
+		canchas: await canchasActivas(db, complejo),
 		tarifas: await db.select().from(tarifas).where(eq(tarifas.complejoId, complejo.id)),
 		agenda: await agenda(db, complejo, fecha, fecha)
 	};

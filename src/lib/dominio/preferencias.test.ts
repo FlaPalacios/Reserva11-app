@@ -43,7 +43,7 @@ describe('preferencias del panel', () => {
 	});
 
 	it('lo escrito se vuelve a leer igual', () => {
-		const prefs = { ...POR_DEFECTO, texto: 'enorme', tema: 'oscuro', contraste: 'alto' } as const;
+		const prefs = { ...POR_DEFECTO, texto: 'enorme', tema: 'oscuro' } as const;
 		expect(leerPreferencias(escribirPreferencias(prefs))).toEqual(prefs);
 	});
 });

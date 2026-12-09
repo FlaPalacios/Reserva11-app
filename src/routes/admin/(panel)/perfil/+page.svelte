@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icono from '#lib/Icono.svelte';
+	import Recorte from '#lib/Recorte.svelte';
 	import { ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { PageProps } from './$types';
 
@@ -64,6 +65,38 @@
 			a quien te creó la cuenta.
 		</p>
 	</section>
+
+	{#if data.imagenes}
+		<section class="caja">
+			<h2 class="marcador text-xl">Fotos de tu página</h2>
+			<p class="entrada">
+				La portada va arriba de tu página, ancha y recortada al centro. La foto de perfil va en el
+				círculo que se apoya sobre ella.
+			</p>
+			<!-- Al guardar, los campos vuelven a vacío y la vista previa pasa a mostrar lo guardado. -->
+			{#key data.imagenes}
+				<form method="POST" action="?/imagenes" enctype="multipart/form-data" use:enhance class="fotos">
+					<Recorte
+						nombre="portada"
+						titulo="Foto de portada"
+						actual={data.imagenes.portada && `/fotos/${data.imagenes.portada}`}
+						ancho={1500}
+						alto={500}
+					/>
+					<Recorte
+						nombre="perfil"
+						titulo="Foto de perfil"
+						actual={data.imagenes.perfil && `/fotos/${data.imagenes.perfil}`}
+						ancho={400}
+						alto={400}
+						redondo
+					/>
+					<button class="boton-sol">Guardar fotos</button>
+				</form>
+			{/key}
+			{#if guardado('imagenes')}<p class="aviso" role="status">Listo, ya se ven en tu página.</p>{/if}
+		</section>
+	{/if}
 
 	<section class="caja">
 		<h2 class="marcador text-xl">Contraseña</h2>
@@ -133,6 +166,17 @@
 		color: var(--tenue);
 	}
 	.campos .boton-linea {
+		width: auto;
+		padding-inline: 1.4rem;
+	}
+
+	.fotos {
+		display: grid;
+		gap: 1.4rem;
+		margin-top: 1rem;
+	}
+	.fotos .boton-sol {
+		justify-self: start;
 		width: auto;
 		padding-inline: 1.4rem;
 	}

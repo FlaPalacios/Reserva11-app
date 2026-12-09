@@ -1,11 +1,13 @@
 import { contexto, salir } from '#lib/server/admin.ts';
-import { listarCanchas } from '#lib/server/canchas.ts';
+import { canchasActivas } from '#lib/server/canchas.ts';
 import { agenda, reservasDeLaWeb, reservasParaAdmin } from '#lib/server/reservas.ts';
 import { bloquesTomados, huecosLibres } from '#lib/dominio/huecos.ts';
 import { ahoraLima, bloquesEntre, sumarDias } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// Lo primero que ve el dueño al entrar: qué tiene que atender y qué le queda libre hoy y mañana.
+// Lo primero que ve el dueño al entrar: qué tiene que atender, qué le queda libre hoy y mañana, y
+// el calendario de los próximos días para ver de un vistazo dónde hay huecos.
+const DIAS_CALENDARIO = 5;
 export const load: PageServerLoad = async ({ locals }) => {
 	const { db, complejo, admin } = await contexto(locals);
 	const ahora = ahoraLima();
@@ -14,8 +16,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const [reservas, listaCanchas, programado, delaWeb] = await Promise.all([
 		reservasParaAdmin(db, complejo),
-		listarCanchas(db, complejo),
-		agenda(db, complejo, hoy, manana),
+		canchasActivas(db, complejo),
+		agenda(db, complejo, hoy, sumarDias(hoy, DIAS_CALENDARIO - 1)),
 		reservasDeLaWeb(db, complejo, ahora.slice(0, 7))
 	]);
 
@@ -45,7 +47,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 		dias: [
 			{ fecha: hoy, titulo: 'Hoy', canchas: libresDe(hoy) },
 			{ fecha: manana, titulo: 'Mañana', canchas: libresDe(manana) }
-		]
+		],
+		calendario: {
+			dias: Array.from({ length: DIAS_CALENDARIO }, (_, i) => sumarDias(hoy, i)),
+			apertura: complejo.horaApertura,
+			cierre: complejo.horaCierre,
+			canchas: listaCanchas.map((c) => ({ id: c.id, nombre: c.nombre })),
+			reservas: programado.map((r) => ({
+				id: r.id,
+				estado: r.estado,
+				nombre: r.nombre,
+				nota: r.nota,
+				inicio: r.inicio,
+				fin: r.fin,
+				canchaIds: r.canchaIds
+			}))
+		}
 	};
 };
 

@@ -39,7 +39,7 @@
 <BarraPanel
 	titulo={data.complejo.nombre}
 	chip={data.esSuper ? 'Super Admin' : undefined}
-	cuenta={{ nombre: data.admin.nombre, rol: ROL_TEXTO[data.admin.rol] ?? data.admin.rol }}
+	cuenta={{ nombre: data.admin.nombre, rol: ROL_TEXTO[data.admin.rol] ?? data.admin.rol, href: '/admin/perfil' }}
 >
 	{#snippet nav()}
 		{#each secciones.filter((s) => data.puedeAdministrar || !esDelDuenio(s.href)) as s (s.href)}

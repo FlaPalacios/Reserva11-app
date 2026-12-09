@@ -110,7 +110,7 @@ export const actions: Actions = {
 			return fail(400, {
 				error: `Puedes tener hasta ${MAX_FOTOS} fotos. Quita alguna antes de subir otra.`
 			});
-		if (nuevas.some((foto) => !TIPOS_FOTO[foto.type]))
+		if (nuevas.some((foto) => !Object.hasOwn(TIPOS_FOTO, foto.type)))
 			return fail(400, { error: 'Las fotos tienen que ser JPG, PNG o WEBP.' });
 		if (nuevas.some((foto) => foto.size > MAX_PESO_FOTO))
 			return fail(400, { error: 'Cada foto puede pesar hasta 4 MB.' });
