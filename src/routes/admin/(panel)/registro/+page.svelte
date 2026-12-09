@@ -22,7 +22,7 @@
 	<header>
 		<h1 class="marcador text-2xl">Registro de actividad</h1>
 		<p class="entrada">
-			Quién tocó qué en tu cancha: pagos confirmados o rechazados, saldos cobrados, reservas
+			Quién tocó qué en tu cancha: adelantos confirmados o rechazados, saldos cobrados, reservas
 			anotadas a mano, bloqueos y cuentas de encargados. Esta pantalla es solo tuya.
 		</p>
 	</header>

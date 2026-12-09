@@ -60,6 +60,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				nota: r.nota,
 				inicio: r.inicio,
 				fin: r.fin,
+				pagado: r.pagado,
+				total: r.total,
 				canchaIds: r.canchaIds
 			}))
 		}

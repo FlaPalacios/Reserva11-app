@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { soles } from '#lib/dominio/precio.ts';
+	import { ESTADO_TEXTO } from '#lib/dominio/reserva.ts';
 	import { fechaCorta, horaDe, sumarDias } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const delDia = (dia: string) => data.agenda.filter((r) => r.inicio.startsWith(dia));
-	const etiqueta: Record<string, string> = { pendiente: 'Por confirmar', por_verificar: 'Yape por revisar', bloqueo: 'Bloqueo' };
+	// Lo confirmado no lleva nota: es lo normal de la semana.
+	const etiqueta = (estado: string) => (estado === 'confirmada' ? '' : (ESTADO_TEXTO[estado] ?? ''));
 </script>
 
 <svelte:head>
@@ -35,7 +37,7 @@
 						<span class="hora">{horaDe(r.inicio)} a {horaDe(r.fin)}</span>
 						<span class="grow">
 							{r.nombre ?? r.nota ?? 'Bloqueo'}
-							<small>{r.esGrande ? 'Grande' : `Cancha ${r.canchas.join(', ')}`}{etiqueta[r.estado] ? `, ${etiqueta[r.estado].toLowerCase()}` : ''}</small>
+							<small>{r.esGrande ? 'Grande' : `Cancha ${r.canchas.join(', ')}`}{etiqueta(r.estado) ? `, ${etiqueta(r.estado).toLowerCase()}` : ''}</small>
 						</span>
 						{#if r.estado === 'confirmada'}<span class="text-sm">Saldo {soles(r.total - r.pagado)}</span>{/if}
 					</a>

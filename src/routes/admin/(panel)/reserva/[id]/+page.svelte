@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import Estado from '#lib/Estado.svelte';
+	import { avisar } from '#lib/toast.svelte.ts';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
 	import type { PageProps } from './$types';
@@ -9,16 +11,6 @@
 	const r = $derived(data.reserva);
 	const esBloqueo = $derived(r.estado === 'bloqueo');
 
-	const estados: Record<string, string> = {
-		pendiente: 'Por confirmar',
-		por_verificar: 'Yape por revisar',
-		confirmada: 'Confirmada',
-		expirada: 'Vencida',
-		rechazada: 'Rechazada',
-		cancelada: 'Cancelada',
-		no_show: 'No llegó',
-		bloqueo: 'Bloqueo'
-	};
 	const cancha = $derived(r.esGrande ? `Grande (${r.canchas.join(' y ')})` : `Cancha ${r.canchas.join(', ')}`);
 	const mensajeBoleta = $derived(
 		`Hola ${r.nombre}, tu reserva en ${data.complejo.nombre} está confirmada. Tu boleta: ${page.url.origin}/${data.complejo.slug}/reserva/${r.codigo}`
@@ -37,7 +29,7 @@
 
 <a class="text-sm underline" href="/admin/reservas/dia?fecha={r.inicio.slice(0, 10)}">Volver al día</a>
 
-<p class="mt-3 text-sm font-semibold">{estados[r.estado]}</p>
+<p class="mt-3"><Estado estado={r.estado} pago={r} /></p>
 <h1 class="marcador text-4xl">{r.nombre ?? r.nota ?? 'Bloqueo'}</h1>
 <p class="mt-1">{cancha}, {fechaCorta(r.inicio)}, {horaDe(r.inicio)} a {horaDe(r.fin)}</p>
 
@@ -51,7 +43,7 @@
 		{#if r.numeroOperacion}<div><dt>Operación Yape</dt><dd>{r.numeroOperacion}</dd></div>{/if}
 		{#if r.confirmadaEn}
 			<div>
-				<dt>Pago confirmado</dt>
+				<dt>Adelanto confirmado</dt>
 				<dd>
 					{fechaCorta(r.confirmadaEn)}, {horaDe(r.confirmadaEn)}
 					{#if r.confirmadaPor}
@@ -83,14 +75,21 @@
 {/if}
 
 {#if form && 'cobrado' in form}<p class="mt-4 font-semibold" role="status">Listo, ese es el monto de esta reserva.</p>{/if}
-{#if form && 'saldo' in form}<p class="mt-4 font-semibold" role="status">Anotado: esta reserva quedó pagada entera.</p>{/if}
 {#if form && 'error' in form}<p class="mt-4 font-semibold" role="alert">{form.error}</p>{/if}
 
 <div class="mt-5 grid gap-3">
 	{#if r.estado === 'confirmada'}
 		{#if r.pagado < r.total}
 			<!-- El saldo se paga en la cancha: sin este botón el análisis nunca ve esa plata. -->
-			<form method="POST" action="?/saldo" use:enhance>
+			<form
+				method="POST"
+				action="?/saldo"
+				use:enhance={() =>
+					async ({ result, update }) => {
+						await update();
+						if (result.type === 'success') avisar('Saldo cobrado');
+					}}
+			>
 				<button
 					class="boton-sol"
 					onclick={preguntar(`¿Ya cobraste los ${soles(r.total - r.pagado)} de saldo?`)}
@@ -122,7 +121,7 @@
 		<!-- Con las fechas de esta reserva: el historial abre en los últimos 30 días y una vieja no saldría. -->
 		{@const dia = r.inicio.slice(0, 10)}
 		<a class="boton-sol" href="/admin/reservas/historial?desde={dia}&hasta={dia}">
-			Revisar el pago en Reservas
+			{r.estado === 'por_verificar' ? 'Revisar adelanto' : 'Ver el adelanto'} en Reservas
 		</a>
 	{/if}
 

@@ -364,9 +364,23 @@
 		</ul>
 
 		<div class="acciones">
+			{#if data.reservable}
+				<!-- Baja suave hasta el calendario; sin cambiar la dirección, para que al recargar no
+					 vuelva a bajar sola. -->
+				<a
+					class="accion sol principal"
+					href="#horarios"
+					onclick={(e) => {
+						e.preventDefault();
+						document.getElementById('horarios')?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' });
+					}}
+				>
+					<Icono cual="dia" />Reservar
+				</a>
+			{/if}
 			{#if data.complejo.whatsapp}
 				<a
-					class="accion sol"
+					class="accion"
 					href="https://wa.me/{data.complejo.whatsapp}"
 					target="_blank"
 					rel="noopener"
@@ -433,7 +447,7 @@
 
 <main class="mx-auto max-w-3xl px-4" class:con-panel={cel}>
 	{#if data.reservable}
-	<section class="widget" aria-labelledby="titulo-horarios">
+	<section id="horarios" class="widget" aria-labelledby="titulo-horarios">
 		<div class="widget-techo">
 			<h2 id="titulo-horarios" class="marcador text-xl">Horarios libres</h2>
 			<p class="proximo" aria-live="polite">
@@ -611,13 +625,14 @@
 	</div>
 </footer>
 
-<!-- Tocar fuera de un bloque o de la hoja de reserva suelta lo elegido, igual que Esc. Con una
-	 ventana abierta encima, el toque es de ella. -->
+<!-- Tocar fuera de un bloque suelta lo elegido, igual que Esc: también los encabezados, el espacio
+	 entre celdas y la cabecera de la hoja. Sus botones y todo su formulario no, para que lo escrito
+	 no se pierda y la reserva alcance a enviarse. Con una ventana abierta encima, el toque es de ella. -->
 <svelte:window
 	onkeydown={(e) => e.key === 'Escape' && !visor?.open && !confirmacion?.open && cel && (cel = null)}
 	onpointerdown={(e) => {
 		if (!cel || visor?.open || confirmacion?.open) return;
-		if (!(e.target as Element | null)?.closest('.calendario .celda:not(:disabled), [data-hoja]')) cel = null;
+		if (!(e.target as Element | null)?.closest('.calendario .celda:not(:disabled), [data-hoja] :is(form, button, a, input, select, textarea, label)')) cel = null;
 	}}
 />
 
@@ -1029,6 +1044,15 @@
 		background: var(--color-sol);
 		border-color: var(--color-sol);
 	}
+	/* Reservar es lo principal: en el celular va sola arriba y lo demás debajo. */
+	.principal {
+		flex-basis: 100%;
+	}
+	@media (min-width: 40rem) {
+		.principal {
+			flex-basis: 8rem;
+		}
+	}
 
 	.detalles {
 		margin-top: 0.9rem;
@@ -1102,6 +1126,7 @@
 
 	/* El bloque de horarios: oscuro, levantado del fondo y con su propia sombra. */
 	.widget {
+		scroll-margin-top: 0.75rem;
 		--bloque-fondo: var(--bloque-libre);
 		--franja-libre: color-mix(in srgb, var(--color-cafe) 5%, var(--bloque-libre));
 		--franja: color-mix(in srgb, var(--color-niebla) 8%, transparent);

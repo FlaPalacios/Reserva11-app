@@ -166,10 +166,12 @@
 		if (!clavesDe(col, fil).every((k) => seleccion.has(k))) marcar(clavesDe(col, fil), false);
 	}
 
-	// Un clic en cualquier otra parte suelta lo marcado. El formulario de al lado y la tira de
-	// acciones trabajan sobre la marca, así que se avisan con `data-marcado`.
+	// Solo los bloques mantienen o cambian lo marcado: cualquier otro clic lo suelta, también en
+	// los encabezados, entre celdas, en el menú y en el fondo del formulario o de la tira de
+	// acciones. Sus controles (`data-marcado`) no, para que la acción alcance a ejecutarse.
 	function afuera(e: PointerEvent) {
-		if ((e.target as Element | null)?.closest('[data-grilla], [data-marcado]')) return;
+		const sigue = '[data-grilla] .celda:not(:disabled), [data-marcado] :is(button, a, input, select, textarea, label)';
+		if ((e.target as Element | null)?.closest(sigue)) return;
 		seleccion.clear();
 		alSoltar?.();
 	}

@@ -60,8 +60,9 @@ export const actions: Actions = {
 
 		// Igual que en Mi página: primero sube el archivo y recién después la base lo apunta; si algo
 		// falla, lo subido se borra. Las fotos reemplazadas se borran al final.
-		// shortcut: se confía en el tipo que declara el navegador, sin mirar los bytes ni achicar la
-		// imagen. Revisar cuando el panel lo usen dueños que no conozco.
+		// El panel ya las manda recortadas y achicadas (400 × 400 y 1500 × 500, ver Recorte.svelte).
+		// shortcut: se confía en el tipo que declara el navegador, sin mirar los bytes. Revisar
+		// cuando el panel lo usen dueños que no conozco.
 		if (!nuevas.length && !quitar.length) return fail(400, { error: 'Elige una foto para subir.' });
 		const cambios: Partial<Record<(typeof CAMPOS)[keyof typeof CAMPOS], string | null>> = {};
 		for (const columna of quitar) cambios[columna] = null;

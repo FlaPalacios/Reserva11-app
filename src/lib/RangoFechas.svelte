@@ -39,6 +39,7 @@
 	<button class="boton-sol ver">Ver</button>
 
 	<div class="atajos">
+		<button type="button" class="boton-linea" onclick={(e) => poner(e.currentTarget, hoy, hoy)}>Hoy</button>
 		<button type="button" class="boton-linea" onclick={(e) => poner(e.currentTarget, lunes, hoy)}>
 			Esta semana
 		</button>

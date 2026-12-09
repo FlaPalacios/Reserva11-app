@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import BarraPanel from '#lib/BarraPanel.svelte';
 	import Icono from '#lib/Icono.svelte';
+	import Toast from '#lib/Toast.svelte';
 	import { esDelDuenio, ROL_TEXTO } from '#lib/dominio/roles.ts';
 	import type { LayoutProps } from './$types';
 
@@ -65,6 +66,8 @@
 	{/if}
 	{@render children()}
 </BarraPanel>
+
+<Toast />
 
 <style>
 	.falta {

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Estado from '#lib/Estado.svelte';
 	import RangoFechas from '#lib/RangoFechas.svelte';
+	import { avisar } from '#lib/toast.svelte.ts';
 	import { soles } from '#lib/dominio/precio.ts';
 	import { ESPERAN_PAGO, seConfirma } from '#lib/dominio/reserva.ts';
 	import { fechaCorta, horaDe } from '#lib/dominio/tiempo.ts';
@@ -12,9 +13,10 @@
 
 	const PESTANAS = [
 		{ clave: 'todas', texto: 'Todas' },
-		{ clave: 'por_revisar', texto: 'Por revisar' },
-		{ clave: 'pendientes', texto: 'Pendientes' },
-		{ clave: 'pagadas', texto: 'Pagadas' }
+		{ clave: 'por_revisar', texto: 'Revisar adelanto' },
+		{ clave: 'pendientes', texto: 'Falta adelanto' },
+		{ clave: 'adelanto', texto: 'Adelanto pagado' },
+		{ clave: 'pagadas', texto: 'Pagado' }
 	] as const;
 
 	type Reserva = (typeof data.reservas)[number];
@@ -83,7 +85,7 @@
 						<small>{cancha(r)} · {r.origen === 'web' ? 'por la web' : 'anotada a mano'}</small>
 					</p>
 				</div>
-				<Estado estado={r.estado} />
+				<Estado estado={r.estado} pago={r} />
 			</div>
 
 			<dl class="plata">
@@ -117,7 +119,15 @@
 					{/if}
 				</p>
 
-				<form method="POST" use:enhance class="acciones">
+				<form
+					method="POST"
+					class="acciones"
+					use:enhance={({ action }) =>
+						async ({ result, update }) => {
+							await update();
+							if (result.type === 'success' && action.search.endsWith('/confirmar')) avisar('Adelanto confirmado');
+						}}
+				>
 					<input type="hidden" name="id" value={r.id} />
 					<input
 						name="operacion"
@@ -128,7 +138,7 @@
 						value={r.numeroOperacion ?? ''}
 					/>
 					<button formaction={accion('confirmar')} class="boton-sol">
-						Confirmar pago de {soles(r.adelanto)}
+						Confirmar adelanto de {soles(r.adelanto)}
 					</button>
 					{#if r.estado !== 'expirada'}
 						<button

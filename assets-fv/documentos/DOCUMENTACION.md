@@ -4,7 +4,7 @@ Lo que hay que saber de la plataforma antes de cambiar algo, y dónde mirar cuan
 Las reglas de trabajo con Claude están en `CLAUDE.md`, cómo correrlo en local en `README.md`, y
 lo que queda para después en `FUTURO.md` (esta misma carpeta).
 
-Última revisión: 9 de diciembre de 2026, versión `R11-v1.13`.
+Última revisión: 9 de diciembre de 2026, versión `R11-v1.14`.
 
 ## 1. Qué es
 
@@ -221,10 +221,28 @@ Tres roles en la tabla `admins`:
 - **Calendario del Resumen**: los próximos 5 días (3 en el celular), una fila por hora del horario
   de atención. Una media hora se pinta si al menos una cancha activa tiene algo, con prioridad
   pendiente > confirmada > bloqueo (`franjasDelComplejo()` en `src/lib/dominio/huecos.ts`), y se
-  parte en diagonal como en el selector. Tocar una hora pintada abre qué tiene cada cancha.
-- **Desmarcar**: en el selector público y en Reservas / Día, tocar fuera de un bloque o apretar
-  Esc suelta lo elegido en amarillo. En Día el formulario conserva sus valores y vuelve a pintarse
-  al tocar un bloque o cambiar cancha u hora.
+  parte en diagonal como en el selector. Si en una hora hay estados distintos, la esquina lleva un
+  punto por cada estado que no pinta y cuántas canchas están ocupadas ("3/4"), con
+  `resumenDeLaHora()`. Tocar una hora pintada abre desde abajo una hoja, igual a la de la página
+  pública, con qué tiene cada cancha; se cierra con "Cerrar", tocando fuera o con Esc.
+- **Desmarcar**: en el selector público y en Reservas / Día solo los bloques mantienen o cambian la
+  selección. Cualquier otro toque la suelta (menú, encabezados, espacio entre celdas, fondo del
+  formulario o de la tira de acciones), igual que Esc. Los controles del formulario y los botones
+  de la tira (Bloquear, Reservar a mano) no la sueltan, para que la acción llegue a ejecutarse; en
+  la página pública tampoco la suelta nada dentro del formulario de la hoja. En Día el formulario
+  conserva sus valores y vuelve a pintarse al tocar un bloque o cambiar cancha u hora.
+- **Nombres del pago**, en todo el panel y en la página del cliente: "Falta adelanto"
+  (`pendiente`), "Revisar adelanto" (`por_verificar`), "Adelanto pagado" (`confirmada` con saldo) y
+  "Pagado" (`confirmada` sin saldo). Viven en `ESTADO_TEXTO`, `ESTADO_PANEL` y `etiquetaPago()` de
+  `src/lib/dominio/reserva.ts`; la base no cambió. El botón del historial es "Confirmar adelanto" y
+  el registro anota "Confirmó el adelanto". El filtro viejo `?estado=pagadas` ahora es solo
+  "Pagado"; las confirmadas con saldo están en `?estado=adelanto`.
+- **Lista de Reservas (historial)**: arriba los "Revisar adelanto", del que separó primero al último
+  (`ordenDeAtencion()`); después el resto por hora. El rango tiene el atajo "Hoy" además de "Esta
+  semana" y "Semana pasada"; como los otros, solo llena las fechas y se aplica con "Ver".
+- **Aviso flotante**: `Toast.svelte` vive una sola vez en el layout del panel y se dispara con
+  `avisar()` de `src/lib/toast.svelte.ts`. Dura 3 segundos y se anuncia con `aria-live`. Hoy dice
+  "Adelanto confirmado" (historial) y "Saldo cobrado" (ficha de la reserva).
 
 ## 8. Diseño
 
@@ -238,20 +256,25 @@ Tres roles en la tabla `admins`:
   `--estado-verde` y `--estado-rojo`, aguados como la etiqueta. Fuera de esos dos lugares, los
   colores de estado no se usan, salvo en los bloques del calendario.
 - **Otra excepción consciente: los bloques del calendario del panel** (día, semana, configuración)
-  se pintan por estado: confirmada verde, pendiente naranja rayado, Yape por revisar naranja lleno,
+  se pintan por estado: confirmada verde, pendiente naranja rayado, adelanto por revisar naranja lleno,
   bloqueo el negro de la tinta y libre el blanco. Los colores viven en un solo sitio, los tokens
   `--celda-confirmada`, `--celda-pendiente` y `--celda-bloqueo` de `src/routes/layout.css`, que
   usan las reglas de `.celda`. En el Resumen, "Lo que tienes que atender" muestra la fecha y hora
   en que el cliente separó (TODO: evaluar la hora en que escribió el número de Yape).
 - **Portada y foto de perfil de la cancha** (`complejos.foto_portada` y `foto_perfil`): se suben en
-  Perfil, solo el dueño (y el super desde su panel), con el bucket `FOTOS` y las mismas reglas que
-  las fotos de Mi página. La vista previa (`src/lib/Recorte.svelte`) marca la zona que se ve;
-  recomendado 1500 × 500 y 400 × 400. En la página pública la portada es 3:1 recortada al centro
+  Perfil, primero la de perfil y después la de portada, solo el dueño (y el super desde su panel),
+  con el bucket `FOTOS`. `src/lib/Recorte.svelte` muestra un marco con la proporción final
+  (círculo 1:1 y 3:1) donde la foto se arrastra y se acerca con el deslizador, la rueda o el
+  pellizco; nunca deja huecos. Al guardar, el navegador la recorta y la manda ya en 400 × 400 o
+  1500 × 500, en WEBP (JPG si el navegador no escribe WEBP); la original no viaja. Sin JavaScript
+  no se suben fotos (marcado como `shortcut:`). En la página pública la portada es 3:1 recortada al centro
   con `object-fit: cover`. Desde 48rem es un rectángulo redondeado de hasta 1100 px con la misma
   foto difuminada a los costados; en el celular va a todo el ancho y sin difuminado. Sin portada,
   la primera foto del local o la foto de muestra; sin foto de perfil, las iniciales.
 - La página pública abre desde arriba: ya no baja sola a la hora actual. El botón del mapa se
-  llama "Ubicación". En el panel, el bloque de la cuenta de la barra lleva a Perfil. El ajuste de
+  llama "Ubicación". Arriba van tres botones: "Reservar" en amarillo y primero (baja suave hasta
+  "Horarios libres", con `scroll-margin-top`), y WhatsApp y Ubicación como secundarios; en el
+  celular Reservar ocupa todo el ancho. En el panel, el bloque de la cuenta de la barra lleva a Perfil. El ajuste de
   Contraste de Configuración se quitó; las cookies viejas con ese valor se ignoran.
 - Toko es el personaje de la marca. Cualquier ilustración nueva es él.
 

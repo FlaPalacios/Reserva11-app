@@ -7,6 +7,7 @@ import {
 	reservasEnRango
 } from '#lib/server/reservas.ts';
 import { anotar } from '#lib/server/registro.ts';
+import { ordenDeAtencion } from '#lib/dominio/reserva.ts';
 import { ahoraLima, rangoDeDias, sumarDias } from '#lib/dominio/tiempo.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -14,13 +15,15 @@ import type { Actions, PageServerLoad } from './$types';
 // pagos por revisar y lo que ya pasó caben en la misma pantalla.
 const DIAS_ATRAS = 30;
 
-// Los filtros que pidió el dueño, cada uno con los estados que junta.
+// Los filtros que pidió el dueño, con los nombres del pago de `etiquetaPago`.
+type Fila = Awaited<ReturnType<typeof reservasEnRango>>[number];
 const FILTROS = {
-	todas: [],
-	por_revisar: ['por_verificar'],
-	pendientes: ['pendiente', 'expirada'],
-	pagadas: ['confirmada']
-} as const;
+	todas: () => true,
+	por_revisar: (r: Fila) => r.estado === 'por_verificar',
+	pendientes: (r: Fila) => r.estado === 'pendiente' || r.estado === 'expirada',
+	adelanto: (r: Fila) => r.estado === 'confirmada' && r.pagado < r.total,
+	pagadas: (r: Fila) => r.estado === 'confirmada' && r.pagado >= r.total
+};
 type Filtro = keyof typeof FILTROS;
 const esFiltro = (f: string): f is Filtro => f in FILTROS;
 
@@ -37,22 +40,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const pedido = url.searchParams.get('estado') ?? '';
 	const filtro: Filtro = esFiltro(pedido) ? pedido : 'todas';
 
-	// De la más nueva a la más vieja: lo de hoy es lo que se atiende.
-	const todas = (await reservasEnRango(db, complejo, desde, hasta)).reverse();
-	const deFiltro = (f: Filtro) =>
-		f === 'todas' ? todas : todas.filter((r) => (FILTROS[f] as readonly string[]).includes(r.estado));
+	const todas = ordenDeAtencion(await reservasEnRango(db, complejo, desde, hasta));
+	const deFiltro = (f: Filtro) => todas.filter(FILTROS[f]);
 
 	return {
 		ahora: ahoraLima(),
 		desde,
 		hasta,
 		filtro,
-		conteos: {
-			todas: todas.length,
-			por_revisar: deFiltro('por_revisar').length,
-			pendientes: deFiltro('pendientes').length,
-			pagadas: deFiltro('pagadas').length
-		},
+		conteos: Object.fromEntries(
+			Object.keys(FILTROS).map((f) => [f, deFiltro(f as Filtro).length])
+		) as Record<Filtro, number>,
 		reservas: deFiltro(filtro)
 	};
 };
@@ -67,7 +65,7 @@ export const actions: Actions = {
 		const id = Number(f.get('id'));
 		const r = await confirmarReserva(ctx.db, ctx.complejo, id, operacion, ctx.admin.usuario);
 		if ('error' in r) return fail(400, r);
-		await anotar(ctx, 'confirmar', `Confirmó el pago${operacion ? `, operación ${operacion}` : ''}`, id);
+		await anotar(ctx, 'confirmar', `Confirmó el adelanto${operacion ? `, operación ${operacion}` : ''}`, id);
 		return r;
 	},
 	rechazar: async ({ request, locals }) => {
@@ -75,7 +73,7 @@ export const actions: Actions = {
 		const id = Number((await request.formData()).get('id'));
 		const r = await cerrarReserva(ctx.db, ctx.complejo, id, 'rechazar');
 		if ('error' in r) return fail(400, r);
-		await anotar(ctx, 'rechazar', 'Rechazó el pago', id);
+		await anotar(ctx, 'rechazar', 'Rechazó el adelanto', id);
 		return r;
 	}
 };

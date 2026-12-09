@@ -6,6 +6,8 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	let recortes: Record<'perfil' | 'portada', Recorte | undefined> = $state({ perfil: undefined, portada: undefined });
+	let sinRecorte = $state(false);
 
 	const guardado = (cual: string) => form && 'guardado' in form && form.guardado === cual;
 </script>
@@ -70,20 +72,32 @@
 		<section class="caja">
 			<h2 class="marcador text-xl">Fotos de tu página</h2>
 			<p class="entrada">
-				La portada va arriba de tu página, ancha y recortada al centro. La foto de perfil va en el
-				círculo que se apoya sobre ella.
+				La foto de perfil va en el círculo que se apoya sobre la portada, que va arriba de tu página.
+				Arrastra cada foto y acércala hasta que el marco muestre lo que quieres.
 			</p>
 			<!-- Al guardar, los campos vuelven a vacío y la vista previa pasa a mostrar lo guardado. -->
 			{#key data.imagenes}
-				<form method="POST" action="?/imagenes" enctype="multipart/form-data" use:enhance class="fotos">
+				<!-- Las fotos viajan ya recortadas: cada Recorte entrega la suya al enviar. -->
+				<form
+					method="POST"
+					action="?/imagenes"
+					enctype="multipart/form-data"
+					class="fotos"
+					use:enhance={async ({ formData, cancel }) => {
+						sinRecorte = false;
+						try {
+							for (const [campo, r] of Object.entries(recortes)) {
+								const foto = await r?.recortar();
+								if (foto) formData.set(campo, foto);
+							}
+						} catch {
+							sinRecorte = true;
+							cancel();
+						}
+					}}
+				>
 					<Recorte
-						nombre="portada"
-						titulo="Foto de portada"
-						actual={data.imagenes.portada && `/fotos/${data.imagenes.portada}`}
-						ancho={1500}
-						alto={500}
-					/>
-					<Recorte
+						bind:this={recortes.perfil}
 						nombre="perfil"
 						titulo="Foto de perfil"
 						actual={data.imagenes.perfil && `/fotos/${data.imagenes.perfil}`}
@@ -91,9 +105,18 @@
 						alto={400}
 						redondo
 					/>
+					<Recorte
+						bind:this={recortes.portada}
+						nombre="portada"
+						titulo="Foto de portada"
+						actual={data.imagenes.portada && `/fotos/${data.imagenes.portada}`}
+						ancho={1500}
+						alto={500}
+					/>
 					<button class="boton-sol">Guardar fotos</button>
 				</form>
 			{/key}
+			{#if sinRecorte}<p class="aviso" role="alert">No se pudo leer esa foto. Prueba con otra en JPG o PNG.</p>{/if}
 			{#if guardado('imagenes')}<p class="aviso" role="status">Listo, ya se ven en tu página.</p>{/if}
 		</section>
 	{/if}

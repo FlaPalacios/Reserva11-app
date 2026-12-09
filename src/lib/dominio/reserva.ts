@@ -19,9 +19,9 @@ export type Estado = (typeof ESTADOS)[number];
 // pasar el mouse por media hora o con un lector de pantalla.
 export const ESTADO_TEXTO: Record<string, string> = {
 	libre: 'Libre',
-	confirmada: 'Confirmada',
-	pendiente: 'Por confirmar',
-	por_verificar: 'Yape por revisar',
+	confirmada: 'Adelanto pagado',
+	pendiente: 'Falta adelanto',
+	por_verificar: 'Revisar adelanto',
 	bloqueo: 'Bloqueo',
 	pasado: 'Ya pasó',
 	ocupado: 'Ocupado',
@@ -31,14 +31,34 @@ export const ESTADO_TEXTO: Record<string, string> = {
 // Cómo se ve cada estado en el panel: el texto y el color de su etiqueta. Vive aquí para que el
 // Resumen y el Historial no muestren la misma reserva de dos maneras distintas.
 export const ESTADO_PANEL: Record<Estado, { texto: string; tono: 'verde' | 'naranja' | 'rojo' | 'gris' }> = {
-	confirmada: { texto: 'Pagada', tono: 'verde' },
-	pendiente: { texto: 'Falta que pague', tono: 'naranja' },
-	por_verificar: { texto: 'Yape por revisar', tono: 'naranja' },
+	confirmada: { texto: 'Adelanto pagado', tono: 'verde' },
+	pendiente: { texto: 'Falta adelanto', tono: 'naranja' },
+	por_verificar: { texto: 'Revisar adelanto', tono: 'naranja' },
 	expirada: { texto: 'Se le venció el plazo', tono: 'rojo' },
 	rechazada: { texto: 'Rechazada', tono: 'rojo' },
 	cancelada: { texto: 'Cancelada', tono: 'rojo' },
 	no_show: { texto: 'No llegó', tono: 'gris' },
 	bloqueo: { texto: 'Bloqueado', tono: 'gris' }
+};
+
+// Los nombres del pago: una confirmada ya tiene el adelanto, y con el saldo cobrado (o si pagó todo
+// de una vez) pasa a "Pagado". Lo demás se lee tal cual su estado.
+export const etiquetaPago = (r: { estado: Estado; pagado: number; total: number }) =>
+	r.estado === 'confirmada' && r.pagado >= r.total
+		? { texto: 'Pagado', tono: 'verde' as const }
+		: ESTADO_PANEL[r.estado];
+
+// El orden de la lista de Reservas: arriba los adelantos por revisar, del que separó primero al
+// último, porque son los que esperan respuesta; después todo lo demás por su hora.
+export const ordenDeAtencion = <R extends { estado: string; inicio: string; creadaEn: string }>(lista: R[]) => {
+	const revisar = (r: R) => r.estado === 'por_verificar';
+	return [...lista].sort((a, b) =>
+		revisar(a) !== revisar(b)
+			? Number(revisar(b)) - Number(revisar(a))
+			: revisar(a)
+				? a.creadaEn.localeCompare(b.creadaEn)
+				: a.inicio.localeCompare(b.inicio)
+	);
 };
 
 // Los tres estados en los que el dueño todavía espera la plata.

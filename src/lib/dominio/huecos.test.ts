@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bloquesTomados, franjasDelComplejo, huecosLibres } from './huecos.ts';
+import { bloquesTomados, franjasDelComplejo, huecosLibres, resumenDeLaHora } from './huecos.ts';
 
 const dia = (...horas: string[]) => horas.map((h) => `2026-12-03T${h}`);
 
@@ -54,6 +54,19 @@ describe('franjas del complejo', () => {
 		);
 		expect(f.get('2026-12-03T18:00')).toBe('confirmada');
 		expect(f.get('2026-12-03T18:30')).toBe('pendiente');
+	});
+
+	it('resume una hora con estados mezclados: el urgente primero y las canchas ocupadas', () => {
+		const reservas = [r(1, 'bloqueo', '18:00', '19:00'), r(2, 'confirmada', '18:00', '19:00', [2]), r(3, 'por_verificar', '18:30', '19:00', [3]), r(4, 'pendiente', '20:00', '21:00', [4])];
+		expect(resumenDeLaHora(reservas, new Set([1, 2, 3, 4]), dia('18:00', '18:30'))).toEqual({
+			estados: ['pendiente', 'confirmada', 'bloqueo'],
+			ocupadas: 3
+		});
+		// Una cancha apagada no cuenta.
+		expect(resumenDeLaHora(reservas, new Set([1, 2]), dia('18:00', '18:30'))).toEqual({
+			estados: ['confirmada', 'bloqueo'],
+			ocupadas: 2
+		});
 	});
 
 	it('ignora las canchas inactivas y lo que ya no ocupa', () => {

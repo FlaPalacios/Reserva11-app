@@ -102,8 +102,8 @@
 	);
 
 	const titulos: Record<string, string> = {
-		pendiente: 'Horario separado',
-		por_verificar: 'Yape en revisión',
+		pendiente: 'Falta adelanto',
+		por_verificar: 'Revisando tu adelanto',
 		confirmada: 'Reserva confirmada',
 		expirada: 'La reserva venció',
 		rechazada: 'Reserva rechazada',
@@ -121,6 +121,9 @@
 	<div class="mx-auto max-w-md">
 		<p class="text-sm opacity-80">{data.complejo.nombre}</p>
 		<h1 class="marcador mt-1 text-5xl">{titulos[r.estado]}</h1>
+		{#if r.estado === 'confirmada'}
+			<p class="mt-1 font-semibold">{r.pagado >= r.total ? 'Pagado' : 'Adelanto pagado'}</p>
+		{/if}
 
 		{#if r.estado === 'pendiente'}
 			<p class="mt-3">

@@ -89,7 +89,7 @@ export const actions: Actions = {
 		const ctx = await contexto(locals);
 		const r = await desconfirmarReserva(ctx.db, ctx.complejo, Number(params.id));
 		if ('error' in r) return fail(400, r);
-		await anotar(ctx, 'desconfirmar', 'Deshizo la confirmación del pago', Number(params.id));
+		await anotar(ctx, 'desconfirmar', 'Deshizo la confirmación del adelanto', Number(params.id));
 		return r;
 	},
 	cancelar: cierre('cancelar'),

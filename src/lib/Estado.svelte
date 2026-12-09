@@ -1,15 +1,26 @@
 <script lang="ts">
-	import { ESTADO_PANEL, type Estado } from '#lib/dominio/reserva.ts';
+	import { ESTADO_PANEL, etiquetaPago, type Estado } from '#lib/dominio/reserva.ts';
 
-	// Con `estado` pinta una reserva. Con `activo` pinta una cancha o una cuenta del panel super:
-	// verde si está activa, rojo si está apagada, y `texto` dice cómo se llama cada lado.
+	// Con `estado` pinta una reserva; con `pago` además dice "Pagado" si ya no debe saldo. Con
+	// `activo` pinta una cancha o una cuenta del panel super: verde si está activa, rojo si está
+	// apagada, y `texto` dice cómo se llama cada lado.
 	let {
 		estado,
+		pago,
 		activo,
 		texto = ['Activa', 'Desactivada']
-	}: { estado?: Estado; activo?: boolean; texto?: [string, string] } = $props();
+	}: {
+		estado?: Estado;
+		pago?: { pagado: number; total: number };
+		activo?: boolean;
+		texto?: [string, string];
+	} = $props();
 	const e = $derived(
-		estado ? ESTADO_PANEL[estado] : { texto: activo ? texto[0] : texto[1], tono: activo ? 'verde' : 'rojo' }
+		estado
+			? pago
+				? etiquetaPago({ estado, ...pago })
+				: ESTADO_PANEL[estado]
+			: { texto: activo ? texto[0] : texto[1], tono: activo ? 'verde' : 'rojo' }
 	);
 </script>
 
